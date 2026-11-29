@@ -770,10 +770,10 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
       .sort((a, b) => {
         const posA = typeof a.position === 'number' ? a.position : Number.MAX_SAFE_INTEGER;
         const posB = typeof b.position === 'number' ? b.position : Number.MAX_SAFE_INTEGER;
-        if (posA !== posB) return posA - posB;
         const indexA = a.isIndex ? 0 : 1;
         const indexB = b.isIndex ? 0 : 1;
         if (indexA !== indexB) return indexA - indexB;
+        if (posA !== posB) return posA - posB;
         return String(a.sortKey || a.label || '').localeCompare(String(b.sortKey || b.label || ''), undefined, { numeric: true, sensitivity: 'base' });
       })
       .map((node) => node.type === 'category' ? { ...node, items: sortNodes(node.items || []) } : node);
