@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Verify zero npm dependencies
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const deps = Object.keys(pkg.dependencies || {});
+            const devDeps = Object.keys(pkg.devDependencies || {});
+            if (deps.length || devDeps.length) {
+              console.error("Unexpected dependencies:", { deps, devDeps });
+              process.exit(1);
+            }
+          '
+      - name: Run tests (node --test)
+        run: npm test
+      - name: Check internal links & anchors
+        run: npm run check
+      - name: Build static docs
+        run: npm run build

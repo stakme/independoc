@@ -1,0 +1,30 @@
+{
+  "name": "nulldepdoc",
+  "version": "0.1.0",
+  "description": "Zero-dependency Docusaurus-like static documentation site generator powered by Node.js standard APIs and Web Components.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "nulldepdoc": "./bin/nulldepdoc.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "build": "node ./bin/nulldepdoc.js build",
+    "serve": "node ./bin/nulldepdoc.js serve",
+    "check": "node ./bin/nulldepdoc.js check",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "documentation",
+    "static-site-generator",
+    "ssg",
+    "markdown",
+    "zero-dependency",
+    "web-components"
+  ]
+}

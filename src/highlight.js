@@ -1,0 +1,189 @@
+/**
+ * Zero-dependency build-time syntax highlighter.
+ * Produces static HTML `<span class="hl-*">` tokens with zero browser JavaScript.
+ */
+
+export function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const JS_KEYWORDS =
+  'async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|undefined|var|void|while|with|yield|as|type|interface|implements|readonly|enum|keyof|satisfies';
+
+const GO_KEYWORDS =
+  'break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go|goto|if|import|interface|map|package|range|return|select|struct|switch|type|var|true|false|nil|iota';
+
+const RUST_KEYWORDS =
+  'as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|self|Self|static|struct|super|trait|true|type|unsafe|use|where|while';
+
+const PY_KEYWORDS =
+  'and|as|assert|async|await|break|class|continue|def|del|elif|else|except|False|finally|for|from|global|if|import|in|is|lambda|None|nonlocal|not|or|pass|raise|return|True|try|while|with|yield';
+
+const BASH_KEYWORDS =
+  'if|then|else|elif|fi|for|do|done|while|until|case|esac|in|function|return|exit|export|local|readonly|set|unset|shift|source';
+
+const LANG_ALIASES = {
+  js: 'js',
+  mjs: 'js',
+  cjs: 'js',
+  javascript: 'js',
+  ts: 'js',
+  mts: 'js',
+  typescript: 'js',
+  jsx: 'js',
+  tsx: 'js',
+  json: 'json',
+  jsonc: 'json',
+  bash: 'bash',
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  html: 'html',
+  xml: 'html',
+  svg: 'html',
+  css: 'css',
+  go: 'go',
+  golang: 'go',
+  rust: 'rust',
+  rs: 'rust',
+  py: 'python',
+  python: 'python',
+  yml: 'yaml',
+  yaml: 'yaml',
+  md: 'markdown',
+  markdown: 'markdown',
+};
+
+/**
+ * Tokenize using an ordered list of `{ type, regex }` rules.
+ * Every regex MUST use the sticky (`y`) flag.
+ * @param {string} code
+ * @param {Array<{ type: string, regex: RegExp }>} rules
+ * @returns {string}
+ */
+function tokenize(code, rules) {
+  let pos = 0;
+  let out = '';
+  const len = code.length;
+
+  while (pos < len) {
+    let matched = false;
+    for (const rule of rules) {
+      rule.regex.lastIndex = pos;
+      const m = rule.regex.exec(code);
+      if (m && m[0].length > 0) {
+        const text = escapeHtml(m[0]);
+        out += rule.type ? `<span class="hl-${rule.type}">${text}</span>` : text;
+        pos += m[0].length;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      out += escapeHtml(code[pos]);
+      pos++;
+    }
+  }
+  return out;
+}
+
+function buildCLikeRules(keywords) {
+  return [
+    { type: 'com', regex: /\/\/[^\n]*/y },
+    { type: 'com', regex: /\/\*[\s\S]*?\*\//y },
+    { type: 'str', regex: /`(?:\\[\s\S]|[^`\\])*`/y },
+    { type: 'str', regex: /"(?:\\[\s\S]|[^"\\\n])*"/y },
+    { type: 'str', regex: /'(?:\\[\s\S]|[^'\\\n])*'/y },
+    { type: 'kw', regex: new RegExp(`\\b(?:${keywords})\\b`, 'y') },
+    { type: 'num', regex: /\b(?:0x[0-9a-fA-F_]+|0b[01_]+|\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d+)?)\b/y },
+    { type: 'fn', regex: /\b[A-Za-z_$][A-Za-z0-9_$]*(?=\s*\()/y },
+    { type: '', regex: /[A-Za-z_$][A-Za-z0-9_$]*/y },
+    { type: '', regex: /\s+/y },
+  ];
+}
+
+const RULES = {
+  js: buildCLikeRules(JS_KEYWORDS),
+  go: buildCLikeRules(GO_KEYWORDS),
+  rust: buildCLikeRules(RUST_KEYWORDS),
+  python: [
+    { type: 'com', regex: /#[^\n]*/y },
+    { type: 'str', regex: /"""[\s\S]*?"""|'''[\s\S]*?'''/y },
+    { type: 'str', regex: /"(?:\\[\s\S]|[^"\\\n])*"/y },
+    { type: 'str', regex: /'(?:\\[\s\S]|[^'\\\n])*'/y },
+    { type: 'kw', regex: new RegExp(`\\b(?:${PY_KEYWORDS})\\b`, 'y') },
+    { type: 'num', regex: /\b\d+(?:\.\d+)?\b/y },
+    { type: 'fn', regex: /\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/y },
+    { type: '', regex: /[A-Za-z_][A-Za-z0-9_]*/y },
+    { type: '', regex: /\s+/y },
+  ],
+  json: [
+    { type: 'com', regex: /\/\/[^\n]*/y },
+    { type: 'attr', regex: /"(?:\\.|[^"\\\n])*"(?=\s*:)/y },
+    { type: 'str', regex: /"(?:\\.|[^"\\\n])*"/y },
+    { type: 'kw', regex: /\b(?:true|false|null)\b/y },
+    { type: 'num', regex: /-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/y },
+    { type: '', regex: /\s+/y },
+  ],
+  bash: [
+    { type: 'com', regex: /#[^\n]*/y },
+    { type: 'str', regex: /"(?:\\[\s\S]|[^"\\])*"/y },
+    { type: 'str', regex: /'[^']*'/y },
+    { type: 'attr', regex: /\$(?:\{[^}]+\}|[A-Za-z_][A-Za-z0-9_]*|[0-9?*@#$-])/y },
+    { type: 'kw', regex: new RegExp(`\\b(?:${BASH_KEYWORDS})\\b`, 'y') },
+    { type: 'fn', regex: /--?[A-Za-z0-9][A-Za-z0-9-]*/y },
+    { type: '', regex: /[A-Za-z0-9_./:-]+/y },
+    { type: '', regex: /\s+/y },
+  ],
+  html: [
+    { type: 'com', regex: /<!--[\s\S]*?-->/y },
+    { type: 'tag', regex: /<\/?[A-Za-z][A-Za-z0-9-]*/y },
+    { type: 'tag', regex: /\/?>/y },
+    { type: 'str', regex: /"[^"]*"|'[^']*'/y },
+    { type: 'attr', regex: /\b[A-Za-z_:][A-Za-z0-9_.:-]*(?=\s*=)/y },
+    { type: '', regex: /[^<>"'=]+/y },
+  ],
+  css: [
+    { type: 'com', regex: /\/\*[\s\S]*?\*\//y },
+    { type: 'str', regex: /"[^"\n]*"|'[^'\n]*'/y },
+    { type: 'kw', regex: /@[A-Za-z-]+/y },
+    { type: 'attr', regex: /--[A-Za-z0-9-]+|[A-Za-z-]+(?=\s*:)/y },
+    { type: 'num', regex: /#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw|%|s|ms|fr|deg)?\b/y },
+    { type: '', regex: /[A-Za-z0-9_-]+/y },
+    { type: '', regex: /\s+/y },
+  ],
+  yaml: [
+    { type: 'com', regex: /#[^\n]*/y },
+    { type: 'attr', regex: /^[ \t]*[A-Za-z0-9_-]+(?=\s*:)/ym },
+    { type: 'str', regex: /"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y },
+    { type: 'kw', regex: /\b(?:true|false|null|~)\b/y },
+    { type: 'num', regex: /\b\d+(?:\.\d+)?\b/y },
+    { type: '', regex: /\s+/y },
+  ],
+  markdown: [
+    { type: 'kw', regex: /^#{1,6}[ \t]+[^\n]*/ym },
+    { type: 'com', regex: /^```[^\n]*/ym },
+    { type: 'tag', regex: /<\/?[A-Za-z][A-Za-z0-9-]*[^>]*>/y },
+    { type: 'str', regex: /`[^`\n]+`/y },
+    { type: '', regex: /\s+/y },
+  ],
+};
+
+/**
+ * Highlight code into safe HTML.
+ * @param {string} code
+ * @param {string} [lang]
+ * @returns {string}
+ */
+export function highlightCode(code, lang = '') {
+  const key = LANG_ALIASES[String(lang).toLowerCase().trim()];
+  if (!key || !RULES[key]) {
+    return escapeHtml(code);
+  }
+  return tokenize(code, RULES[key]);
+}

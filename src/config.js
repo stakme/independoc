@@ -1,0 +1,126 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const DEFAULT_CONFIG = Object.freeze({
+  title: 'Documentation',
+  tagline: '',
+  docsDir: 'docs',
+  staticDir: 'static',
+  outDir: 'dist',
+  basePath: '/',
+  lang: 'en',
+  onBrokenLinks: 'warn', // 'error' | 'warn' | 'ignore'
+  includeDrafts: false,
+  nav: [],
+  footer: '',
+  customCss: '',
+  customScripts: [],
+});
+
+/**
+ * Normalize basePath so it always starts and ends with `/`.
+ * Examples: "" -> "/", "docs" -> "/docs/", "/my-repo/" -> "/my-repo/"
+ * @param {string} raw
+ * @returns {string}
+ */
+export function normalizeBasePath(raw = '/') {
+  const trimmed = String(raw || '/').trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const cleaned = trimmed.replace(/^\/+/, '').replace(/\/+$/, '');
+  return cleaned ? `/${cleaned}/` : '/';
+}
+
+/**
+ * Prefix an internal path with basePath.
+ * External URLs, mailto, tel, and pure hash fragments are returned untouched.
+ * @param {string} href
+ * @param {string} basePath
+ * @returns {string}
+ */
+export function withBasePath(href, basePath = '/') {
+  if (!href) return href;
+  if (/^(?:https?:|mailto:|tel:|#|\/\/)/i.test(href)) return href;
+  const base = normalizeBasePath(basePath);
+  const clean = href.startsWith('/') ? href.slice(1) : href;
+  if (base === '/') return `/${clean}`;
+  return `${base}${clean}`;
+}
+
+async function fileExists(filePath) {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Load nulldepdoc configuration from JSON or ESM JS file and merge with overrides.
+ * @param {object} [options]
+ * @param {string} [options.cwd]
+ * @param {string} [options.configPath]
+ * @param {object} [options.overrides]
+ */
+export async function loadConfig({ cwd = process.cwd(), configPath, overrides = {} } = {}) {
+  const rootDir = path.resolve(cwd);
+  let loaded = {};
+  let resolvedConfigPath = null;
+
+  const candidates = configPath
+    ? [path.resolve(rootDir, configPath)]
+    : [
+        path.join(rootDir, 'nulldepdoc.config.json'),
+        path.join(rootDir, 'nulldepdoc.config.mjs'),
+        path.join(rootDir, 'nulldepdoc.config.js'),
+      ];
+
+  for (const candidate of candidates) {
+    if (await fileExists(candidate)) {
+      resolvedConfigPath = candidate;
+      if (candidate.endsWith('.json')) {
+        const raw = await fs.readFile(candidate, 'utf8');
+        loaded = JSON.parse(raw);
+      } else {
+        // Append cache-busting query in case dev server reloads config
+        const modUrl = `${pathToFileURL(candidate).href}?t=${Date.now()}`;
+        const mod = await import(modUrl);
+        loaded = mod.default ?? mod;
+      }
+      break;
+    } else if (configPath) {
+      throw new Error(`Config file not found: ${candidate}`);
+    }
+  }
+
+  const merged = {
+    ...DEFAULT_CONFIG,
+    ...loaded,
+    ...stripUndefined(overrides),
+  };
+
+  if (!['error', 'warn', 'ignore'].includes(merged.onBrokenLinks)) {
+    throw new Error(
+      `Invalid onBrokenLinks value "${merged.onBrokenLinks}". Expected "error", "warn", or "ignore".`,
+    );
+  }
+
+  return {
+    ...merged,
+    cwd: rootDir,
+    configPath: resolvedConfigPath,
+    basePath: normalizeBasePath(merged.basePath),
+    docsDirAbs: path.resolve(rootDir, merged.docsDir),
+    staticDirAbs: path.resolve(rootDir, merged.staticDir),
+    outDirAbs: path.resolve(rootDir, merged.outDir),
+  };
+}
+
+function stripUndefined(obj) {
+  const result = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) result[k] = v;
+  }
+  return result;
+}
