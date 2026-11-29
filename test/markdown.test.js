@@ -304,6 +304,38 @@ describe('renderMarkdown', () => {
     assert.ok(res.headings.some((h) => h.id === '次の手順'));
   });
 
+  it('ignores container closing tags inside fenced code examples', () => {
+    const md = [
+      '<nd-details>',
+      '```html',
+      '</nd-details >',
+      '```',
+      '</nd-details >',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<span class="hl-tag">&lt;\/nd-details<\/span> <span class="hl-tag">&gt;<\/span>/);
+    assert.match(res.html, /<\/nd-details>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('ignores container closing tags inside block HTML comments', () => {
+    const md = [
+      '<nd-details>',
+      '<!--',
+      '</nd-details >',
+      '-->',
+      '</nd-details >',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<!--\n<\/nd-details >\n-->/);
+    assert.match(res.html, /<\/nd-details>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
   it('preserves HTML comments after standalone custom elements as raw HTML', () => {
     const md = '<nd-details summary="手順"><p>追加の手順</p></nd-details> <!-- 編集メモ -->';
 

@@ -309,16 +309,42 @@ function parseBlocks(lines, ctx) {
         const closeRe = new RegExp(`^\\s*<\\/${tagName}\\s*>\\s*$`, 'i');
         const innerLines = [];
         let depth = 1;
+        let openFence = null;
+        let inHtmlComment = false;
         i++;
         while (i < lines.length) {
           const cur = lines[i];
-          if (closeRe.test(cur)) {
+          if (openFence) {
+            const fenceCloseRe = new RegExp(`^\\s*${openFence.char}{${openFence.len},}\\s*$`);
+            if (fenceCloseRe.test(cur)) openFence = null;
+            innerLines.push(cur);
+            i++;
+            continue;
+          }
+
+          const commentScan = maskHtmlComments(cur, inHtmlComment);
+          inHtmlComment = commentScan.inComment;
+          const scanLine = commentScan.text;
+          const fenceMatch = matchFenceOpening(scanLine.trimStart());
+          if (fenceMatch) {
+            openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+            innerLines.push(cur);
+            i++;
+            continue;
+          }
+
+          if (closeRe.test(cur) && closeRe.test(scanLine)) {
             depth--;
             if (depth === 0) {
               i++;
               break;
             }
-          } else if (openRe.test(cur) && !cur.trim().endsWith('/>') && !matchClosingTag(cur, tagName)) {
+          } else if (
+            openRe.test(cur) &&
+            openRe.test(scanLine) &&
+            !cur.trim().endsWith('/>') &&
+            !matchClosingTag(cur, tagName)
+          ) {
             depth++;
           }
           innerLines.push(cur);
@@ -382,6 +408,43 @@ function parseBlocks(lines, ctx) {
   }
 
   return out.join('\n');
+}
+
+function maskHtmlComments(line, inComment) {
+  const chars = line.split('');
+  let active = inComment;
+  let position = 0;
+
+  const blank = (from, to) => {
+    for (let index = from; index < to; index++) chars[index] = ' ';
+  };
+
+  while (position < line.length) {
+    if (active) {
+      const end = line.indexOf('-->', position);
+      if (end < 0) {
+        blank(position, line.length);
+        return { text: chars.join(''), inComment: true };
+      }
+      blank(position, end + 3);
+      position = end + 3;
+      active = false;
+      continue;
+    }
+
+    const start = line.indexOf('<!--', position);
+    if (start < 0) break;
+    const end = line.indexOf('-->', start + 4);
+    if (end < 0) {
+      blank(start, line.length);
+      active = true;
+      break;
+    }
+    blank(start, end + 3);
+    position = end + 3;
+  }
+
+  return { text: chars.join(''), inComment: active };
 }
 
 function matchClosingTag(line, tagName) {
