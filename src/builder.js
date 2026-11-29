@@ -712,6 +712,7 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
   const defaultByRoute = new Map((defaultDocs || []).map((doc) => [doc.route, doc]));
   const fallbackRels = new Set(fallbackDocs.map((doc) => doc.relFromDocs));
   const ownRelByRoute = new Map(allDocs.map((doc) => [doc.route, doc.relFromDocs]));
+  const representedRels = new Set();
 
   function cloneNodes(nodes) {
     const cloned = [];
@@ -725,6 +726,7 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
         const items = cloneNodes(node.items || []);
         const indexRel = node.href ? defaultByRoute.get(node.href)?.relFromDocs : null;
         const indexDoc = indexRel ? docsByRel.get(indexRel) : null;
+        if (indexDoc) representedRels.add(indexRel);
         cloned.push({ ...node, items, href: indexDoc?.route || null });
       }
     }
@@ -732,7 +734,6 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
   }
 
   const merged = cloneNodes(defaultSidebar);
-  const representedRels = new Set();
   (function collect(nodes) {
     for (const node of nodes || []) {
       if (node.type === 'doc') representedRels.add(node.doc.relFromDocs);

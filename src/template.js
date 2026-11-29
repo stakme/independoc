@@ -1,6 +1,6 @@
 import { escapeHtml } from './highlight.js';
 import { withBasePath } from './config.js';
-import { joinRoutePrefix, joinUrlPrefix, resolveMessages } from './i18n.js';
+import { joinRoutePrefix, resolveMessages } from './i18n.js';
 import { absoluteSiteUrl, resolveSeoImageUrl } from './seo.js';
 import { sanitizeUrl, slugify } from './markdown.js';
 
