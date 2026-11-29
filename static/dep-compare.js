@@ -6,7 +6,7 @@ const METRICS = {
     note: 'npm install 不要な nulldepdoc はランタイム・開発ともに 0 パッケージです。バー長は最大値 1,000 を基準とした件数比で表しています。',
     maxValue: 1000,
     items: [
-      { name: 'nulldepdoc (案 1)', value: 0, display: '0 パッケージ', isZero: true },
+      { name: 'nulldepdoc', value: 0, display: '0 パッケージ', isZero: true },
       { name: '@mdx-js/mdx 単体', value: 112, display: '約 112〜114 パッケージ', isZero: false },
       { name: 'Docusaurus (classic)', value: 1000, display: '1,000+ パッケージ', isZero: false },
     ],
@@ -16,7 +16,7 @@ const METRICS = {
     note: 'レジストリ通信や postinstall スクリプト実行を丸ごと省けます。',
     maxValue: 1,
     items: [
-      { name: 'nulldepdoc (案 1)', value: 0, display: '0 回（不要）', isZero: true },
+      { name: 'nulldepdoc', value: 0, display: '0 回（不要）', isZero: true },
       { name: '一般的な JS SSG', value: 1, display: '1 回（npm ci / キャッシュ管理）', isZero: false },
     ],
   },
