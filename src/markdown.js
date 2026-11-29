@@ -419,11 +419,20 @@ function parseBlocks(lines, ctx) {
             if (closeRe.test(scanLine)) {
               depth--;
               if (depth === 0) {
-                const actualClose = matchClosingTag(cur, tagName);
-                if (actualClose) {
-                  const beforeClose = cur.slice(0, actualClose.index);
-                  if (beforeClose.trim()) innerLines.push(beforeClose);
-                  const trailing = cur.slice(actualClose.index + actualClose[0].length);
+                const visibleClose = scanLine.match(new RegExp(`<\\/${tagName}\\s*>`, 'i'));
+                if (visibleClose) {
+                  const beforeClose = cur.slice(0, visibleClose.index);
+                  if (beforeClose.trim()) {
+                    let minIndent = Infinity;
+                    for (const innerLine of innerLines) {
+                      if (!innerLine.trim()) continue;
+                      const indent = innerLine.match(/^[ \t]*/)[0].length;
+                      minIndent = Math.min(minIndent, indent);
+                    }
+                    const baseIndent = Number.isFinite(minIndent) ? ' '.repeat(minIndent) : '';
+                    innerLines.push(beforeClose.replace(/^[ \t]*/, baseIndent));
+                  }
+                  const trailing = cur.slice(visibleClose.index + visibleClose[0].length);
                   containerCloseTrailing = trailing.trim() ? trailing : '';
                 }
                 containerClosed = true;

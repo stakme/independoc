@@ -475,6 +475,27 @@ describe('renderMarkdown', () => {
     assert.ok(res.headings.some((h) => h.id === '次の手順'));
   });
 
+  it('keeps container content markdown intact when comments or inline code share the close line', () => {
+    const indentedComment = renderMarkdown([
+      '<nd-details>',
+      '  ## 内側',
+      '  <!--',
+      '  note',
+      '--></nd-details>',
+      '## 外側',
+    ].join('\n'));
+    assert.match(indentedComment.html, /<h2 id="内側">内側/);
+    assert.match(indentedComment.html, /<h2 id="外側">外側/);
+
+    const inlineCode = renderMarkdown([
+      '<nd-details>',
+      '  `</nd-details>` </nd-details>',
+      '## 外側',
+    ].join('\n'));
+    assert.match(inlineCode.html, /<code>&lt;\/nd-details&gt;<\/code>/);
+    assert.equal((inlineCode.html.match(/<\/nd-details>/g) || []).length, 1);
+  });
+
   it('closes multi-line custom elements before trailing HTML comments', () => {
     const md = [
       '<nd-details>',
