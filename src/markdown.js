@@ -520,25 +520,11 @@ function leadingIndentColumns(line) {
 }
 
 function stripLeadingColumns(line, maxCols) {
-  let col = 0;
-  let idx = 0;
-  while (idx < line.length && col < maxCols) {
-    const ch = line[idx];
-    if (ch === ' ') {
-      col += 1;
-      idx += 1;
-    } else if (ch === '\t') {
-      const nextCol = col + (4 - (col % 4));
-      idx += 1;
-      if (nextCol > maxCols) {
-        return ' '.repeat(nextCol - maxCols) + line.slice(idx);
-      }
-      col = nextCol;
-    } else {
-      break;
-    }
-  }
-  return line.slice(idx);
+  const m = line.match(/^[ \t]*/);
+  const leading = m ? m[0] : '';
+  const totalCols = measureColumns(leading);
+  const remainingCols = Math.max(0, totalCols - maxCols);
+  return ' '.repeat(remainingCols) + line.slice(leading.length);
 }
 
 function isListItem(line) {

@@ -85,10 +85,13 @@ describe('renderMarkdown', () => {
     assert.match(plainCode, /def main\(\)/);
   });
 
-  it('parses tab-separated unordered and ordered list markers without throwing', () => {
+  it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',
       '-\tVerify',
+      '',
+      '-\t Parent',
+      '     \t- Child',
       '',
       '10.\tRun step',
       '\t\tindented line',
@@ -96,6 +99,7 @@ describe('renderMarkdown', () => {
 
     const res = renderMarkdown(md);
     assert.match(res.html, /<ul>[\s\S]*<li>Install<\/li>[\s\S]*<li>Verify<\/li>[\s\S]*<\/ul>/);
+    assert.match(res.html, /<li><p>Parent<\/p>\n<ul>\n<li>Child<\/li>\n<\/ul><\/li>/);
     assert.match(res.html, /<ol start="10">[\s\S]*<li>Run step/);
   });
 

@@ -90,6 +90,8 @@ export function scanHtmlStartTags(html) {
   const results = [];
   let i = 0;
 
+  let foreignDepth = 0;
+
   while (i < len) {
     const lt = s.indexOf('<', i);
     if (lt === -1) break;
@@ -109,25 +111,33 @@ export function scanHtmlStartTags(html) {
       continue;
     }
 
-    // Skip closing tags
+    // Closing tags (track leaving foreign SVG/MathML contexts)
     if (s[i + 1] === '/') {
       const endClose = s.indexOf('>', i + 2);
+      const closeName = s
+        .slice(i + 2, endClose === -1 ? len : endClose)
+        .trim()
+        .toLowerCase();
+      if ((closeName === 'svg' || closeName === 'math') && foreignDepth > 0) {
+        foreignDepth -= 1;
+      }
       i = endClose === -1 ? len : endClose + 1;
       continue;
     }
 
-    // Parse start tag name
+    // Parse start tag name using HTML5 tag-name delimiters
     let pos = i + 1;
     if (pos >= len || !/[A-Za-z]/.test(s[pos])) {
       i += 1;
       continue;
     }
     const nameStart = pos;
-    while (pos < len && /[A-Za-z0-9:-]/.test(s[pos])) pos++;
+    while (pos < len && !/[\t\n\f\r />]/.test(s[pos])) pos++;
     const tag = s.slice(nameStart, pos).toLowerCase();
 
     // Parse attributes until unquoted `>`
     const attrs = new Map();
+    let selfClosing = false;
     while (pos < len) {
       while (pos < len && /\s/.test(s[pos])) pos++;
       if (pos >= len) break;
@@ -136,6 +146,7 @@ export function scanHtmlStartTags(html) {
         break;
       }
       if (s[pos] === '/' && s[pos + 1] === '>') {
+        selfClosing = true;
         pos += 2;
         break;
       }
@@ -180,8 +191,17 @@ export function scanHtmlStartTags(html) {
     results.push({ tag, attrs });
     i = pos;
 
-    // Skip raw text element bodies until matching closing tag
-    if (RAW_TEXT_TAGS.has(tag)) {
+    if ((tag === 'svg' || tag === 'math') && !selfClosing) {
+      foreignDepth += 1;
+      continue;
+    }
+
+    // Skip HTML raw-text element bodies until matching closing tag.
+    // Inside foreign SVG/MathML contexts, self-closing elements (e.g. `<title />`)
+    // and SVG `<title>` do not enter HTML raw-text mode.
+    const isHtmlRawText =
+      RAW_TEXT_TAGS.has(tag) && !(foreignDepth > 0 && (selfClosing || tag === 'title'));
+    if (isHtmlRawText) {
       const closeRe = new RegExp(`<\\/${tag}\\s*>`, 'i');
       const rest = s.slice(i);
       const closeMatch = closeRe.exec(rest);
@@ -302,9 +322,10 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
  * @param {Array<{ label?: string, href?: string }>} [params.nav=[]]
  * @returns {Array<{ source: string, link: string, reason: string }>}
  */
-export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
+export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, nav = [] }) {
   const pageByRoute = new Map();
   const pageByFileUrl = new Map();
+  const navTargets = [];
 
   for (const page of pages) {
     const validIds = extractHtmlIds(page.html);
@@ -314,13 +335,25 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
     for (const tid of TEMPLATE_ELEMENT_IDS) {
       validIds.add(tid);
     }
-    const entry = { page, validIds };
+    const entry = { label: page.route, validIds };
     pageByRoute.set(page.route, entry);
+    navTargets.push(entry);
 
     if (page.outRelPath) {
       const fileUrl = '/' + page.outRelPath.split(path.sep).join('/');
       pageByFileUrl.set(fileUrl, entry);
     }
+  }
+
+  for (const extra of extraHtmlFiles) {
+    if (!extra || !extra.fileUrl) continue;
+    const validIds = extractHtmlIds(extra.html || '');
+    for (const tid of TEMPLATE_ELEMENT_IDS) {
+      validIds.add(tid);
+    }
+    const entry = { label: extra.label || extra.fileUrl, validIds };
+    pageByFileUrl.set(extra.fileUrl, entry);
+    navTargets.push(entry);
   }
 
   const issues = [];
@@ -355,7 +388,7 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
       return;
     }
 
-    // Direct link to generated page HTML file (e.g., `/setup/index.html` or `/index.html`)
+    // Direct link to generated page HTML file (e.g., `/setup/index.html`, `/index.html`, `/404.html`)
     const filePageEntry = pageByFileUrl.get(sitePath);
     if (filePageEntry) {
       if (hash) {
@@ -364,14 +397,14 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
           issues.push({
             source,
             link: rawLink,
-            reason: `Anchor "#${decoded}" not found on target page "${filePageEntry.page.route}"`,
+            reason: `Anchor "#${decoded}" not found on target page "${filePageEntry.label}"`,
           });
         }
       }
       return;
     }
 
-    // Check asset match (for images, downloadable files, or `/404.html`)
+    // Check asset match (for images and downloadable static files)
     if (assetUrls.has(sitePath)) {
       return;
     }
@@ -457,15 +490,15 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
   for (const item of nav || []) {
     if (!item || !item.href || isExternalUrl(item.href)) continue;
 
-    // Fragment-only nav links (e.g., `#nd-content`) are rendered on every page — verify across pages
+    // Fragment-only nav links (e.g., `#nd-content`) are rendered on every page (including 404.html)
     if (item.href.startsWith('#')) {
       const decoded = safeDecode(item.href.slice(1));
-      const missingPage = pages.find((p) => !pageByRoute.get(p.route)?.validIds.has(decoded));
-      if (missingPage) {
+      const missingTarget = navTargets.find((entry) => !entry.validIds.has(decoded));
+      if (missingTarget) {
         issues.push({
           source: 'config.nav',
           link: item.href,
-          reason: `Anchor "#${decoded}" not found on page "${missingPage.route}"`,
+          reason: `Anchor "#${decoded}" not found on page "${missingTarget.label}"`,
         });
       }
       continue;

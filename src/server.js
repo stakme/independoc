@@ -42,10 +42,12 @@ export function normalizeHostLiteral(rawHost) {
   const unwrapped = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!unwrapped) return null;
 
-  const ipVersion = net.isIP(unwrapped);
+  // Strip optional IPv6 zone identifier (e.g., `::1%lo` -> `::1`) for URL/Host comparison
+  const withoutZone = unwrapped.includes(':') ? unwrapped.split('%')[0] : unwrapped;
+  const ipVersion = net.isIP(withoutZone);
   if (ipVersion === 6) {
     try {
-      const canonical = new URL(`http://[${unwrapped}]/`).hostname;
+      const canonical = new URL(`http://[${withoutZone}]/`).hostname;
       return canonical.replace(/^\[|\]$/g, '');
     } catch {
       return null;
@@ -53,7 +55,7 @@ export function normalizeHostLiteral(rawHost) {
   }
   if (ipVersion === 4) {
     try {
-      return new URL(`http://${unwrapped}/`).hostname;
+      return new URL(`http://${withoutZone}/`).hostname;
     } catch {
       return null;
     }

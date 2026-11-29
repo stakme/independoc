@@ -109,11 +109,13 @@ describe('zero-dependency & safety guarantees', () => {
 
   it('validates Host headers and canonicalizes IPv6 URLs', () => {
     assert.equal(formatHostForUrl('::1'), '[::1]');
+    assert.equal(formatHostForUrl('::1%lo'), '[::1]');
     assert.equal(formatHostForUrl('::ffff:127.0.0.1'), '[::ffff:7f00:1]');
     assert.equal(formatHostForUrl('127.0.0.1'), '127.0.0.1');
     assert.equal(isAllowedHostHeader('127.0.0.1:3000', '127.0.0.1'), true);
     assert.equal(isAllowedHostHeader('localhost:3000', '127.0.0.1'), true);
     assert.equal(isAllowedHostHeader('[::1]:3000', '::1'), true);
+    assert.equal(isAllowedHostHeader('[::1]:3000', '::1%lo'), true);
     assert.equal(isAllowedHostHeader('[::1]:3000', '0:0:0:0:0:0:0:1'), true);
     assert.equal(isAllowedHostHeader('[::ffff:7f00:1]:3000', '::ffff:127.0.0.1'), true);
     assert.equal(isAllowedHostHeader('evil.example:3000', '127.0.0.1'), false);

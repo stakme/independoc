@@ -119,7 +119,7 @@ describe('sidebar discovery and link checking', () => {
     });
   });
 
-  it('skips HTML comments/raw-text, parses spaced/unquoted/entity HTML attrs, validates nav fragments, direct HTML files, and strict sub-path HTML links', async () => {
+  it('skips HTML comments/raw-text, handles SVG self-closing title, underscore custom elements, 404 anchors, and strict sub-path HTML links', async () => {
     await withTempDir(async (tmp) => {
       await fs.writeFile(
         path.join(tmp, 'index.md'),
@@ -127,14 +127,23 @@ describe('sidebar discovery and link checking', () => {
           '# Home',
           '',
           '<!-- <a href="/coming-soon/">Commented out link</a> -->',
+          '<script>const fake = \'<a href="/fake-script-link/" id="fake-script-id">x</a>\';</script>',
+          '<textarea><a href="/fake-textarea-link/">x</a></textarea>',
+          '<div><svg><title /></svg></div>',
+          '<div id="after-svg">After SVG</div>',
+          '<a_icon-link href="/not-a-page-link">Custom icon</a_icon-link>',
           '<div id = "spaced-id" data-id="not-an-anchor">Spaced</div>',
           '<h2 id=unquoted-id>Unquoted</h2>',
           '<span id="a&amp;b">Entity</span>',
           '',
+          '[After SVG](#after-svg)',
           '[Spaced](#spaced-id)',
           '[Unquoted](#unquoted-id)',
           '[Entity](#a&b)',
           '[Fake data-id](#not-an-anchor)',
+          '[Fake script id](#fake-script-id)',
+          '[Bad 404 anchor](/404.html#missing)',
+          '[Unbuilt 404 route](/404/)',
           '',
           '<a href="/setup/">Missing basePath in raw HTML</a>',
           '<a href="/docs/setup/">Valid raw HTML with basePath</a>',
@@ -142,7 +151,10 @@ describe('sidebar discovery and link checking', () => {
           '<a data-href="/docs/setup/" href = /docs/missing-unquoted/>Bad unquoted</a>',
         ].join('\n'),
       );
-      await fs.writeFile(path.join(tmp, '01-setup.md'), '# Setup\n\n## Install');
+      await fs.writeFile(
+        path.join(tmp, '01-setup.md'),
+        '# Setup\n\n## Install\n\n<div id="shared-doc-only">Doc only</div>',
+      );
 
       const { docs } = await discoverDocs(tmp);
       const docByRelPath = new Map(docs.map((d) => [d.relFromDocs, d]));
@@ -155,41 +167,54 @@ describe('sidebar discovery and link checking', () => {
         });
         return { ...doc, ...renderMarkdown(doc.content, { resolveLink }) };
       });
+      // Give index page the same doc-only ID to confirm 404.html catches missing nav fragment
+      pages.find((p) => p.route === '/').html += '\n<div id="shared-doc-only">Doc only</div>';
 
       const broken = checkLinks({
         pages,
-        assetUrls: new Set(['/404.html']),
+        extraHtmlFiles: [{ fileUrl: '/404.html', label: '/404.html', html: '<h1>404</h1>' }],
+        assetUrls: new Set(),
         basePath: '/docs/',
         nav: [
           { label: 'Skip to body', href: '#nd-content' },
-          { label: 'Missing nav anchor', href: '#does-not-exist' },
+          { label: 'Missing on 404', href: '#shared-doc-only' },
           { label: 'Direct HTML page', href: '/setup/index.html#install' },
           { label: 'Direct 404', href: '/404.html' },
+          { label: 'Valid 404 anchor', href: '/404.html#nd-content' },
           { label: 'Bad anchor on direct HTML', href: '/setup/index.html#nope' },
         ],
       });
 
-      // Expected failures:
-      // 1. #not-an-anchor (data-id must NOT satisfy #not-an-anchor)
-      // 2. /setup/ (raw HTML missing /docs/ basePath)
-      // 3. /docs/missing-unquoted/ (unquoted href with spaces around =)
-      // 4. config.nav #does-not-exist
-      // 5. config.nav /setup/index.html#nope
-      assert.equal(broken.length, 5, `Unexpected broken links: ${JSON.stringify(broken, null, 2)}`);
+      assert.equal(broken.length, 8, `Unexpected broken links: ${JSON.stringify(broken, null, 2)}`);
       assert.ok(broken.some((b) => b.link === '#not-an-anchor'));
+      assert.ok(broken.some((b) => b.link === '#fake-script-id'));
+      assert.ok(broken.some((b) => b.link === '/404.html#missing'));
+      assert.ok(broken.some((b) => b.link === '/404/'));
       assert.ok(broken.some((b) => b.link === '/setup/'));
       assert.ok(broken.some((b) => b.link === '/docs/missing-unquoted/'));
-      assert.ok(broken.some((b) => b.source === 'config.nav' && b.link === '#does-not-exist'));
+      assert.ok(
+        broken.some(
+          (b) =>
+            b.source === 'config.nav' &&
+            b.link === '#shared-doc-only' &&
+            b.reason.includes('/404.html'),
+        ),
+      );
       assert.ok(broken.some((b) => b.source === 'config.nav' && b.link === '/setup/index.html#nope'));
 
-      // Commented link and valid targets must NOT fail
+      // Ignored & valid targets must NOT fail
       assert.ok(!broken.some((b) => b.link === '/coming-soon/'));
+      assert.ok(!broken.some((b) => b.link === '/fake-script-link/'));
+      assert.ok(!broken.some((b) => b.link === '/fake-textarea-link/'));
+      assert.ok(!broken.some((b) => b.link === '/not-a-page-link'));
+      assert.ok(!broken.some((b) => b.link === '#after-svg'));
       assert.ok(!broken.some((b) => b.link === '#spaced-id'));
       assert.ok(!broken.some((b) => b.link === '#unquoted-id'));
       assert.ok(!broken.some((b) => b.link === '#a&b'));
       assert.ok(!broken.some((b) => b.link === '#nd-content'));
       assert.ok(!broken.some((b) => b.link === '/setup/index.html#install'));
       assert.ok(!broken.some((b) => b.link === '/404.html'));
+      assert.ok(!broken.some((b) => b.link === '/404.html#nd-content'));
     });
   });
 

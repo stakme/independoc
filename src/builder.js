@@ -237,17 +237,19 @@ export async function buildSite(options = {}) {
     };
   });
 
-  // Collect known asset and generated HTML URLs for link checking
+  // Collect known asset URLs for link checking
   const assetUrls = new Set([
     ...BUILTIN_CLIENT_ASSETS.map((f) => `/assets/${f}`),
     '/search-index.json',
-    '/404.html',
     ...docAssets.map((a) => a.url),
     ...staticAssets.map((a) => a.url),
   ]);
 
+  const html404 = render404Page({ config, sidebar, devMode });
+
   const brokenLinks = checkLinks({
     pages: renderedPages,
+    extraHtmlFiles: [{ fileUrl: '/404.html', label: '/404.html', html: html404 }],
     assetUrls,
     basePath: config.basePath,
     nav: config.nav,
@@ -311,7 +313,6 @@ export async function buildSite(options = {}) {
       }
 
       // 5. Write 404.html
-      const html404 = render404Page({ config, sidebar, devMode });
       await fs.writeFile(path.join(stageDir, '404.html'), html404, 'utf8');
 
       // 6. Restore normal umask-applied directory permissions on stageDir (mkdtemp uses 0700)
