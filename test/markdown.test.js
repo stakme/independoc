@@ -225,6 +225,27 @@ describe('renderMarkdown', () => {
     assert.ok(res.customElements.includes('nd-badge'));
   });
 
+  it('keeps a complete badge-only lazy continuation line in the same ordered list', () => {
+    const md = [
+      '1. 対応状況：',
+      '  <nd-badge>準備完了</nd-badge>',
+      '2. 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<ol>\n<li>対応状況：\n<nd-badge>準備完了<\/nd-badge><\/li>\n<li>次の手順<\/li>\n<\/ol>/);
+    assert.doesNotMatch(res.html, /<ol start="2">/);
+  });
+
+  it('preserves HTML comments after standalone custom elements as raw HTML', () => {
+    const md = '<nd-details summary="手順"><p>追加の手順</p></nd-details> <!-- 編集メモ -->';
+
+    const res = renderMarkdown(md);
+    assert.equal(res.html, md);
+    assert.doesNotMatch(res.html, /&lt;!--/);
+    assert.doesNotMatch(res.html, /<p><nd-details/);
+  });
+
   it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',

@@ -334,7 +334,9 @@ function parseBlocks(lines, ctx) {
       const isCustom = tagName.includes('-');
       if (isCustom) ctx.customElements.add(tagName);
 
-      const inlineCustomWithText = isCustom && hasInlineTextAfterClosingTag(line, tagName);
+      const inlineCustomWithText =
+        isCustom &&
+        (isCompleteInlineCustomElement(line, tagName) || hasInlineTextAfterClosingTag(line, tagName));
       if ((isCustom && !inlineCustomWithText) || RAW_HTML_BLOCK_TAGS.has(tagName)) {
         // Single-line custom element with inner text: e.g., <nd-callout type="tip">Hi **there**</nd-callout>
         const sameLineMatch = line.match(
@@ -377,7 +379,16 @@ function parseBlocks(lines, ctx) {
 function hasInlineTextAfterClosingTag(line, tagName) {
   const closeTag = `</${tagName}>`;
   const closeIndex = line.toLowerCase().indexOf(closeTag);
-  return closeIndex >= 0 && line.slice(closeIndex + closeTag.length).trim().length > 0;
+  if (closeIndex < 0) return false;
+  const trailing = line
+    .slice(closeIndex + closeTag.length)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .trim();
+  return trailing.length > 0;
+}
+
+function isCompleteInlineCustomElement(line, tagName) {
+  return tagName === 'nd-badge' && line.toLowerCase().includes(`</${tagName}>`);
 }
 
 function collectCustomElementTags(htmlFragment, ctx) {
@@ -400,7 +411,9 @@ function isBlockStart(line, nextLine = '') {
   if (htmlMatch) {
     const tag = htmlMatch[1].toLowerCase();
     if (tag.includes('-')) {
-      if (!hasInlineTextAfterClosingTag(line, tag)) return true;
+      if (!isCompleteInlineCustomElement(line, tag) && !hasInlineTextAfterClosingTag(line, tag)) {
+        return true;
+      }
     } else if (RAW_HTML_BLOCK_TAGS.has(tag) || CONTAINER_HTML_TAGS.has(tag)) {
       return true;
     }
