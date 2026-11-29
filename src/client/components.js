@@ -206,6 +206,37 @@ class NdDetails extends HTMLElement {
   }
 }
 
+
+class NdCard extends HTMLElement {
+  connectedCallback() {
+    if (this._initialized) return;
+    this._initialized = true;
+    const href = this.getAttribute('href');
+    if (!href) return;
+    this.tabIndex = 0;
+    this.setAttribute('role', 'link');
+    const open = () => {
+      window.location.href = href;
+    };
+    this.addEventListener('click', (event) => {
+      if (event.target.closest('a')) return;
+      open();
+    });
+    this.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+      }
+    });
+  }
+}
+
+class NdSteps extends HTMLElement {}
+class NdFileTree extends HTMLElement {}
+
 if (!customElements.get('nd-tabs')) customElements.define('nd-tabs', NdTabs);
 if (!customElements.get('nd-callout')) customElements.define('nd-callout', NdCallout);
 if (!customElements.get('nd-details')) customElements.define('nd-details', NdDetails);
+if (!customElements.get('nd-card')) customElements.define('nd-card', NdCard);
+if (!customElements.get('nd-steps')) customElements.define('nd-steps', NdSteps);
+if (!customElements.get('nd-file-tree')) customElements.define('nd-file-tree', NdFileTree);

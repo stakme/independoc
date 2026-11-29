@@ -206,7 +206,13 @@ export async function startDevServer(options = {}) {
       }
     };
 
-    addWatcher(config.docsDirAbs, true);
+    const docsDirs = config.watchDocsDirsAbs || [config.docsDirAbs];
+    for (const docsDir of docsDirs) {
+      if (!addWatcher(docsDir, true)) {
+        const docsName = path.basename(docsDir);
+        addWatcher(path.dirname(docsDir), false, (name) => name === docsName);
+      }
+    }
 
     if (config.staticDirAbs && !addWatcher(config.staticDirAbs, true)) {
       const staticName = path.basename(config.staticDirAbs);

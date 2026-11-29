@@ -181,9 +181,93 @@ const RULES = {
  * @returns {string}
  */
 export function highlightCode(code, lang = '') {
-  const key = LANG_ALIASES[String(lang).toLowerCase().trim()];
+  const normalized = String(lang || '').toLowerCase().trim();
+  if (normalized === 'diff') {
+    return highlightDiffLines(code).join('\n');
+  }
+  const hybrid = normalized.startsWith('diff-') ? normalized.slice(5) : '';
+  const key = LANG_ALIASES[hybrid || normalized];
   if (!key || !RULES[key]) {
     return escapeHtml(code);
   }
   return tokenize(code, RULES[key]);
+}
+
+function highlightDiffLines(code) {
+  return String(code).split('\n').map((line) => {
+    if (line.startsWith('@@')) return `<span class="hl-meta">${escapeHtml(line)}</span>`;
+    if (line.startsWith('+')) return `<span class="hl-add">${escapeHtml(line)}</span>`;
+    if (line.startsWith('-')) return `<span class="hl-del">${escapeHtml(line)}</span>`;
+    return escapeHtml(line);
+  });
+}
+
+/**
+ * Split highlighter output into valid per-line HTML fragments. The tokenizer
+ * emits flat, non-nested spans; when a token spans a newline this closes active
+ * spans at the end of the line and re-opens equivalent spans on the next line,
+ * keeping multi-line comments and strings HTML-valid.
+ * @param {string} highlightedHtml
+ * @returns {string[]}
+ */
+export function splitHighlightedHtmlLines(highlightedHtml) {
+  const html = String(highlightedHtml);
+  const lines = [''];
+  const openTags = [];
+
+  const append = (text) => {
+    lines[lines.length - 1] += text;
+  };
+  const closeOpenTags = () => {
+    for (let i = openTags.length - 1; i >= 0; i--) append('</span>');
+  };
+  const reopenTags = () => {
+    for (const tag of openTags) append(tag);
+  };
+  const newline = () => {
+    closeOpenTags();
+    lines.push('');
+    reopenTags();
+  };
+
+  const tokenRe = /<span\s+class="([^"]+)">|<\/span>|[^<]+/g;
+  let match;
+  while ((match = tokenRe.exec(html)) !== null) {
+    const token = match[0];
+    if (token.startsWith('<span')) {
+      openTags.push(token);
+      append(token);
+      continue;
+    }
+    if (token === '</span>') {
+      openTags.pop();
+      append(token);
+      continue;
+    }
+    const parts = token.split('\n');
+    for (let i = 0; i < parts.length; i++) {
+      if (i > 0) newline();
+      append(parts[i]);
+    }
+  }
+  return lines;
+}
+
+/**
+ * Highlight code and return valid per-line HTML fragments.
+ * @param {string} code
+ * @param {string} lang
+ * @returns {string[]}
+ */
+export function highlightCodeLines(code, lang = '') {
+  const normalized = String(lang || '').toLowerCase().trim();
+  if (normalized === 'diff') {
+    return String(code).split('\n').map((line) => {
+      if (line.startsWith('@@')) return `<span class="hl-meta">${escapeHtml(line)}</span>`;
+      if (line.startsWith('+')) return `<span class="hl-add">${escapeHtml(line)}</span>`;
+      if (line.startsWith('-')) return `<span class="hl-del">${escapeHtml(line)}</span>`;
+      return escapeHtml(line);
+    });
+  }
+  return splitHighlightedHtmlLines(highlightCode(code, lang));
 }

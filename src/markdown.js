@@ -1,4 +1,4 @@
-import { escapeHtml, highlightCode } from './highlight.js';
+import { escapeHtml, highlightCode, highlightCodeLines } from './highlight.js';
 
 /**
  * Zero-dependency Markdown renderer designed for documentation sites.
@@ -137,6 +137,7 @@ export function renderMarkdown(markdown, options = {}) {
     customElements: new Set(),
     hasCodeBlocks: false,
     resolveLink: options.resolveLink || ((u) => u),
+    messages: options.messages || {},
   };
 
   const lines = String(markdown ?? '').replace(/\r\n?/g, '\n').split('\n');
@@ -465,7 +466,8 @@ function parseBlocks(lines, ctx) {
         }
         const dedented = dedentLines(innerLines);
         const innerHtml = parseBlocks(dedented, ctx);
-        out.push(`${openTag}\n${innerHtml}\n</${tagName}>${containerCloseTrailing}`);
+        const prepared = prepareCardOpenTag(openTag, ctx);
+        out.push(`${prepared.openTag}\n${prepared.innerPrefix}${innerHtml}\n</${tagName}>${containerCloseTrailing}`);
         continue;
       }
     }
@@ -644,22 +646,131 @@ function isBlockStart(line, nextLine = '') {
   return false;
 }
 
-function renderCodeBlock(code, info, ctx) {
-  ctx.hasCodeBlocks = true;
+function getHtmlAttribute(tag, name) {
+  const re = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i');
+  const match = tag.match(re);
+  if (!match) return null;
+  return match[1] ?? match[2] ?? match[3] ?? '';
+}
+
+function replaceHtmlAttribute(tag, name, value) {
+  const re = new RegExp(`\\s${name}\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'>]+)`, 'i');
+  return tag.replace(re, ` ${name}="${escapeHtml(value)}"`);
+}
+
+function removeHtmlAttribute(tag, name) {
+  const re = new RegExp(`\\s${name}\\s*=\\s*(?:"[^"]*"|'[^']*'|[^\\s"'>]+)`, 'i');
+  return tag.replace(re, '');
+}
+
+function prepareCardOpenTag(openTag, ctx) {
+  if (!/^<nd-card(?:\s|>)/i.test(openTag.trim())) return { openTag, innerPrefix: '' };
+  const rawHref = getHtmlAttribute(openTag, 'href');
+  if (!rawHref) return { openTag, innerPrefix: '' };
+  const safe = sanitizeUrl(rawHref);
+  if (safe === null) {
+    return { openTag: removeHtmlAttribute(openTag, 'href'), innerPrefix: '' };
+  }
+  const resolved = ctx.resolveLink(safe, false);
+  ctx.links.push({ raw: safe, resolved, isImage: false });
+  const rewritten = replaceHtmlAttribute(openTag, 'href', resolved);
+  const title = getHtmlAttribute(openTag, 'title') || resolved;
+  const innerPrefix =
+    `<a class="nd-card__link" href="${escapeHtml(resolved)}">` +
+    `<span class="nd-card__title">${escapeHtml(title)}</span>` +
+    `</a>\n`;
+  return { openTag: rewritten, innerPrefix };
+}
+
+export function parseLineRanges(raw) {
+  const lines = new Set();
+  for (const part of String(raw || '').split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const range = trimmed.match(/^(\d+)(?:-(\d+))?$/);
+    if (!range) continue;
+    const start = Number(range[1]);
+    const end = range[2] ? Number(range[2]) : start;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) continue;
+    for (let line = start; line <= end; line++) lines.add(line);
+  }
+  return lines;
+}
+
+function parseCodeFenceInfo(info) {
   const langMatch = info.match(/^([A-Za-z0-9_+-]+)/);
   const lang = langMatch ? langMatch[1] : '';
   const titleMatch = info.match(/title=(?:"([^"]+)"|'([^']+)'|(\S+))/);
   const title = titleMatch ? titleMatch[1] || titleMatch[2] || titleMatch[3] : '';
+  const rangeMatch = info.match(/\{([\d,\s-]+)\}/);
+  const highlightedLines = rangeMatch ? parseLineRanges(rangeMatch[1]) : new Set();
+  const lineNumbersMatch = info.match(/\bshowLineNumbers(?:=(\d+))?\b/);
+  return {
+    lang,
+    title,
+    highlightedLines,
+    showLineNumbers: Boolean(lineNumbersMatch),
+    lineNumberStart: lineNumbersMatch?.[1] ? Number(lineNumbersMatch[1]) : 1,
+  };
+}
 
-  const highlighted = highlightCode(code, lang);
+function stripMagicCodeComments(code) {
+  const decorations = new Map();
+  const cleaned = String(code).split('\n').map((line, index) => {
+    const marker = line.match(/\s(?:\/\/|#)\s*\[!code\s+(highlight|\+\+|--)\]\s*$/);
+    if (!marker) return line;
+    const kind = marker[1] === 'highlight' ? 'hl' : marker[1] === '++' ? 'add' : 'del';
+    decorations.set(index + 1, kind);
+    return line.slice(0, marker.index).trimEnd();
+  });
+  return { cleaned: cleaned.join('\n'), decorations };
+}
+
+function renderCodeBlock(code, info, ctx) {
+  ctx.hasCodeBlocks = true;
+  const meta = parseCodeFenceInfo(info);
+  const { lang, title, highlightedLines, showLineNumbers, lineNumberStart } = meta;
+  const { cleaned, decorations } = stripMagicCodeComments(code);
+  const isDiff = /^diff(?:-|$)/i.test(lang);
+  const rawLines = String(cleaned).split('\n');
+  for (let i = 0; i < rawLines.length; i++) {
+    if (!isDiff) continue;
+    if (rawLines[i].startsWith('+') && !decorations.has(i + 1)) decorations.set(i + 1, 'add');
+    if (rawLines[i].startsWith('-') && !decorations.has(i + 1)) decorations.set(i + 1, 'del');
+  }
+
+  const needsLineMarkup =
+    showLineNumbers || highlightedLines.size > 0 || decorations.size > 0 || isDiff;
   const langClass = lang ? ` class="language-${escapeHtml(lang.toLowerCase())}"` : '';
   const headerLabel = title || lang;
+  const copyLabel = ctx.messages?.copy || 'Copy';
+
+  let highlighted;
+  if (needsLineMarkup) {
+    const lineHtml = highlightCodeLines(cleaned, lang);
+    highlighted = lineHtml
+      .map((line, index) => {
+        const lineNo = index + 1;
+        const classes = ['nd-code__line'];
+        if (highlightedLines.has(lineNo) || decorations.get(lineNo) === 'hl') classes.push('nd-code__line--hl');
+        if (decorations.get(lineNo) === 'add') classes.push('nd-code__line--add');
+        if (decorations.get(lineNo) === 'del') classes.push('nd-code__line--del');
+        const displayNo = lineNumberStart + index;
+        return `<span class="${classes.join(' ')}" data-line="${displayNo}">${line}</span>`;
+      })
+      .join('\n');
+  } else {
+    highlighted = highlightCode(cleaned, lang);
+  }
+
+  const rootClasses = ['nd-code'];
+  if (showLineNumbers) rootClasses.push('nd-code--line-numbers');
 
   return (
-    `<div class="nd-code">` +
+    `<div class="${rootClasses.join(' ')}">` +
     `<div class="nd-code__header">` +
     `<span class="nd-code__label">${escapeHtml(headerLabel)}</span>` +
-    `<button type="button" class="nd-copy-btn" aria-label="Copy code">Copy</button>` +
+    `<button type="button" class="nd-copy-btn" aria-label="${escapeHtml(copyLabel)} code">${escapeHtml(copyLabel)}</button>` +
     `</div>` +
     `<pre><code${langClass}>${highlighted}</code></pre>` +
     `</div>`

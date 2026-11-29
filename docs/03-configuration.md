@@ -78,3 +78,130 @@ sidebar_hidden: false
   "collapsed": false
 }
 ```
+
+## 閲覧・運用 UX 設定
+
+```json
+{
+  "breadcrumbs": true,
+  "editBaseUrl": "https://github.com/stakme/nulldepdoc/edit/main/docs/",
+  "showLastUpdated": true
+}
+```
+
+| キー | 型 | デフォルト | 説明 |
+|---|---|---|---|
+| `breadcrumbs` | `boolean` | `true` | サイドバー階層からパンくずリストを自動生成 |
+| `editBaseUrl` | `string` | `""` | 各ページの `relFromDocs` を末尾に結合した Edit this page リンクを表示。Frontmatter の `custom_edit_url` でページ単位に上書き、`null` で非表示 |
+| `showLastUpdated` | `boolean` | `false` | `git log -1 --format=%cI` を優先し、Git 管理外ではファイル mtime にフォールバックして最終更新日を表示 |
+
+右ペイン ToC は `IntersectionObserver` によるスクロール連動にも対応しています（追加設定不要）。
+
+## タグ設定
+
+```json
+{
+  "tags": {
+    "enabled": true,
+    "baseRoute": "/tags/"
+  }
+}
+```
+
+Frontmatter の `tags` を持つページがある場合、記事内タグバッジ・`/tags/`・`/tags/<slug>/` が静的生成されます。タグは `slugify()` で正規化されるため日本語タグにも対応し、大小文字違いで同一スラッグになるタグは同一グループに統合されます。検索モーダルでは通常キーワードに加えて `tag:<keyword>` で絞り込めます。
+
+## SEO / AI エージェント向け出力
+
+```json
+{
+  "siteUrl": "https://stakme.github.io",
+  "basePath": "/nulldepdoc/",
+  "seo": {
+    "ogImage": "/og-default.png",
+    "twitterCard": "summary_large_image",
+    "sitemap": true
+  },
+  "llmsTxt": {
+    "enabled": true,
+    "full": true
+  }
+}
+```
+
+| キー | 説明 |
+|---|---|
+| `siteUrl` | `http:` / `https:` のオリジン。設定時に canonical・`og:url`・`sitemap.xml` の絶対 URL を生成 |
+| `seo.ogImage` | サイト共通 OGP 画像。Frontmatter の `image` でページ単位に上書き可能 |
+| `seo.sitemap` | `false` で `sitemap.xml` 生成を無効化 |
+| `llmsTxt.enabled` | `llms.txt`（ページ索引）を生成 |
+| `llmsTxt.full` | `llms-full.txt`（全ページ本文結合）も生成 |
+
+生成ファイルと `static/` 内の同名ファイルが衝突する場合は、書き込み前にビルドエラーになります。
+
+## 多言語対応（i18n）
+
+```json
+{
+  "lang": "ja",
+  "i18n": {
+    "defaultLocale": "ja",
+    "locales": ["ja", "en"],
+    "prefixDefaultLocale": false,
+    "fallbackToDefault": true,
+    "localeConfigs": {
+      "ja": {
+        "label": "日本語",
+        "htmlLang": "ja",
+        "docsDir": "docs",
+        "title": "nulldepdoc",
+        "nav": [{ "label": "はじめに", "href": "/getting-started/" }]
+      },
+      "en": {
+        "label": "English",
+        "htmlLang": "en",
+        "docsDir": "i18n/en/docs",
+        "title": "nulldepdoc",
+        "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
+      }
+    }
+  }
+}
+```
+
+- `defaultLocale` は既定では `/` 配下、他ロケールは `/<locale>/` 配下に出力されます。
+- `prefixDefaultLocale: true` では全ロケールが `/<locale>/` 配下になり、ルートに言語判定付きリダイレクトページを生成します。
+- `fallbackToDefault: true` では、非デフォルトロケールに無い同相対パス文書をデフォルトロケールから生成し、未翻訳バナーと `data-fallback-locale` を付けます。
+- 検索インデックスはロケールごとに分離され（例：`/search-index.json`, `/en/search-index.json`）、言語切替 UI と `hreflang` メタが自動出力されます。
+- ロケールコードは `../` や `/` を含められません。UI 文言は `localeConfigs.<locale>.messages` で上書きできます。
+
+## ドキュメントバージョニング
+
+```json
+{
+  "versions": {
+    "current": { "label": "Next", "path": "next" },
+    "latest": "v2",
+    "items": [
+      { "name": "v2", "label": "v2.x (Latest)", "docsDir": "versioned_docs/v2", "path": "" },
+      { "name": "v1", "label": "v1.x", "docsDir": "versioned_docs/v1", "path": "v1", "banner": "unmaintained" }
+    ]
+  }
+}
+```
+
+`latest` のバージョンが `/` に出力され、`current` と他バージョンは `/<path>/` 配下に出力されます。各バージョンは独立したサイドバー・前後ナビ・検索インデックスを持ち、バージョン切替 UI と旧バージョン／未リリースバナーが自動挿入されます。バージョン識別子とパスは `../` や区切り文字を含められず、出力パス衝突はビルド時に拒否されます。
+
+## ページ下部リンクとモバイルナビゲーション
+
+```json
+{
+  "bottomLink": {
+    "label": "GitHub リポジトリ",
+    "href": "https://github.com/stakme/nulldepdoc"
+  }
+}
+```
+
+`bottomLink` を設定すると、各ページ本文下部（ページネーションの後）に任意テキストのリンクを表示します。省略または `null` の場合は出力されません。`href` は外部 URL またはサイト内パスを指定でき、危険なスキームは除去されます。
+
+画面上部の `nav` リンクは、幅 820px 以下ではヘッダーから退避し、ハンバーガーメニューで開くサイドバー先頭にも表示されます。
