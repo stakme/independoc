@@ -255,12 +255,13 @@ describe('sidebar discovery and link checking', () => {
           links: [
             { raw: '?tab=home', resolved: '?tab=home', isImage: false },
             { raw: './my%20file.pdf', resolved: '/docs/my%20file.pdf', isImage: true },
+            { raw: './C%23.pdf', resolved: '/docs/C%23.pdf', isImage: true },
             { raw: './資料.pdf', resolved: '/docs/%E8%B3%87%E6%96%99.pdf', isImage: true },
             { raw: './a%2Fb.pdf', resolved: '/docs/a%2Fb.pdf', isImage: true },
           ],
         },
       ],
-      assetUrls: new Set(['/my file.pdf', '/資料.pdf', '/a/b.pdf']),
+      assetUrls: new Set(['/my file.pdf', '/C#.pdf', '/資料.pdf', '/a/b.pdf']),
       basePath: '/docs/',
       nav: [],
     });
