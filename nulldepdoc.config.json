@@ -1,15 +1,20 @@
 {
   "title": "nulldepdoc",
-  "tagline": "Zero-dependency documentation site generator powered by Node.js standard APIs and Web Components.",
+  "tagline": "完全ゼロ依存で動く、Node.js 標準 API + Web Components 製の静的ドキュメントサイト生成基盤",
   "docsDir": "docs",
+  "staticDir": "static",
   "outDir": "dist",
   "basePath": "/",
   "lang": "ja",
   "onBrokenLinks": "error",
+  "customCss": "/site-custom.css",
+  "customScripts": ["/dep-compare.js"],
   "nav": [
-    { "label": "Docs", "href": "/getting-started/" },
-    { "label": "Components", "href": "/markdown-and-components/" },
+    { "label": "はじめに", "href": "/getting-started/" },
+    { "label": "記法・コンポーネント", "href": "/markdown-and-components/" },
+    { "label": "設定", "href": "/configuration/" },
+    { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
     { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
   ],
-  "footer": "Built with nulldepdoc — zero npm dependencies."
+  "footer": "Built with nulldepdoc itself — 0 npm dependencies."
 }
