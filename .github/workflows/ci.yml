@@ -15,8 +15,8 @@ jobs:
       matrix:
         node-version: [22, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
       - name: Verify zero npm dependencies
@@ -34,5 +34,7 @@ jobs:
         run: npm test
       - name: Check internal links & anchors
         run: npm run check
-      - name: Build static docs
-        run: npm run build
+      - name: Build static docs (root basePath)
+        run: node ./bin/nulldepdoc.js build --strict-links
+      - name: Build static docs (GitHub Pages sub-path)
+        run: node ./bin/nulldepdoc.js build --base /nulldepdoc/ --strict-links

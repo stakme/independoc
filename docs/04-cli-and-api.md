@@ -1,0 +1,71 @@
+---
+title: CLI と API
+sidebar_position: 4
+description: nulldepdoc CLI コマンド・オプション一覧と Node.js プログラマブル API
+---
+
+# CLI と API
+
+`nulldepdoc` はコマンドラインツールとしても、Node.js（ESM）のプログラマブル API としても利用できます。
+
+## CLI コマンド一覧
+
+```bash
+nulldepdoc <command> [options]
+```
+
+| コマンド | 説明 |
+|---|---|
+| `build` | 静的ドキュメントサイト（HTML / CSS / JS / `search-index.json` / `404.html`）を生成 |
+| `serve` | ファイル変更監視＋SSE ライブリロード付きのローカルプレビューサーバーを起動 |
+| `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を厳格検証 |
+| `init [dir]` | 最小構成の `nulldepdoc.config.json` とサンプル `docs/` をスキャフォールド |
+
+### 主なオプション
+
+| オプション | 既定値 | 説明 |
+|---|---|---|
+| `-c, --config <path>` | `nulldepdoc.config.json` | 設定ファイルのパス |
+| `-d, --docs <dir>` | `docs` | 入力 Markdown ディレクトリ |
+| `-o, --out <dir>` | `dist` | 出力先ディレクトリ |
+| `-b, --base <path>` | `/` | サブパス公開用のベースパス（例：`/nulldepdoc/`） |
+| `-p, --port <number>` | `3000` | `serve` の待受ポート |
+| `--host <address>` | `127.0.0.1` | `serve` のバインドホスト（`::1` 等の IPv6 対応） |
+| `--include-drafts` | `false` | `draft: true` のページを含める |
+| `--strict-links` | `false` | リンク切れ・アンカー切れをエラー終了にする |
+| `-v, --version` | — | バージョンを表示 |
+| `-h, --help` | — | ヘルプを表示 |
+
+## プログラマブル API（ESM）
+
+独自のビルドスクリプトや CI ツールから直接呼び出せます。
+
+```js title="scripts/build-docs.mjs"
+import { buildSite, startDevServer, renderMarkdown } from 'nulldepdoc';
+
+// 1. 静的ビルド
+const result = await buildSite({
+  cwd: process.cwd(),
+  overrides: {
+    basePath: '/nulldepdoc/',
+    onBrokenLinks: 'error',
+  },
+});
+console.log(`${result.pageCount} pages built in ${result.durationMs}ms`);
+
+// 2. Markdown 単体レンダリング
+const { html, headings, customElements } = renderMarkdown('# こんにちは\n\n<nd-badge>Zero Dep</nd-badge>');
+console.log({ headings, customElements, htmlLength: html.length });
+```
+
+### エクスポートされている関数
+
+- `buildSite(options)` — 静的サイト生成（`write: false` で検証のみ実行可能）
+- `startDevServer(options)` — 開発プレビューサーバー起動（`{ server, url, port, close }` を返却）
+- `loadConfig(options)` / `normalizeBasePath(raw)` / `withBasePath(href, basePath)` — 設定・URL ヘルパー
+- `parseFrontmatter(source)` — Frontmatter 抽出
+- `renderMarkdown(markdown, options)` / `sanitizeUrl(url)` / `slugify(text)` — Markdown 変換
+- `highlightCode(code, lang)` — ビルド時シンタックスハイライト
+- `discoverDocs(docsDirAbs, options)` — 文書探索・サイドバー構築
+- `buildSearchIndex(pages, options)` / `htmlToPlainText(html)` — 検索インデックス生成
+- `checkLinks(params)` / `createLinkResolver(params)` — リンク・アンカー検証
