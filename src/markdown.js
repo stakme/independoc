@@ -527,6 +527,32 @@ function stripLeadingColumns(line, maxCols) {
   return ' '.repeat(remainingCols) + line.slice(leading.length);
 }
 
+function stripLeadingColumnsPreservingWhitespace(line, maxCols) {
+  let col = 0;
+  let index = 0;
+  let partialTabSpaces = 0;
+
+  while (index < line.length) {
+    const ch = line[index];
+    if (ch !== ' ' && ch !== '\t') break;
+
+    const width = ch === '\t' ? 4 - (col % 4) : 1;
+    if (col + width <= maxCols) {
+      col += width;
+      index++;
+      continue;
+    }
+
+    if (col < maxCols) {
+      partialTabSpaces = col + width - maxCols;
+      index++;
+    }
+    break;
+  }
+
+  return ' '.repeat(partialTabSpaces) + line.slice(index);
+}
+
 function isListItem(line) {
   const m = matchListMarker(line);
   return m !== null && m.indent <= 3;
@@ -572,11 +598,17 @@ function parseList(lines, startIndex, ctx) {
     }
 
     const itemLines = [marker.content];
+    let openFence = null;
     i++;
 
     while (i < lines.length) {
       const line = lines[i];
       if (/^\s*$/.test(line)) {
+        if (openFence) {
+          itemLines.push(stripLeadingColumnsPreservingWhitespace(line, marker.contentIndent));
+          i++;
+          continue;
+        }
         // Peek ahead: if the next non-blank line is indented further, keep it in this list item
         let j = i + 1;
         while (j < lines.length && /^\s*$/.test(lines[j])) j++;
@@ -597,17 +629,32 @@ function parseList(lines, startIndex, ctx) {
       }
 
       const nextMarker = matchListMarker(line);
-      if (nextMarker && nextMarker.indent === baseIndent && nextMarker.ordered === ordered) {
+      if (!openFence && nextMarker && nextMarker.indent === baseIndent && nextMarker.ordered === ordered) {
         break;
       }
 
       const lineIndent = leadingIndentColumns(line);
       if (lineIndent > baseIndent) {
-        itemLines.push(stripLeadingColumns(line, marker.contentIndent));
+        const structuralLine = stripLeadingColumns(line, marker.contentIndent);
+        let itemLine = structuralLine;
+        const fenceMatch = structuralLine.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+
+        if (openFence) {
+          const closeRe = new RegExp(`^ {0,3}${openFence.char}{${openFence.len},}\\s*$`);
+          if (closeRe.test(structuralLine)) {
+            openFence = null;
+          } else {
+            itemLine = stripLeadingColumnsPreservingWhitespace(line, marker.contentIndent);
+          }
+        } else if (fenceMatch) {
+          openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+        }
+
+        itemLines.push(itemLine);
         i++;
       } else {
         // Lazy continuation only if not a block start
-        if (isBlockStart(line)) break;
+        if (!openFence && isBlockStart(line)) break;
         itemLines.push(line);
         i++;
       }

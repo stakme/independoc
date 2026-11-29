@@ -367,7 +367,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     if (!pathname && hash) {
       const decoded = safeDecode(hash);
       const ids = currentRoute ? pageByRoute.get(currentRoute)?.validIds : null;
-      if (!ids || !ids.has(decoded)) {
+      if (!ids || !isValidAnchor(ids, decoded)) {
         issues.push({
           source,
           link: rawLink,
@@ -393,7 +393,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     if (filePageEntry) {
       if (hash) {
         const decoded = safeDecode(hash);
-        if (!filePageEntry.validIds.has(decoded)) {
+        if (!isValidAnchor(filePageEntry.validIds, decoded)) {
           issues.push({
             source,
             link: rawLink,
@@ -435,7 +435,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
 
     if (hash) {
       const decoded = safeDecode(hash);
-      if (!targetEntry.validIds.has(decoded)) {
+      if (!isValidAnchor(targetEntry.validIds, decoded)) {
         issues.push({
           source,
           link: rawLink,
@@ -493,7 +493,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     // Fragment-only nav links (e.g., `#nd-content`) are rendered on every page (including 404.html)
     if (item.href.startsWith('#')) {
       const decoded = safeDecode(item.href.slice(1));
-      const missingTarget = navTargets.find((entry) => !entry.validIds.has(decoded));
+      const missingTarget = navTargets.find((entry) => !isValidAnchor(entry.validIds, decoded));
       if (missingTarget) {
         issues.push({
           source: 'config.nav',
@@ -515,6 +515,10 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
   }
 
   return issues;
+}
+
+function isValidAnchor(validIds, decoded) {
+  return validIds.has(decoded) || decoded.toLowerCase() === 'top';
 }
 
 function stripBasePath(pathname, basePath) {

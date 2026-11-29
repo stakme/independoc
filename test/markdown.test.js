@@ -85,6 +85,21 @@ describe('renderMarkdown', () => {
     assert.match(plainCode, /def main\(\)/);
   });
 
+  it('preserves recipe tabs in fenced Makefile blocks nested inside list items', () => {
+    const md = [
+      '- Makefile',
+      '',
+      '  ```make',
+      '  build:',
+      '  \t@echo hello',
+      '  ```',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /\t@echo hello/);
+    assert.doesNotMatch(res.html, /  @echo hello/);
+  });
+
   it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',

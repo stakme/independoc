@@ -6,6 +6,7 @@ import path from 'node:path';
 import { discoverDocs } from '../src/sidebar.js';
 import { renderMarkdown } from '../src/markdown.js';
 import { createLinkResolver, checkLinks } from '../src/link-checker.js';
+import { render404Page } from '../src/template.js';
 
 async function withTempDir(fn) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-test-'));
@@ -156,7 +157,7 @@ describe('sidebar discovery and link checking', () => {
         '# Setup\n\n## Install\n\n<div id="shared-doc-only">Doc only</div>',
       );
 
-      const { docs } = await discoverDocs(tmp);
+      const { docs, sidebar } = await discoverDocs(tmp);
       const docByRelPath = new Map(docs.map((d) => [d.relFromDocs, d]));
       const pages = docs.map((doc) => {
         const resolveLink = createLinkResolver({
@@ -170,9 +171,14 @@ describe('sidebar discovery and link checking', () => {
       // Give index page the same doc-only ID to confirm 404.html catches missing nav fragment
       pages.find((p) => p.route === '/').html += '\n<div id="shared-doc-only">Doc only</div>';
 
+      const html404 = render404Page({
+        config: { title: 'Test Docs', basePath: '/docs/', nav: [] },
+        sidebar,
+      });
+
       const broken = checkLinks({
         pages,
-        extraHtmlFiles: [{ fileUrl: '/404.html', label: '/404.html', html: '<h1>404</h1>' }],
+        extraHtmlFiles: [{ fileUrl: '/404.html', label: '/404.html', html: html404 }],
         assetUrls: new Set(),
         basePath: '/docs/',
         nav: [
@@ -181,6 +187,8 @@ describe('sidebar discovery and link checking', () => {
           { label: 'Direct HTML page', href: '/setup/index.html#install' },
           { label: 'Direct 404', href: '/404.html' },
           { label: 'Valid 404 anchor', href: '/404.html#nd-content' },
+          { label: 'Top of 404', href: '/404.html#top' },
+          { label: 'Top of 404 uppercase', href: '/404.html#TOP' },
           { label: 'Bad anchor on direct HTML', href: '/setup/index.html#nope' },
         ],
       });
@@ -215,6 +223,8 @@ describe('sidebar discovery and link checking', () => {
       assert.ok(!broken.some((b) => b.link === '/setup/index.html#install'));
       assert.ok(!broken.some((b) => b.link === '/404.html'));
       assert.ok(!broken.some((b) => b.link === '/404.html#nd-content'));
+      assert.ok(!broken.some((b) => b.link === '/404.html#top'));
+      assert.ok(!broken.some((b) => b.link === '/404.html#TOP'));
     });
   });
 
