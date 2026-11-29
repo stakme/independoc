@@ -182,3 +182,49 @@ describe('versioning', () => {
     });
   });
 });
+
+describe('combined localization, versioning, and navigation UX', () => {
+  it('keeps latest releases at locale roots and preserves versioned translation directories', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Next JA',
+        'i18n/en/docs/index.md': '# Next EN',
+        'versioned_docs/v1/index.md': '# V1 JA',
+        'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], prefixDefaultLocale: true },
+          versions: { current: { label: 'Next', path: 'next' }, items: [{ name: 'v1', label: 'v1' }] },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.brokenLinks.length, 0);
+      const out = path.join(tmp, 'dist');
+      await fs.access(path.join(out, 'ja', 'index.html'));
+      await fs.access(path.join(out, 'en', 'index.html'));
+      await fs.access(path.join(out, 'ja', 'next', 'index.html'));
+      await fs.access(path.join(out, 'en', 'next', 'index.html'));
+      assert.match(await fs.readFile(path.join(out, 'index.html'), 'utf8'), /url=\/ja\//);
+      const englishRelease = await fs.readFile(path.join(out, 'en', 'index.html'), 'utf8');
+      assert.match(englishRelease, /V1 EN/);
+      assert.match(englishRelease, /data-search-index="\/en\/search-index\.json"/);
+    });
+  });
+
+  it('renders configurable bottom links and keeps navbar links available inside the mobile menu', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T',
+          nav: [{ label: 'GitHub', href: 'https://github.com/example/repo' }],
+          bottomLink: { label: 'Project repository', href: 'https://github.com/example/repo' },
+        }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      const html = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
+      assert.match(html, /class="nd-sidebar__nav-links"><a href="https:\/\/github\.com\/example\/repo"/);
+      assert.match(html, /class="nd-bottom-link"><a href="https:\/\/github\.com\/example\/repo"[^>]*>Project repository<\/a>/);
+    });
+  });
+});

@@ -295,9 +295,25 @@ export async function buildSite(options = {}) {
     data.tagGroups = collectTagGroups(data.pages, config, data.context);
   }
 
+  function normalizeLogicalRoute(route) {
+    const clean = `/${String(route || '/').replace(/^\/+|\/+$/g, '')}`;
+    return clean === '/' ? '/' : `${clean}/`;
+  }
+
+  function findExactTarget(targetData, logicalRoute) {
+    const normalized = normalizeLogicalRoute(logicalRoute);
+    const targetPage = targetData.pages.find((candidate) => normalizeLogicalRoute(candidate.logicalRoute) === normalized);
+    if (targetPage) return targetPage;
+    const tagBase = normalizeLogicalRoute(config.tags?.baseRoute || '/tags/');
+    if (normalized === tagBase && targetData.tagGroups.length > 0) {
+      return { route: joinRoutePrefix(targetData.context.routePrefix, tagBase), generated: true };
+    }
+    const targetTag = targetData.tagGroups.find((tag) => normalizeLogicalRoute(tag.logicalRoute) === normalized);
+    return targetTag ? { route: targetTag.route, generated: true } : null;
+  }
+
   function findTargetRoute(targetData, logicalRoute) {
-    const targetPage = targetData.pages.find((candidate) => candidate.logicalRoute === logicalRoute);
-    return targetPage?.route || targetData.context.rootRoute;
+    return findExactTarget(targetData, logicalRoute)?.route || targetData.context.rootRoute;
   }
 
   function buildTargets(data, page, axis) {
@@ -322,9 +338,11 @@ export async function buildSite(options = {}) {
     const alternates = [];
     for (const otherData of contextData) {
       if (otherData.context.version.key !== data.context.version.key) continue;
+      const exact = findExactTarget(otherData, page.logicalRoute || '/');
+      if (!exact || exact.fallbackFrom) continue;
       alternates.push({
         hreflang: otherData.context.locale.htmlLang,
-        route: findTargetRoute(otherData, page.logicalRoute || '/'),
+        route: exact.route,
       });
     }
     const defaultData = contextData.find(
@@ -332,10 +350,13 @@ export async function buildSite(options = {}) {
         candidate.context.version.key === data.context.version.key && candidate.context.locale.isDefault,
     );
     if (defaultData) {
-      alternates.push({
-        hreflang: 'x-default',
-        route: findTargetRoute(defaultData, page.logicalRoute || '/'),
-      });
+      const exactDefault = findExactTarget(defaultData, page.logicalRoute || '/');
+      if (exactDefault) {
+        alternates.push({
+          hreflang: 'x-default',
+          route: exactDefault.route,
+        });
+      }
     }
     return alternates;
   }
@@ -449,7 +470,7 @@ export async function buildSite(options = {}) {
   });
 
   const needsRootRedirect = i18n.enabled && i18n.prefixDefaultLocale;
-  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
+  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault && ctx.version.isLatest) || contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
   const rootRedirectHtml = needsRootRedirect
     ? renderRootRedirect(config, contexts, defaultLocaleContext)
     : null;
@@ -668,7 +689,7 @@ function cloneDocForContext(doc, context) {
 }
 
 function cloneAssetForContext(asset, context) {
-  const url = joinUrlPrefix(context.routePrefix, `/${asset.relFromDocs}`);
+  const url = joinUrlPrefix(context.routePrefix, asset.logicalUrl || `/${asset.relFromDocs}`);
   return {
     ...asset,
     outRelPath: url.slice(1),
@@ -708,16 +729,19 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
     }
   })(merged);
   for (const rel of fallbackRels) representedRels.add(rel);
-  const ownOnly = [];
-  for (const node of ownSidebar) {
-    if (node.type === 'doc' && !representedRels.has(node.doc.relFromDocs)) {
-      ownOnly.push(node);
+  function ownOnlyNodes(nodes) {
+    const result = [];
+    for (const node of nodes || []) {
+      if (node.type === 'doc' && !representedRels.has(node.doc.relFromDocs)) {
+        result.push(node);
+      } else if (node.type === 'category') {
+        const items = ownOnlyNodes(node.items || []);
+        if (items.length > 0) result.push({ ...node, items });
+      }
     }
-    if (node.type === 'category' && !(node.items || []).some((item) => item.type === 'doc' && representedRels.has(item.doc?.relFromDocs))) {
-      ownOnly.push(node);
-    }
+    return result;
   }
-  return [...merged, ...ownOnly];
+  return [...merged, ...ownOnlyNodes(ownSidebar)];
 }
 
 function collectTagGroups(pages, config, context) {
@@ -733,6 +757,7 @@ function collectTagGroups(pages, config, context) {
         groups.set(slug, {
           slug,
           label,
+          logicalRoute: `/${base}/${slug}/`,
           route: joinRoutePrefix(context.routePrefix, `/${base}/${slug}/`),
           pages: [],
           count: 0,
@@ -797,7 +822,7 @@ function renderRootRedirect(config, contexts, defaultLocaleContext) {
   const localeRoutes = Object.fromEntries(
     uniqueLocales.map((locale) => [
       locale.locale,
-      withBaseUrlSafe(config, (contexts.find((ctx) => ctx.locale.locale === locale.locale) || defaultLocaleContext).routePrefix),
+      withBaseUrlSafe(config, (contexts.find((ctx) => ctx.locale.locale === locale.locale && ctx.version.isLatest) || contexts.find((ctx) => ctx.locale.locale === locale.locale) || defaultLocaleContext).routePrefix),
     ]),
   );
   return `<!DOCTYPE html><html lang="${escapeHtml(defaultLocaleContext.locale.htmlLang)}"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${escapeHtml(defaultHref)}"><title>${escapeHtml(config.title)}</title><script>var r=${JSON.stringify(localeRoutes)};var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';var exact=r[n]||r[n.split('-')[0]];location.replace(exact||${JSON.stringify(defaultHref)});</script></head><body><p><a href="${escapeHtml(defaultHref)}">${escapeHtml(config.title)}</a></p></body></html>`;

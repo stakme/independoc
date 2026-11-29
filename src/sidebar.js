@@ -155,10 +155,12 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false, routePre
 
       if (!entry.name.endsWith('.md')) {
         // Non-markdown sibling asset (images, diagrams, PDFs, etc.)
-        const assetUrl = joinUrlPrefix(routePrefix, normalizeAssetUrl(urlSegments, entry.name));
+        const logicalUrl = normalizeAssetUrl(urlSegments, entry.name);
+        const assetUrl = joinUrlPrefix(routePrefix, logicalUrl);
         assets.push({
           absPath,
           relFromDocs,
+          logicalUrl,
           outRelPath: assetUrl.slice(1), // relative to outDir
           url: assetUrl,
         });

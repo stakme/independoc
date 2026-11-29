@@ -28,7 +28,9 @@ export function createBuildContexts(config) {
         docsDirRel = version.docsDirRel;
         docsDirAbs = version.docsDirAbs;
         if (i18n.enabled && !locale.isDefault) {
-          docsDirRel = path.posix.join('i18n', locale.locale, version.docsDirRel.split(path.sep).join('/'));
+          docsDirRel = locale.hasCustomDocsDir
+            ? locale.docsDirRel
+            : path.posix.join('i18n', locale.locale, version.docsDirRel.split(path.sep).join('/'));
           docsDirAbs = path.resolve(config.cwd, docsDirRel);
         }
       } else {

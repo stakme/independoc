@@ -72,11 +72,11 @@ export function normalizeVersionsConfig(config) {
     const name = validateVersionName(item?.name || '');
     if (seenNames.has(name)) throw new Error(`Duplicate version "${name}".`);
     seenNames.add(name);
-    const versionPath = validateVersionPath(item.path ?? name, `path for version "${name}"`);
+    const isLatest = name === latest;
+    const versionPath = isLatest ? '' : validateVersionPath(item.path ?? name, `path for version "${name}"`);
     if (seenPaths.has(versionPath)) throw new Error(`Duplicate version path "${versionPath || '/'}".`);
     seenPaths.add(versionPath);
     const docsDirRel = item.docsDir || path.posix.join('versioned_docs', name);
-    const isLatest = name === latest;
     versions.push({
       key: name,
       name,

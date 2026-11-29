@@ -14,6 +14,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   includeDrafts: false,
   nav: [],
   footer: '',
+  bottomLink: null,
   customCss: '',
   customScripts: [],
   breadcrumbs: true,
@@ -163,6 +164,10 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
     if (!/^https?:\/\//i.test(editUrl)) {
       throw new Error('editBaseUrl must be an absolute http(s) URL.');
     }
+  }
+
+  if (merged.bottomLink !== null && (typeof merged.bottomLink !== 'object' || Array.isArray(merged.bottomLink))) {
+    throw new Error('Invalid config bottomLink: expected an object with label and href, or null.');
   }
 
   return {

@@ -288,7 +288,7 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
         .filter((prefix) => prefix && prefix !== '/')
         .some((prefix) => pathname === prefix.slice(0, -1) || pathname.startsWith(prefix));
       const looksLikeFile = /\.[A-Za-z0-9]{1,12}$/.test(pathname);
-      const scoped = explicitOtherPrefix ? pathname : looksLikeFile ? joinUrlPrefix(routePrefix, pathname) : joinRoutePrefix(routePrefix, pathname);
+      const scoped = explicitOtherPrefix ? pathname : looksLikeFile ? pathname : joinRoutePrefix(routePrefix, pathname);
       return withBasePath(scoped, basePath) + suffix;
     }
 

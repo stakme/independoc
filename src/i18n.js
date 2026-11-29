@@ -158,6 +158,7 @@ export function normalizeI18nConfig(config) {
       isDefault,
       routePrefix: prefixed ? `/${locale}/` : '/',
       docsDirRel,
+      hasCustomDocsDir: Boolean(lc.docsDir),
       docsDirAbs: path.resolve(config.cwd, docsDirRel),
       title: lc.title || config.title,
       tagline: lc.tagline || config.tagline,

@@ -118,7 +118,7 @@ export function localizeInternalHref(href, context, contexts = []) {
   return scoped + suffix;
 }
 
-function renderNavLinks(navItems, basePath, context, contexts) {
+function renderNavLinks(navItems, basePath, context, contexts, className = 'nd-nav-links') {
   if (!Array.isArray(navItems) || navItems.length === 0) return '';
   const links = navItems
     .map((item) => {
@@ -130,7 +130,7 @@ function renderNavLinks(navItems, basePath, context, contexts) {
       return `<a href="${escapeHtml(href)}"${external}>${escapeHtml(item.label)}</a>`;
     })
     .join('');
-  return `<div class="nd-nav-links">${links}</div>`;
+  return `<div class="${escapeHtml(className)}">${links}</div>`;
 }
 
 function renderBreadcrumbs(page, context, basePath, messages, enabled) {
@@ -266,6 +266,17 @@ function defaultContext(config) {
   };
 }
 
+function renderBottomLink(config, context, contexts, basePath) {
+  const link = config.bottomLink;
+  if (!link || !link.label || !link.href) return '';
+  const href = sanitizeUrl(link.href);
+  if (!href) return '';
+  const localized = localizeInternalHref(href, context, contexts);
+  const finalHref = withBasePath(localized, basePath);
+  const external = /^https?:\/\//i.test(finalHref) ? ' target="_blank" rel="noopener noreferrer"' : '';
+  return `<div class="nd-bottom-link"><a href="${escapeHtml(finalHref)}"${external}>${escapeHtml(link.label)}</a></div>`;
+}
+
 /**
  * Render a full documentation HTML page.
  * @param {object} params
@@ -393,6 +404,7 @@ export function renderPage({
 
   <div class="nd-shell">
     <nav id="nd-sidebar" class="nd-sidebar" aria-label="Documentation navigation">
+      ${renderNavLinks(localizedConfig.nav, basePath, ctx, allContexts, 'nd-sidebar__nav-links')}
       ${sidebarHtml}
     </nav>
     <label for="nd-nav-drawer" class="nd-sidebar-backdrop" aria-hidden="true"></label>
@@ -406,6 +418,7 @@ export function renderPage({
         ${tagsHtml}
         ${pageMetaHtml}
         ${paginationHtml}
+        ${renderBottomLink(localizedConfig, ctx, allContexts, basePath)}
         ${footerHtml}
       </article>
     </main>
@@ -466,7 +479,7 @@ export function renderTagPage({ config, context, sidebar, tag, devMode = false, 
   return renderPage({
     page: {
       route: tag.route,
-      logicalRoute: tag.route,
+      logicalRoute: tag.logicalRoute || tag.route,
       title: `Tag: ${tag.label}`,
       description: `Documentation tagged ${tag.label}`,
       html: `<h1>Tag: ${escapeHtml(tag.label)}</h1><ul class="nd-tag-page-list">\n${rows}\n</ul>`,
