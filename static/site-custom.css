@@ -65,15 +65,18 @@
 
 :root {
   --site-btn-primary-text: #ffffff;
+  --site-zero-text: #166534;
 }
 
 :root[data-theme="dark"] {
   --site-btn-primary-text: #0f172a;
+  --site-zero-text: #86efac;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --site-btn-primary-text: #0f172a;
+    --site-zero-text: #86efac;
   }
 }
 
@@ -216,7 +219,7 @@ site-dep-compare {
   font-weight: 700;
   letter-spacing: 0.04em;
   background: var(--nd-tip-bg);
-  color: var(--nd-tip-border);
+  color: var(--site-zero-text);
   border: 1px solid var(--nd-tip-border);
 }
 
