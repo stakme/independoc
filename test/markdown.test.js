@@ -428,6 +428,23 @@ describe('renderMarkdown', () => {
     assert.ok(res.headings.some((h) => h.id === '次の手順'));
   });
 
+  it('preserves multiline comment terminators sharing admonition and container close lines', () => {
+    for (const [md, closeHtml] of [
+      [
+        ['<nd-details>', '<!--', 'note', '--></nd-details>', '## 次の手順'].join('\n'),
+        '-->\n</nd-details>',
+      ],
+      [
+        [':::note', '<!--', 'note', '-->:::', '## 次の手順'].join('\n'),
+        '--></div></aside>',
+      ],
+    ]) {
+      const res = renderMarkdown(md);
+      assert.match(res.html, new RegExp(closeHtml.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.ok(res.headings.some((h) => h.id === '次の手順'));
+    }
+  });
+
   it('closes multi-line custom elements before trailing HTML comments', () => {
     const md = [
       '<nd-details>',

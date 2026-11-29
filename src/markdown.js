@@ -249,6 +249,9 @@ function parseBlocks(lines, ctx) {
           } else if (closeRe.test(scanLine)) {
             depth--;
             if (depth === 0) {
+              const closeIndex = scanLine.indexOf(':');
+              const beforeClose = closeIndex > 0 ? cur.slice(0, closeIndex) : '';
+              if (beforeClose.trim()) bodyLines.push(beforeClose);
               admonitionClosed = true;
               i++;
               break;
@@ -364,7 +367,6 @@ function parseBlocks(lines, ctx) {
         let fenceBoundaryCandidate = null;
         let containerClosed = false;
         let containerCloseTrailing = '';
-        const closeStartRe = new RegExp(`^\\s*<\\/${tagName}\\s*>`, 'i');
         i++;
 
         let scanning = true;
@@ -409,9 +411,13 @@ function parseBlocks(lines, ctx) {
             if (closeRe.test(scanLine)) {
               depth--;
               if (depth === 0) {
-                const closeStart = scanLine.match(closeStartRe);
-                const trailing = closeStart ? cur.slice(closeStart[0].length) : '';
-                containerCloseTrailing = trailing.trim() ? trailing : '';
+                const actualClose = matchClosingTag(cur, tagName);
+                if (actualClose) {
+                  const beforeClose = cur.slice(0, actualClose.index);
+                  if (beforeClose.trim()) innerLines.push(beforeClose);
+                  const trailing = cur.slice(actualClose.index + actualClose[0].length);
+                  containerCloseTrailing = trailing.trim() ? trailing : '';
+                }
                 containerClosed = true;
                 i++;
                 break;
