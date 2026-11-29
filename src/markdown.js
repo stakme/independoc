@@ -204,19 +204,76 @@ function parseBlocks(lines, ctx) {
       const closeRe = new RegExp(`^ {0,3}:{${colonsLen},}\\s*$`);
       const bodyLines = [];
       let depth = 1;
+      let openFence = null;
+      let inHtmlComment = false;
+      let fenceBoundaryCandidate = null;
+      let admonitionClosed = false;
       i++;
-      while (i < lines.length) {
-        if (/^ {0,3}:{3,}(?:note|tip|info|warning|caution|danger)/i.test(lines[i])) {
-          depth++;
-        } else if (closeRe.test(lines[i])) {
-          depth--;
-          if (depth === 0) {
+
+      let scanning = true;
+      while (scanning) {
+        scanning = false;
+        while (i < lines.length) {
+          const cur = lines[i];
+          if (openFence) {
+            const fenceCloseRe = new RegExp(`^\\s*${openFence.char}{${openFence.len},}\\s*$`);
+            if (!fenceBoundaryCandidate && closeRe.test(cur)) {
+              fenceBoundaryCandidate = { lineIndex: i, bodyIndex: bodyLines.length, depth, inHtmlComment };
+            }
+            if (fenceCloseRe.test(cur)) {
+              openFence = null;
+              fenceBoundaryCandidate = null;
+            }
+            bodyLines.push(cur);
             i++;
-            break;
+            continue;
           }
+
+          let fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+          if (!fenceMatch && !inHtmlComment) {
+            const listMarker = matchListMarker(cur);
+            if (listMarker) fenceMatch = matchFenceOpening(listMarker.content.trimStart());
+          }
+          if (fenceMatch) {
+            openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+            bodyLines.push(cur);
+            i++;
+            continue;
+          }
+
+          const scanSource = inHtmlComment
+            ? cur
+            : maskInlineCodeSpans(maskQuotedAttributeValues(cur));
+          const commentScan = maskHtmlComments(scanSource, inHtmlComment);
+          inHtmlComment = commentScan.inComment;
+          const scanLine = commentScan.text;
+
+          if (/^ {0,3}:{3,}(?:note|tip|info|warning|caution|danger)/i.test(scanLine)) {
+            depth++;
+          } else if (closeRe.test(scanLine)) {
+            depth--;
+            if (depth === 0) {
+              const closeIndex = scanLine.indexOf(':');
+              const beforeClose = closeIndex > 0 ? cur.slice(0, closeIndex) : '';
+              if (beforeClose.trim()) bodyLines.push(beforeClose);
+              admonitionClosed = true;
+              i++;
+              break;
+            }
+          }
+          bodyLines.push(cur);
+          i++;
         }
-        bodyLines.push(lines[i]);
-        i++;
+
+        if (!admonitionClosed && openFence && fenceBoundaryCandidate) {
+          i = fenceBoundaryCandidate.lineIndex;
+          bodyLines.length = fenceBoundaryCandidate.bodyIndex;
+          depth = fenceBoundaryCandidate.depth;
+          inHtmlComment = fenceBoundaryCandidate.inHtmlComment;
+          openFence = null;
+          fenceBoundaryCandidate = null;
+          scanning = true;
+        }
       }
       const innerHtml = parseBlocks(bodyLines, ctx);
       out.push(
@@ -313,6 +370,7 @@ function parseBlocks(lines, ctx) {
         let inHtmlComment = false;
         let fenceBoundaryCandidate = null;
         let containerClosed = false;
+        let containerCloseTrailing = '';
         i++;
 
         let scanning = true;
@@ -339,7 +397,11 @@ function parseBlocks(lines, ctx) {
               continue;
             }
 
-            const fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+            let fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+            if (!fenceMatch && !inHtmlComment) {
+              const listMarker = matchListMarker(cur);
+              if (listMarker) fenceMatch = matchFenceOpening(listMarker.content.trimStart());
+            }
             if (fenceMatch) {
               openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
               innerLines.push(cur);
@@ -354,9 +416,27 @@ function parseBlocks(lines, ctx) {
             inHtmlComment = commentScan.inComment;
             const scanLine = commentScan.text;
 
-            if (closeRe.test(cur) && closeRe.test(scanLine)) {
+            if (closeRe.test(scanLine)) {
               depth--;
               if (depth === 0) {
+                const visibleClose = scanLine.match(new RegExp(`<\\/${tagName}\\s*>`, 'i'));
+                if (visibleClose) {
+                  const beforeClose = cur.slice(0, visibleClose.index);
+                  if (beforeClose.trim()) {
+                    let minIndent = Infinity;
+                    for (const innerLine of innerLines) {
+                      if (!innerLine.trim()) continue;
+                      const indent = innerLine.match(/^[ \t]*/)[0].length;
+                      minIndent = Math.min(minIndent, indent);
+                    }
+                    const originalIndent = beforeClose.match(/^[ \t]*/)[0].length;
+                    const minRequiredIndent = Number.isFinite(minIndent) ? minIndent : 0;
+                    const adjustedIndent = ' '.repeat(Math.max(originalIndent, minRequiredIndent));
+                    innerLines.push(adjustedIndent + beforeClose.slice(originalIndent));
+                  }
+                  const trailing = cur.slice(visibleClose.index + visibleClose[0].length);
+                  containerCloseTrailing = trailing.trim() ? trailing : '';
+                }
                 containerClosed = true;
                 i++;
                 break;
@@ -385,7 +465,7 @@ function parseBlocks(lines, ctx) {
         }
         const dedented = dedentLines(innerLines);
         const innerHtml = parseBlocks(dedented, ctx);
-        out.push(`${openTag}\n${innerHtml}\n</${tagName}>`);
+        out.push(`${openTag}\n${innerHtml}\n</${tagName}>${containerCloseTrailing}`);
         continue;
       }
     }

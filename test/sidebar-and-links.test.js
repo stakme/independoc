@@ -228,6 +228,47 @@ describe('sidebar discovery and link checking', () => {
     });
   });
 
+  it('preserves query strings and matches percent-encoded asset paths', async () => {
+    const currentDoc = { relFromDocs: 'index.md', route: '/' };
+    const resolveLink = createLinkResolver({
+      currentDoc,
+      docByRelPath: new Map([['guide.md', { route: '/guide/' }]]),
+      assetByRelPath: new Map([
+        ['my file.pdf', { url: '/my file.pdf' }],
+        ['C#.pdf', { url: '/C#.pdf' }],
+      ]),
+      basePath: '/docs/',
+    });
+
+    assert.equal(resolveLink('./guide.md?tab=install#setup', false), '/docs/guide/?tab=install#setup');
+    assert.equal(resolveLink('?tab=home#top', false), '?tab=home#top');
+    assert.equal(resolveLink('./my%20file.pdf', true), '/docs/my%20file.pdf');
+    assert.equal(resolveLink('./C%23.pdf', true), '/docs/C%23.pdf');
+
+    const broken = checkLinks({
+      pages: [
+        {
+          relFromDocs: 'index.md',
+          route: '/',
+          html: '',
+          headings: [],
+          links: [
+            { raw: '?tab=home', resolved: '?tab=home', isImage: false },
+            { raw: './my%20file.pdf', resolved: '/docs/my%20file.pdf', isImage: true },
+            { raw: './C%23.pdf', resolved: '/docs/C%23.pdf', isImage: true },
+            { raw: './資料.pdf', resolved: '/docs/%E8%B3%87%E6%96%99.pdf', isImage: true },
+            { raw: './a%2Fb.pdf', resolved: '/docs/a%2Fb.pdf', isImage: true },
+          ],
+        },
+      ],
+      assetUrls: new Set(['/my file.pdf', '/C#.pdf', '/資料.pdf', '/a/b.pdf']),
+      basePath: '/docs/',
+      nav: [],
+    });
+    assert.equal(broken.length, 1);
+    assert.match(broken[0].link, /a%2Fb\.pdf/);
+  });
+
   it('rejects duplicate routes including repeated-slash variants and rejects dot segments', async () => {
     await withTempDir(async (tmp) => {
       await fs.writeFile(path.join(tmp, 'a.md'), '---\nslug: /guides//setup/\n---\n# A');

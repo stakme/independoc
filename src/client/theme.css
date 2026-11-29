@@ -937,11 +937,14 @@ nd-details,
     width: min(300px, 84vw);
     z-index: 90;
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
     box-shadow: var(--nd-shadow);
   }
   #nd-nav-drawer:checked ~ .nd-shell .nd-sidebar {
     transform: translateX(0);
+    visibility: visible;
+    transition-delay: 0s;
   }
   #nd-nav-drawer:checked ~ .nd-shell .nd-sidebar-backdrop {
     display: block;

@@ -412,6 +412,115 @@ describe('renderMarkdown', () => {
     assert.doesNotMatch(res.html, /<p><nd-details/);
   });
 
+  it('ignores admonition delimiters inside fenced code examples', () => {
+    const md = [
+      ':::note',
+      '```text',
+      ':::',
+      '```',
+      ':::',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code class="language-text">:::<\/code>/);
+    assert.match(res.html, /<\/aside>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('preserves multiline comment terminators sharing admonition and container close lines', () => {
+    for (const [md, closeHtml] of [
+      [
+        ['<nd-details>', '<!--', 'note', '--></nd-details>', '## 次の手順'].join('\n'),
+        '-->\n</nd-details>',
+      ],
+      [
+        [':::note', '<!--', 'note', '-->:::', '## 次の手順'].join('\n'),
+        '--></div></aside>',
+      ],
+    ]) {
+      const res = renderMarkdown(md);
+      assert.match(res.html, new RegExp(closeHtml.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.ok(res.headings.some((h) => h.id === '次の手順'));
+    }
+  });
+
+  it('ignores admonition delimiters inside fenced code opened on a list marker', () => {
+    const md = [
+      ':::note',
+      '- ```text',
+      '  :::',
+      '  ```',
+      ':::',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code class="language-text">:::<\/code>/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('ignores container closing tags inside fenced code opened on a list marker', () => {
+    const md = [
+      '<nd-details>',
+      '- ```text',
+      '  </nd-details>',
+      '  ```',
+      '</nd-details>',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code class="language-text">&lt;\/nd-details&gt;<\/code>/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('keeps container content markdown intact when comments or inline code share the close line', () => {
+    const indentedComment = renderMarkdown([
+      '<nd-details>',
+      '  ## 内側',
+      '  <!--',
+      '  note',
+      '--></nd-details>',
+      '## 外側',
+    ].join('\n'));
+    assert.match(indentedComment.html, /<h2 id="内側">内側/);
+    assert.match(indentedComment.html, /<h2 id="外側">外側/);
+
+    const inlineCode = renderMarkdown([
+      '<nd-details>',
+      '  `</nd-details>` </nd-details>',
+      '## 外側',
+    ].join('\n'));
+    assert.match(inlineCode.html, /<code>&lt;\/nd-details&gt;<\/code>/);
+    assert.equal((inlineCode.html.match(/<\/nd-details>/g) || []).length, 1);
+  });
+
+  it('keeps inline code on a container close line inside its list item', () => {
+    const res = renderMarkdown([
+      '<nd-details>',
+      '  - item',
+      '    `</nd-details>` </nd-details>',
+      '## 外側',
+    ].join('\n'));
+
+    assert.match(res.html, /<li>item\n<code>&lt;\/nd-details&gt;<\/code> <\/li>/);
+    assert.ok(res.headings.some((h) => h.id === '外側'));
+  });
+
+  it('closes multi-line custom elements before trailing HTML comments', () => {
+    const md = [
+      '<nd-details>',
+      '内容',
+      '</nd-details> <!-- 編集メモ -->',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<\/nd-details> <!-- 編集メモ -->\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
   it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',
@@ -482,6 +591,11 @@ describe('search indexing', () => {
     const rendered = renderMarkdown(md);
     const plain = htmlToPlainText(rendered.html);
     assert.match(plain, /console\.log\("hello"\)/);
+  });
+
+  it('excludes copy button labels regardless of attribute order', () => {
+    const plain = htmlToPlainText('<div><button type="button" class="nd-copy-btn" aria-label="Copy code">Copy</button><code>const x = 1;</code></div>');
+    assert.equal(plain, 'const x = 1;');
   });
 
   it('indexes full body text past 4000 characters by default', () => {

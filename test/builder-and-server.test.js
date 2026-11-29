@@ -107,6 +107,51 @@ describe('zero-dependency & safety guarantees', () => {
     });
   });
 
+  it('rejects case-only output collisions for portable output archives', async () => {
+    await withTempDir(async (tmp) => {
+      await fs.mkdir(path.join(tmp, 'docs'), { recursive: true });
+      await fs.mkdir(path.join(tmp, 'static'), { recursive: true });
+      await fs.writeFile(path.join(tmp, 'docs', 'index.md'), '# Home');
+      await fs.writeFile(path.join(tmp, 'docs', 'logo.svg'), '<svg>docs</svg>');
+      await fs.writeFile(path.join(tmp, 'static', 'Logo.svg'), '<svg>static</svg>');
+
+      await assert.rejects(
+        () => buildSite({ cwd: tmp, overrides: { docsDir: 'docs', outDir: 'dist' } }),
+        /Output path collision/,
+      );
+    });
+  });
+
+  it('refuses to replace an existing regular file used as output path', async () => {
+    await withTempDir(async (tmp) => {
+      await fs.mkdir(path.join(tmp, 'docs'), { recursive: true });
+      await fs.writeFile(path.join(tmp, 'docs', 'index.md'), '# Home');
+      await fs.writeFile(path.join(tmp, 'notes.txt'), 'keep me');
+
+      await assert.rejects(
+        () => buildSite({ cwd: tmp, overrides: { docsDir: 'docs', outDir: 'notes.txt' } }),
+        /exists and is not a directory/,
+      );
+      assert.equal(await fs.readFile(path.join(tmp, 'notes.txt'), 'utf8'), 'keep me');
+    });
+  });
+
+  it('reports a missing root page as a broken strict-link target', async () => {
+    await withTempDir(async (tmp) => {
+      await fs.mkdir(path.join(tmp, 'docs'), { recursive: true });
+      await fs.writeFile(path.join(tmp, 'docs', 'getting-started.md'), '# Guide');
+
+      await assert.rejects(
+        () =>
+          buildSite({
+            cwd: tmp,
+            overrides: { docsDir: 'docs', outDir: 'dist', onBrokenLinks: 'error' },
+          }),
+        /site root/,
+      );
+    });
+  });
+
   it('validates Host headers and canonicalizes IPv6 URLs', () => {
     assert.equal(formatHostForUrl('::1'), '[::1]');
     assert.equal(formatHostForUrl('::1%lo'), '[::1]');
@@ -272,6 +317,56 @@ describe('buildSite & startDevServer end-to-end', () => {
         const updatedRes = await fetch(dev.url);
         assert.equal(updatedRes.status, 200);
         assert.match(await updatedRes.text(), /Updated via watch!/);
+      } finally {
+        await dev.close();
+      }
+    });
+  });
+
+  it('watches a static directory created after server startup', async () => {
+    await withTempDir(async (tmp) => {
+      const docsDir = path.join(tmp, 'docs');
+      await fs.mkdir(docsDir, { recursive: true });
+      await fs.writeFile(path.join(docsDir, 'index.md'), '# Home');
+
+      const dev = await startDevServer({
+        cwd: tmp,
+        overrides: { docsDir: 'docs', outDir: 'dist' },
+        port: 0,
+        watch: true,
+      });
+
+      try {
+        const ac = new AbortController();
+        const sseRes = await fetch(`${dev.url}__nulldepdoc_sse`, { signal: ac.signal });
+        const reader = sseRes.body.getReader();
+        const decoder = new TextDecoder();
+        await reader.read();
+
+        await fs.mkdir(path.join(tmp, 'static'));
+        await fs.writeFile(path.join(tmp, 'static', 'hello.txt'), 'static hello');
+
+        let receivedReload = false;
+        const deadline = Date.now() + 5000;
+        while (!receivedReload && Date.now() < deadline) {
+          let timerId;
+          const next = await Promise.race([
+            reader.read(),
+            new Promise((_, rej) => {
+              timerId = setTimeout(() => rej(new Error('SSE static reload timeout')), 4000);
+            }),
+          ]);
+          clearTimeout(timerId);
+          if (next.done) break;
+          if (decoder.decode(next.value).includes('event: reload')) receivedReload = true;
+        }
+        await reader.cancel().catch(() => {});
+        ac.abort();
+        assert.equal(receivedReload, true, 'Expected reload after creating static/');
+
+        const assetRes = await fetch(`${dev.url}hello.txt`);
+        assert.equal(assetRes.status, 200);
+        assert.equal(await assetRes.text(), 'static hello');
       } finally {
         await dev.close();
       }
