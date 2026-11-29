@@ -46,7 +46,6 @@ if (!customElements.get('hello-counter')) {
 
 ```json title="nulldepdoc.config.json"
 {
-  "customCss": "/site-custom.css",
   "customScripts": ["/hello-counter.js"]
 }
 ```
