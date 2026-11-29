@@ -397,7 +397,11 @@ function parseBlocks(lines, ctx) {
               continue;
             }
 
-            const fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+            let fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+            if (!fenceMatch && !inHtmlComment) {
+              const listMarker = matchListMarker(cur);
+              if (listMarker) fenceMatch = matchFenceOpening(listMarker.content.trimStart());
+            }
             if (fenceMatch) {
               openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
               innerLines.push(cur);

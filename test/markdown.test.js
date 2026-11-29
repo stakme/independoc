@@ -460,6 +460,21 @@ describe('renderMarkdown', () => {
     assert.ok(res.headings.some((h) => h.id === '次の手順'));
   });
 
+  it('ignores container closing tags inside fenced code opened on a list marker', () => {
+    const md = [
+      '<nd-details>',
+      '- ```text',
+      '  </nd-details>',
+      '  ```',
+      '</nd-details>',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code class="language-text">&lt;\/nd-details&gt;<\/code>/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
   it('closes multi-line custom elements before trailing HTML comments', () => {
     const md = [
       '<nd-details>',
