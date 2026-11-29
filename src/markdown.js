@@ -334,7 +334,8 @@ function parseBlocks(lines, ctx) {
       const isCustom = tagName.includes('-');
       if (isCustom) ctx.customElements.add(tagName);
 
-      if (isCustom || RAW_HTML_BLOCK_TAGS.has(tagName)) {
+      const inlineCustomWithText = isCustom && hasInlineTextAfterClosingTag(line, tagName);
+      if ((isCustom && !inlineCustomWithText) || RAW_HTML_BLOCK_TAGS.has(tagName)) {
         // Single-line custom element with inner text: e.g., <nd-callout type="tip">Hi **there**</nd-callout>
         const sameLineMatch = line.match(
           new RegExp(`^ {0,3}(<${tagName}(?:\\s[^>]*)?>)(.*?)(<\\/${tagName}>)\\s*$`, 'i'),
@@ -373,6 +374,12 @@ function parseBlocks(lines, ctx) {
   return out.join('\n');
 }
 
+function hasInlineTextAfterClosingTag(line, tagName) {
+  const closeTag = `</${tagName}>`;
+  const closeIndex = line.toLowerCase().indexOf(closeTag);
+  return closeIndex >= 0 && line.slice(closeIndex + closeTag.length).trim().length > 0;
+}
+
 function collectCustomElementTags(htmlFragment, ctx) {
   const re = /<([a-z][a-z0-9]*-[a-z0-9-]*)(?=[\s/>])/gi;
   let m;
@@ -392,7 +399,9 @@ function isBlockStart(line, nextLine = '') {
   const htmlMatch = line.match(/^ {0,3}<\/?([a-z][a-z0-9-]*)(?:[\s/>]|$)/i);
   if (htmlMatch) {
     const tag = htmlMatch[1].toLowerCase();
-    if (tag.includes('-') || RAW_HTML_BLOCK_TAGS.has(tag) || CONTAINER_HTML_TAGS.has(tag)) {
+    if (tag.includes('-')) {
+      if (!hasInlineTextAfterClosingTag(line, tag)) return true;
+    } else if (RAW_HTML_BLOCK_TAGS.has(tag) || CONTAINER_HTML_TAGS.has(tag)) {
       return true;
     }
   }
@@ -654,7 +663,7 @@ function parseList(lines, startIndex, ctx) {
         break;
       }
 
-      if (!openFence && lineIndent < marker.contentIndent && matchFenceOpening(line)) {
+      if (!openFence && lineIndent < marker.contentIndent && isBlockStart(line)) {
         break;
       }
 

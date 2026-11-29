@@ -202,15 +202,26 @@ describe('renderMarkdown', () => {
     assert.match(res.html, /<h2 id="next">Next/);
   });
 
+  it('keeps independent shallow headings outside the preceding ordered list', () => {
+    const md = [
+      '1. 準備する',
+      '  ## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<\/ol>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
   it('keeps badge-led lazy continuation lines inside ordered list items', () => {
     const md = [
       '1. Set the status to',
-      '  <nd-badge>Ready</nd-badge> before continuing.',
+      '  <nd-badge>Ready</nd-badge> before [continuing](./setup.md).',
       '2. Verify outcome',
     ].join('\n');
 
     const res = renderMarkdown(md);
-    assert.match(res.html, /<ol>[\s\S]*<nd-badge>Ready<\/nd-badge> before continuing\.<\/li>\n<li>Verify outcome<\/li>\n<\/ol>/);
+    assert.match(res.html, /<ol>[\s\S]*<nd-badge>Ready<\/nd-badge> before <a href="\.\/setup\.md">continuing<\/a>\.[\s\S]*<li>Verify outcome<\/li>\n<\/ol>/);
     assert.ok(res.customElements.includes('nd-badge'));
   });
 
