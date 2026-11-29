@@ -23,15 +23,17 @@ node --version
 
     ```bash
     node ./bin/nulldepdoc.js init ./my-docs
+    cd my-docs
     ```
 
-    `nulldepdoc.config.json`、`docs/index.md`、`docs/01-getting-started.md` が作成されます。
+    `nulldepdoc.config.json`、`docs/index.md`、`docs/01-getting-started.md` が作成されます。以降のコマンドは、作成した `my-docs` ディレクトリ内で実行します（リポジトリ自身の公式サイトを扱う場合はルートディレクトリで `node ./bin/nulldepdoc.js ...` を実行してください）。
   </nd-tab>
   <nd-tab label="ローカルプレビュー（serve）">
     ファイル変更監視と SSE（Server-Sent Events）による自動リロード付きの開発サーバーを起動します。
 
     ```bash
-    node ./bin/nulldepdoc.js serve --port 3000
+    # my-docs ディレクトリ内で実行する場合
+    node ../bin/nulldepdoc.js serve --port 3000
     ```
 
     既定では `127.0.0.1` にバインドし、DNS リバインディング対策として `Host` ヘッダー検証も有効です。
@@ -40,7 +42,8 @@ node --version
     `docs/` 配下の Markdown と `static/` のアセットから `dist/` へ静的サイトを出力します。
 
     ```bash
-    node ./bin/nulldepdoc.js build --strict-links
+    # my-docs ディレクトリ内で実行する場合
+    node ../bin/nulldepdoc.js build --strict-links
     ```
 
     ビルドは一時ステージングディレクトリで完結してから切り替わるため、失敗時に既存の `dist/` を壊しません。
@@ -49,7 +52,8 @@ node --version
     ファイルを出力せずに Markdown 構文・重複ルート・内部リンク・見出しアンカー・ナビリンクを一括検証します。
 
     ```bash
-    node ./bin/nulldepdoc.js check
+    # my-docs ディレクトリ内で実行する場合
+    node ../bin/nulldepdoc.js check
     ```
   </nd-tab>
 </nd-tabs>

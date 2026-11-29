@@ -16,6 +16,7 @@ description: GitHub Actions を使った npm install 不要の GitHub Pages 自�
 
 1. GitHub リポジトリの **Settings → Pages** を開く
 2. **Build and deployment → Source** を **GitHub Actions** に変更する
+3. ワークフローのマージ後に Source を変更した場合は自動起動されないため、**Actions → Deploy Docs to GitHub Pages → Run workflow** で初回デプロイを手動実行する（または次の `main` への push 時に自動公開されます）
 
 :::note[プライベートリポジトリでの利用について]
 GitHub Pages をプライベートリポジトリで公開するには GitHub Pro / Team / Enterprise プランが必要です。公開リポジトリ（Public）であれば無料プランでも利用できます。

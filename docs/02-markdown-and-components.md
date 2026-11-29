@@ -76,7 +76,7 @@ description: 対応している Markdown 記法と、React / MDX なしで使え
 
 ## シンタックスハイライト対応言語
 
-コードフェンス（`` ```lang title="ファイル名" ``）はビルド時に静的な `<span class="hl-*">` へ変換されます（クライアント側 JS 0）。
+コードフェンス（```` ```lang title="ファイル名" ````）はビルド時に静的な `<span class="hl-*">` へ変換されます（クライアント側 JS 0）。
 
 対応言語：`js` / `ts` / `json` / `bash` / `html` / `css` / `go` / `rust` / `python` / `yaml` / `markdown`
 
