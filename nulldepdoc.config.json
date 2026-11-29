@@ -1,0 +1,15 @@
+{
+  "title": "nulldepdoc",
+  "tagline": "Zero-dependency documentation site generator powered by Node.js standard APIs and Web Components.",
+  "docsDir": "docs",
+  "outDir": "dist",
+  "basePath": "/",
+  "lang": "ja",
+  "onBrokenLinks": "error",
+  "nav": [
+    { "label": "Docs", "href": "/getting-started/" },
+    { "label": "Components", "href": "/markdown-and-components/" },
+    { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+  ],
+  "footer": "Built with nulldepdoc — zero npm dependencies."
+}
