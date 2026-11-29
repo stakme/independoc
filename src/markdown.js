@@ -559,7 +559,9 @@ function stripLeadingColumnsPreservingWhitespace(line, maxCols) {
 function matchFenceOpening(line) {
   const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
   if (!match) return null;
-  if (match[1][0] === '`' && match[2].includes('`')) return null;
+  const info = match[2];
+  const infoWithoutQuotedTitle = info.replace(/title=(?:"[^"]*"|'[^']*')/, 'title=');
+  if (match[1][0] === '`' && infoWithoutQuotedTitle.includes('`')) return null;
   return match;
 }
 
@@ -652,7 +654,7 @@ function parseList(lines, startIndex, ctx) {
         break;
       }
 
-      if (!openFence && lineIndent < marker.contentIndent && isBlockStart(line)) {
+      if (!openFence && lineIndent < marker.contentIndent && matchFenceOpening(line)) {
         break;
       }
 

@@ -184,6 +184,36 @@ describe('renderMarkdown', () => {
     assert.doesNotMatch(res.html, /<pre><code/);
   });
 
+  it('allows backticks inside quoted code block titles without swallowing following sections', () => {
+    const md = [
+      '```sh title="Using `echo`"',
+      'echo ok',
+      '```',
+      '',
+      '## Next',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    const codeMatch = res.html.match(/<pre><code class="language-sh">([\s\S]*?)<\/code><\/pre>/);
+    assert.ok(codeMatch, 'Expected titled fenced code block');
+    assert.equal(codeMatch[1], 'echo ok');
+    assert.match(res.html, /<span class="nd-code__label">Using `echo`<\/span>/);
+    assert.ok(res.headings.some((h) => h.id === 'next'));
+    assert.match(res.html, /<h2 id="next">Next/);
+  });
+
+  it('keeps badge-led lazy continuation lines inside ordered list items', () => {
+    const md = [
+      '1. Set the status to',
+      '  <nd-badge>Ready</nd-badge> before continuing.',
+      '2. Verify outcome',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<ol>[\s\S]*<nd-badge>Ready<\/nd-badge> before continuing\.<\/li>\n<li>Verify outcome<\/li>\n<\/ol>/);
+    assert.ok(res.customElements.includes('nd-badge'));
+  });
+
   it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',
