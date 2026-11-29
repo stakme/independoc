@@ -233,13 +233,17 @@ describe('sidebar discovery and link checking', () => {
     const resolveLink = createLinkResolver({
       currentDoc,
       docByRelPath: new Map([['guide.md', { route: '/guide/' }]]),
-      assetByRelPath: new Map([['my file.pdf', { url: '/my file.pdf' }]]),
+      assetByRelPath: new Map([
+        ['my file.pdf', { url: '/my file.pdf' }],
+        ['C#.pdf', { url: '/C#.pdf' }],
+      ]),
       basePath: '/docs/',
     });
 
     assert.equal(resolveLink('./guide.md?tab=install#setup', false), '/docs/guide/?tab=install#setup');
     assert.equal(resolveLink('?tab=home#top', false), '?tab=home#top');
-    assert.equal(resolveLink('./my%20file.pdf', true), '/docs/my file.pdf');
+    assert.equal(resolveLink('./my%20file.pdf', true), '/docs/my%20file.pdf');
+    assert.equal(resolveLink('./C%23.pdf', true), '/docs/C%23.pdf');
 
     const broken = checkLinks({
       pages: [

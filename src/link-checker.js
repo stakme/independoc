@@ -308,7 +308,7 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
 
     // Sibling static asset inside `docs/`
     if (assetByRelPath.has(candidateRel)) {
-      return withBasePath(assetByRelPath.get(candidateRel).url, basePath) + suffix;
+      return withBasePath(encodePathForOutput(assetByRelPath.get(candidateRel).url), basePath) + suffix;
     }
 
     // Fallback: resolve relative to current page's route URL
@@ -555,4 +555,8 @@ function decodePathForMatch(value) {
     .split(/(%2f|%5c)/i)
     .map((part) => (/^%(?:2f|5c)$/i.test(part) ? part : safeDecode(part)))
     .join('');
+}
+
+function encodePathForOutput(value) {
+  return encodeURI(value).replace(/#/g, '%23').replace(/\?/g, '%3F');
 }
