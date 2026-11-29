@@ -69,3 +69,11 @@ console.log({ headings, customElements, htmlLength: html.length });
 - `discoverDocs(docsDirAbs, options)` — 文書探索・サイドバー構築
 - `buildSearchIndex(pages, options)` / `htmlToPlainText(html)` — 検索インデックス生成
 - `checkLinks(params)` / `createLinkResolver(params)` — リンク・アンカー検証
+
+## バージョンスナップショット CLI
+
+```bash
+nulldepdoc version v1
+```
+
+現在の `docsDir` を `versioned_docs/<name>/` へ再帰コピーし、設定ファイルへ登録する JSON 例を表示します。同名ディレクトリが既にある場合と、`../foo` のような不正なバージョン名は安全に拒否します。既存ファイルは上書きしません。

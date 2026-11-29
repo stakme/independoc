@@ -16,6 +16,25 @@ export const DEFAULT_CONFIG = Object.freeze({
   footer: '',
   customCss: '',
   customScripts: [],
+  breadcrumbs: true,
+  editBaseUrl: '',
+  showLastUpdated: false,
+  siteUrl: '',
+  seo: {
+    ogImage: '',
+    twitterCard: 'summary_large_image',
+    sitemap: true,
+  },
+  llmsTxt: {
+    enabled: true,
+    full: true,
+  },
+  tags: {
+    enabled: true,
+    baseRoute: '/tags/',
+  },
+  i18n: null,
+  versions: null,
 });
 
 /**
@@ -98,12 +117,52 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
     ...DEFAULT_CONFIG,
     ...loaded,
     ...stripUndefined(overrides),
+    seo: {
+      ...DEFAULT_CONFIG.seo,
+      ...(loaded.seo && typeof loaded.seo === 'object' ? loaded.seo : {}),
+      ...(overrides.seo && typeof overrides.seo === 'object' ? overrides.seo : {}),
+    },
+    llmsTxt: {
+      ...DEFAULT_CONFIG.llmsTxt,
+      ...(loaded.llmsTxt && typeof loaded.llmsTxt === 'object' ? loaded.llmsTxt : {}),
+      ...(overrides.llmsTxt && typeof overrides.llmsTxt === 'object' ? overrides.llmsTxt : {}),
+    },
   };
 
   if (!['error', 'warn', 'ignore'].includes(merged.onBrokenLinks)) {
     throw new Error(
       `Invalid onBrokenLinks value "${merged.onBrokenLinks}". Expected "error", "warn", or "ignore".`,
     );
+  }
+
+  if (merged.siteUrl) {
+    let parsed;
+    try {
+      parsed = new URL(String(merged.siteUrl));
+    } catch {
+      throw new Error(`Invalid siteUrl "${merged.siteUrl}". Expected an absolute http(s) origin URL.`);
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error(`Invalid siteUrl protocol "${parsed.protocol}". Expected http: or https:.`);
+    }
+    merged.siteUrl = parsed.origin;
+  }
+
+  if (typeof merged.tags === 'boolean') {
+    merged.tags = { ...DEFAULT_CONFIG.tags, enabled: merged.tags };
+  } else {
+    merged.tags = {
+      ...DEFAULT_CONFIG.tags,
+      ...(merged.tags && typeof merged.tags === 'object' ? merged.tags : {}),
+    };
+  }
+  merged.tags.baseRoute = normalizeBasePath(merged.tags.baseRoute || '/tags/');
+
+  if (merged.editBaseUrl) {
+    const editUrl = String(merged.editBaseUrl);
+    if (!/^https?:\/\//i.test(editUrl)) {
+      throw new Error('editBaseUrl must be an absolute http(s) URL.');
+    }
   }
 
   return {

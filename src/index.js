@@ -1,9 +1,14 @@
 export { loadConfig, normalizeBasePath, withBasePath, DEFAULT_CONFIG } from './config.js';
 export { parseFrontmatter } from './frontmatter.js';
-export { renderMarkdown, sanitizeUrl, slugify, stripInlineMarkdown } from './markdown.js';
-export { highlightCode, escapeHtml } from './highlight.js';
-export { discoverDocs, normalizeRoute, routeToOutputRelPath } from './sidebar.js';
+export { renderMarkdown, sanitizeUrl, slugify, stripInlineMarkdown, parseLineRanges } from './markdown.js';
+export { highlightCode, highlightCodeLines, splitHighlightedHtmlLines, escapeHtml } from './highlight.js';
+export { discoverDocs, normalizeRoute, routeToOutputRelPath, computeNavMap } from './sidebar.js';
 export { buildSearchIndex, htmlToPlainText } from './search.js';
 export { checkLinks, createLinkResolver } from './link-checker.js';
 export { buildSite } from './builder.js';
 export { startDevServer } from './server.js';
+export { UI_MESSAGES, resolveMessages, normalizeI18nConfig, joinRoutePrefix, joinUrlPrefix } from './i18n.js';
+export { normalizeVersionsConfig, validateVersionName } from './versioning.js';
+export { createBuildContexts } from './contexts.js';
+export { buildSitemapXml, absoluteSiteUrl, escapeXml } from './seo.js';
+export { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';

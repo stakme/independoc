@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseFrontmatter } from './frontmatter.js';
+import { joinRoutePrefix, joinUrlPrefix } from './i18n.js';
 
 /**
  * Strip leading numeric order prefix (e.g., `01-getting-started` -> `{ order: 1, name: 'getting-started' }`).
@@ -94,7 +95,7 @@ function compareEntries(a, b) {
  * @param {object} [options]
  * @param {boolean} [options.includeDrafts=false]
  */
-export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
+export async function discoverDocs(docsDirAbs, { includeDrafts = false, routePrefix = '/', contextKey = '', locale = null, version = null } = {}) {
   const docs = [];
   const assets = [];
 
@@ -154,7 +155,7 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
 
       if (!entry.name.endsWith('.md')) {
         // Non-markdown sibling asset (images, diagrams, PDFs, etc.)
-        const assetUrl = normalizeAssetUrl(urlSegments, entry.name);
+        const assetUrl = joinUrlPrefix(routePrefix, normalizeAssetUrl(urlSegments, entry.name));
         assets.push({
           absPath,
           relFromDocs,
@@ -175,19 +176,20 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
       const isIndex = baseNoExt.toLowerCase() === 'index' || baseNoExt.toLowerCase() === 'readme';
       const { order: prefixOrder, name: cleanName } = parseOrderPrefix(baseNoExt);
 
-      let route;
+      let logicalRoute;
       if (typeof frontmatter.slug === 'string' && frontmatter.slug.trim()) {
         const slugVal = frontmatter.slug.trim();
         if (slugVal.startsWith('/')) {
-          route = normalizeRoute(slugVal);
+          logicalRoute = normalizeRoute(slugVal);
         } else {
-          route = normalizeRoute([...urlSegments, slugVal].join('/'));
+          logicalRoute = normalizeRoute([...urlSegments, slugVal].join('/'));
         }
       } else if (isIndex) {
-        route = normalizeRoute(urlSegments.join('/'));
+        logicalRoute = normalizeRoute(urlSegments.join('/'));
       } else {
-        route = normalizeRoute([...urlSegments, cleanName].join('/'));
+        logicalRoute = normalizeRoute([...urlSegments, cleanName].join('/'));
       }
+      const route = joinRoutePrefix(routePrefix, logicalRoute);
 
       const h1 = extractFirstH1(content);
       const title =
@@ -207,6 +209,10 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
         absPath,
         relFromDocs,
         route,
+        logicalRoute,
+        contextKey,
+        locale,
+        version,
         outRelPath: routeToOutputRelPath(route),
         title,
         sidebarLabel,
@@ -260,22 +266,46 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
     seenOutPaths.set(normOut, doc.relFromDocs);
   }
 
-  // Compute linear sidebar order for Prev / Next links
+  annotateBreadcrumbs(sidebar, docs);
+  const navMap = computeNavMap(docs, sidebar);
+
+  return { docs, assets, sidebar, navMap };
+}
+
+/**
+ * Compute linear sidebar order for Prev / Next links.
+ * @param {Array<object>} docs
+ * @param {Array<object>} sidebar
+ */
+export function computeNavMap(docs, sidebar) {
   const flatOrder = [];
+  const seen = new Set();
   function flatten(nodes) {
     for (const node of nodes) {
       if (node.type === 'doc') {
-        flatOrder.push(node.doc);
+        if (!seen.has(node.doc.route)) {
+          seen.add(node.doc.route);
+          flatOrder.push(node.doc);
+        }
       } else if (node.type === 'category') {
         if (node.href) {
           const catDoc = docs.find((d) => d.route === node.href);
-          if (catDoc) flatOrder.push(catDoc);
+          if (catDoc && !seen.has(catDoc.route)) {
+            seen.add(catDoc.route);
+            flatOrder.push(catDoc);
+          }
         }
         flatten(node.items);
       }
     }
   }
   flatten(sidebar);
+  for (const doc of docs) {
+    if (!seen.has(doc.route)) {
+      seen.add(doc.route);
+      flatOrder.push(doc);
+    }
+  }
 
   const navMap = new Map();
   for (let i = 0; i < flatOrder.length; i++) {
@@ -287,8 +317,26 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
           : null,
     });
   }
+  return navMap;
+}
 
-  return { docs, assets, sidebar, navMap };
+export function annotateBreadcrumbs(sidebar, docs) {
+  const byRoute = new Map();
+  function walk(nodes, trail) {
+    for (const node of nodes) {
+      if (node.type === 'doc') {
+        byRoute.set(node.route, [...trail, { label: node.label, route: node.route }]);
+      } else if (node.type === 'category') {
+        const nextTrail = [...trail, { label: node.label, route: node.href || null }];
+        if (node.href) byRoute.set(node.href, nextTrail);
+        walk(node.items || [], nextTrail);
+      }
+    }
+  }
+  walk(sidebar, []);
+  for (const doc of docs) {
+    doc.breadcrumbs = byRoute.get(doc.route) || [{ label: doc.sidebarLabel, route: doc.route }];
+  }
 }
 
 function normalizeAssetUrl(urlSegments, fileName) {

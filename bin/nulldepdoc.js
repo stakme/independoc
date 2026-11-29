@@ -4,6 +4,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildSite } from '../src/builder.js';
 import { startDevServer } from '../src/server.js';
+import { loadConfig } from '../src/config.js';
+import { validateVersionName } from '../src/versioning.js';
 
 const pkgUrl = new URL('../package.json', import.meta.url);
 const pkg = JSON.parse(await fs.readFile(pkgUrl, 'utf8'));
@@ -18,6 +20,7 @@ Commands:
   serve             Start local preview server with live reload (SSE)
   check             Validate Markdown docs, internal links, and anchors without writing files
   init [dir]        Scaffold a minimal zero-dependency docs directory
+  version <name>    Copy current docs to versioned_docs/<name> as a version snapshot
 
 Options:
   -c, --config <path>       Path to config file (default: nulldepdoc.config.json)
@@ -116,6 +119,24 @@ sidebar_position: 1
   console.log('\nDone! Run `nulldepdoc serve` to preview your docs.');
 }
 
+async function createVersionSnapshot(name, values, overrides) {
+  const versionName = validateVersionName(name || '');
+  const config = await loadConfig({ configPath: values.config, overrides });
+  const sourceDir = config.docsDirAbs;
+  const targetDir = path.resolve(config.cwd, 'versioned_docs', versionName);
+  try {
+    await fs.access(targetDir);
+    throw new Error(`Version snapshot already exists: ${path.relative(process.cwd(), targetDir)}`);
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  await fs.mkdir(path.dirname(targetDir), { recursive: true });
+  await fs.cp(sourceDir, targetDir, { recursive: true });
+  console.log(`Created version snapshot: ${path.relative(process.cwd(), targetDir)}`);
+  console.log('Register it in nulldepdoc.config.json, for example:');
+  console.log(JSON.stringify({ name: versionName, label: versionName, docsDir: `versioned_docs/${versionName}`, path: versionName }, null, 2));
+}
+
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -154,6 +175,11 @@ async function main() {
 
   if (command === 'init') {
     await scaffoldProject(positionals[1]);
+    return;
+  }
+
+  if (command === 'version') {
+    await createVersionSnapshot(positionals[1], values, overrides);
     return;
   }
 

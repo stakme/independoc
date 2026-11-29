@@ -1,12 +1,19 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
 import { loadConfig } from './config.js';
-import { discoverDocs } from './sidebar.js';
+import { discoverDocs, computeNavMap, annotateBreadcrumbs, routeToOutputRelPath } from './sidebar.js';
 import { renderMarkdown } from './markdown.js';
+import { escapeHtml } from './highlight.js';
 import { createLinkResolver, checkLinks } from './link-checker.js';
 import { buildSearchIndex } from './search.js';
-import { renderPage, render404Page } from './template.js';
+import { createBuildContexts } from './contexts.js';
+import { joinRoutePrefix, joinUrlPrefix } from './i18n.js';
+import { slugify } from './markdown.js';
+import { buildSitemapXml } from './seo.js';
+import { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
+import { renderPage, render404Page, renderTagsIndexPage, renderTagPage } from './template.js';
 
 const CLIENT_DIR = fileURLToPath(new URL('./client', import.meta.url));
 const BUILTIN_CLIENT_ASSETS = ['theme.css', 'site.js', 'components.js'];
@@ -73,9 +80,11 @@ export async function assertSafeOutDir(config) {
     throw new Error(`Refusing to use filesystem root as output directory: "${outAbs}"`);
   }
 
+  const extraDocsDirs = (config.allDocsDirAbs || []).filter((dir) => dir !== config.docsDirAbs);
   const protectedTargets = [
     { label: 'project root', target: config.cwd },
     { label: 'docsDir', target: config.docsDirAbs },
+    ...extraDocsDirs.map((dir) => ({ label: 'docsDir', target: dir })),
     { label: 'staticDir', target: config.staticDirAbs },
     ...(config.configPath ? [{ label: 'config file', target: config.configPath }] : []),
   ];
@@ -185,79 +194,341 @@ export async function buildSite(options = {}) {
   const startTime = performance.now();
 
   const config = await loadConfig({ cwd, configPath, overrides });
+  const { contexts, i18n, versioning } = createBuildContexts(config);
+  config.allDocsDirAbs = [...new Set(contexts.map((ctx) => ctx.docsDirAbs))];
+  config.watchDocsDirsAbs = config.allDocsDirAbs;
   if (write) {
     await assertSafeOutDir(config);
   }
 
-  const { docs, assets: docAssets, sidebar, navMap } = await discoverDocs(config.docsDirAbs, {
-    includeDrafts: config.includeDrafts,
-  });
+  const staticAssets = await listStaticFiles(config.staticDirAbs);
+  const contextData = [];
+  const defaultLocaleDataByVersion = new Map();
 
-  if (docs.length === 0) {
-    throw new Error(`No Markdown documents found in "${config.docsDirAbs}".`);
+  for (const context of contexts) {
+    const discovered = await discoverDocs(context.docsDirAbs, {
+      includeDrafts: config.includeDrafts,
+      routePrefix: context.routePrefix,
+      contextKey: context.key,
+      locale: context.locale.locale,
+      version: context.version.key,
+    });
+
+    let { docs, assets, sidebar } = discovered;
+    let usedFallback = false;
+    const defaultData = defaultLocaleDataByVersion.get(context.version.key);
+    if (!context.locale.isDefault && i18n.enabled && i18n.fallbackToDefault && defaultData) {
+      const ownDocRels = new Set(docs.map((doc) => doc.relFromDocs));
+      const ownAssetRels = new Set(assets.map((asset) => asset.relFromDocs));
+      const fallbackDocs = [];
+      for (const defaultDoc of defaultData.docs) {
+        if (ownDocRels.has(defaultDoc.relFromDocs)) continue;
+        fallbackDocs.push(cloneDocForContext(defaultDoc, context));
+        usedFallback = true;
+      }
+      const fallbackAssets = [];
+      for (const defaultAsset of defaultData.assets) {
+        if (ownAssetRels.has(defaultAsset.relFromDocs)) continue;
+        fallbackAssets.push(cloneAssetForContext(defaultAsset, context));
+      }
+      docs = [...docs, ...fallbackDocs];
+      assets = [...assets, ...fallbackAssets];
+      sidebar = mergeSidebarWithFallback(sidebar, defaultData.sidebar, docs, fallbackDocs, defaultData.docs);
+    }
+
+    annotateBreadcrumbs(sidebar, docs);
+    const navMap = computeNavMap(docs, sidebar);
+
+    if (docs.length === 0) {
+      throw new Error(`No Markdown documents found in "${context.docsDirAbs}".`);
+    }
+
+    const data = {
+      context,
+      docs,
+      assets,
+      sidebar,
+      navMap,
+      pages: [],
+      tagGroups: [],
+      tagOutputs: [],
+      usedFallback,
+    };
+    contextData.push(data);
+    if (context.locale.isDefault) {
+      defaultLocaleDataByVersion.set(context.version.key, data);
+    }
   }
 
-  const staticAssets = await listStaticFiles(config.staticDirAbs);
+  const contextPrefixes = contexts.map((ctx) => ctx.routePrefix);
 
-  // Build and validate unified output manifest BEFORE writing anything
+  // Render Markdown bodies in every context before rendering templates, because
+  // language/version switchers need the complete logical-route map.
+  for (const data of contextData) {
+    const docByRelPath = new Map(data.docs.map((d) => [d.relFromDocs, d]));
+    const assetByRelPath = new Map(data.assets.map((a) => [a.relFromDocs, a]));
+    data.pages = data.docs.map((doc) => {
+      const resolveLink = createLinkResolver({
+        currentDoc: doc,
+        docByRelPath,
+        assetByRelPath,
+        basePath: config.basePath,
+        routePrefix: data.context.routePrefix,
+        contextPrefixes,
+      });
+      const rendered = renderMarkdown(doc.content, {
+        resolveLink,
+        messages: data.context.locale.messages,
+      });
+      return {
+        ...doc,
+        ...rendered,
+      };
+    });
+  }
+
+  if (config.showLastUpdated) {
+    await attachLastUpdated(contextData, config);
+  }
+
+  for (const data of contextData) {
+    data.tagGroups = collectTagGroups(data.pages, config, data.context);
+  }
+
+  function findTargetRoute(targetData, logicalRoute) {
+    const targetPage = targetData.pages.find((candidate) => candidate.logicalRoute === logicalRoute);
+    return targetPage?.route || targetData.context.rootRoute;
+  }
+
+  function buildTargets(data, page, axis) {
+    const targets = [];
+    for (const otherData of contextData) {
+      const sameSlot = axis === 'language'
+        ? otherData.context.version.key === data.context.version.key
+        : otherData.context.locale.locale === data.context.locale.locale;
+      if (!sameSlot) continue;
+      const isCurrent = otherData.context.key === data.context.key;
+      targets.push({
+        label: axis === 'language' ? otherData.context.locale.label : otherData.context.version.label,
+        route: findTargetRoute(otherData, page.logicalRoute || '/'),
+        current: isCurrent,
+      });
+    }
+    return targets.length > 1 ? targets : [];
+  }
+
+  function buildAlternates(data, page) {
+    if (!i18n.enabled) return [];
+    const alternates = [];
+    for (const otherData of contextData) {
+      if (otherData.context.version.key !== data.context.version.key) continue;
+      alternates.push({
+        hreflang: otherData.context.locale.htmlLang,
+        route: findTargetRoute(otherData, page.logicalRoute || '/'),
+      });
+    }
+    const defaultData = contextData.find(
+      (candidate) =>
+        candidate.context.version.key === data.context.version.key && candidate.context.locale.isDefault,
+    );
+    if (defaultData) {
+      alternates.push({
+        hreflang: 'x-default',
+        route: findTargetRoute(defaultData, page.logicalRoute || '/'),
+      });
+    }
+    return alternates;
+  }
+
+  function latestVersionRoute(data, page) {
+    if (!versioning.enabled) return null;
+    const latestData = contextData.find(
+      (candidate) =>
+        candidate.context.locale.locale === data.context.locale.locale && candidate.context.version.isLatest,
+    );
+    return latestData ? findTargetRoute(latestData, page.logicalRoute || '/') : null;
+  }
+
+  // Render final HTML in memory so the link checker validates navbar links,
+  // switcher links, breadcrumbs, tag links, banners, and authored content together.
+  const allCheckPages = [];
+  const allOutputPages = [];
+  for (const data of contextData) {
+    for (const page of data.pages) {
+      page.latestVersionRoute = latestVersionRoute(data, page);
+      const languageTargets = i18n.enabled ? buildTargets(data, page, 'language') : [];
+      const versionTargets = versioning.enabled ? buildTargets(data, page, 'version') : [];
+      const alternateLinks = buildAlternates(data, page);
+      const finalHtml = renderPage({
+        page,
+        config,
+        sidebar: data.sidebar,
+        nav: data.navMap.get(page.route) || null,
+        devMode,
+        context: data.context,
+        contexts,
+        languageTargets,
+        versionTargets,
+        alternateLinks,
+      });
+      page.finalHtml = finalHtml;
+      page.checkHtml = finalHtml;
+      allOutputPages.push({ data, page, outRelPath: page.outRelPath, html: finalHtml, kind: 'doc' });
+      allCheckPages.push(page);
+    }
+
+    if (config.tags.enabled && data.tagGroups.length > 0) {
+      const tagIndexPage = { logicalRoute: config.tags.baseRoute, route: joinRoutePrefix(data.context.routePrefix, config.tags.baseRoute) };
+      const tagIndexHtml = renderTagsIndexPage({
+        config,
+        context: data.context,
+        sidebar: data.sidebar,
+        tags: data.tagGroups,
+        devMode,
+        contexts,
+        languageTargets: i18n.enabled ? buildTargets(data, tagIndexPage, 'language') : [],
+        versionTargets: versioning.enabled ? buildTargets(data, tagIndexPage, 'version') : [],
+        alternateLinks: buildAlternates(data, tagIndexPage),
+      });
+      const tagIndexRoute = joinRoutePrefix(data.context.routePrefix, config.tags.baseRoute);
+      const tagIndexOutput = {
+        data,
+        route: tagIndexRoute,
+        outRelPath: routeToOutputRelPath(tagIndexRoute),
+        html: tagIndexHtml,
+        kind: 'tags-index',
+      };
+      data.tagOutputs.push(tagIndexOutput);
+      allOutputPages.push(tagIndexOutput);
+      allCheckPages.push({
+        route: tagIndexRoute,
+        outRelPath: tagIndexOutput.outRelPath,
+        html: tagIndexHtml,
+        checkHtml: tagIndexHtml,
+        headings: [],
+        links: [],
+        relFromDocs: `generated ${tagIndexRoute}`,
+      });
+
+      for (const tag of data.tagGroups) {
+        const tagHtml = renderTagPage({
+          config,
+          context: data.context,
+          sidebar: data.sidebar,
+          tag,
+          devMode,
+          contexts,
+          languageTargets: i18n.enabled ? buildTargets(data, tag, 'language') : [],
+          versionTargets: versioning.enabled ? buildTargets(data, tag, 'version') : [],
+          alternateLinks: buildAlternates(data, tag),
+        });
+        const outRelPath = routeToOutputRelPath(tag.route);
+        const output = { data, route: tag.route, outRelPath, html: tagHtml, kind: 'tag' };
+        data.tagOutputs.push(output);
+        allOutputPages.push(output);
+        allCheckPages.push({
+          route: tag.route,
+          outRelPath,
+          html: tagHtml,
+          checkHtml: tagHtml,
+          headings: [],
+          links: [],
+          relFromDocs: `generated ${tag.route}`,
+        });
+      }
+    }
+  }
+
+  const defaultContextData = contextData[0];
+  const html404 = render404Page({
+    config,
+    sidebar: defaultContextData.sidebar,
+    devMode,
+    context: defaultContextData.context,
+    contexts,
+  });
+
+  const needsRootRedirect = i18n.enabled && i18n.prefixDefaultLocale;
+  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
+  const rootRedirectHtml = needsRootRedirect
+    ? renderRootRedirect(config, contexts, defaultLocaleContext)
+    : null;
+
+  const generateSitemap = Boolean(config.siteUrl) && config.seo?.sitemap !== false;
+  const generateLlms = config.llmsTxt?.enabled !== false;
+  const generateLlmsFull = generateLlms && config.llmsTxt?.full !== false;
+  const sitemapXml = generateSitemap
+    ? buildSitemapXml(
+        allOutputPages
+          .filter((entry) => entry.kind !== '404')
+          .map((entry) => ({ route: entry.route || entry.page?.route, lastUpdated: entry.page?.lastUpdated })),
+        config,
+      )
+    : null;
+  const llmsTxt = generateLlms ? buildLlmsTxt(contextData, config) : null;
+  const llmsFullTxt = generateLlmsFull ? buildLlmsFullTxt(contextData, config) : null;
+
   const manifest = [
     ...BUILTIN_CLIENT_ASSETS.map((f) => ({
       outRelPath: `assets/${f}`,
       source: `built-in asset "assets/${f}"`,
     })),
-    { outRelPath: 'search-index.json', source: 'generated search index' },
     { outRelPath: '404.html', source: 'generated 404 page' },
+    ...(needsRootRedirect ? [{ outRelPath: 'index.html', source: 'generated locale redirect' }] : []),
+    ...(sitemapXml ? [{ outRelPath: 'sitemap.xml', source: 'generated sitemap' }] : []),
+    ...(llmsTxt ? [{ outRelPath: 'llms.txt', source: 'generated llms.txt' }] : []),
+    ...(llmsFullTxt ? [{ outRelPath: 'llms-full.txt', source: 'generated llms-full.txt' }] : []),
     ...staticAssets.map((a) => ({
       outRelPath: a.outRelPath,
       source: `static asset "${a.outRelPath}"`,
     })),
-    ...docAssets.map((a) => ({
-      outRelPath: a.outRelPath,
-      source: `docs asset "${a.relFromDocs}"`,
-    })),
-    ...docs.map((d) => ({
-      outRelPath: d.outRelPath,
-      source: `doc page "${d.relFromDocs}"`,
-    })),
+    ...contextData.flatMap((data) => [
+      {
+        outRelPath: data.context.searchIndexOutRel,
+        source: `generated search index for ${data.context.key}`,
+      },
+      ...data.assets.map((a) => ({
+        outRelPath: a.outRelPath,
+        source: `docs asset "${a.relFromDocs}" (${data.context.key})`,
+      })),
+      ...data.pages.map((d) => ({
+        outRelPath: d.outRelPath,
+        source: `doc page "${d.relFromDocs}" (${data.context.key})`,
+      })),
+      ...data.tagOutputs.map((tagOutput) => ({
+        outRelPath: tagOutput.outRelPath,
+        source: `generated tag page "${tagOutput.route}"`,
+      })),
+    ]),
   ];
   assertNoOutputCollisions(manifest);
 
-  const docByRelPath = new Map(docs.map((d) => [d.relFromDocs, d]));
-  const assetByRelPath = new Map(docAssets.map((a) => [a.relFromDocs, a]));
-
-  const renderedPages = docs.map((doc) => {
-    const resolveLink = createLinkResolver({
-      currentDoc: doc,
-      docByRelPath,
-      assetByRelPath,
-      basePath: config.basePath,
-    });
-    const rendered = renderMarkdown(doc.content, { resolveLink });
-    return {
-      ...doc,
-      ...rendered,
-    };
-  });
-
-  // Collect known asset URLs for link checking
   const assetUrls = new Set([
     ...BUILTIN_CLIENT_ASSETS.map((f) => `/assets/${f}`),
-    '/search-index.json',
-    ...docAssets.map((a) => a.url),
+    '/404.html',
+    ...contexts.map((ctx) => ctx.searchIndexRoute),
     ...staticAssets.map((a) => a.url),
+    ...contextData.flatMap((data) => data.assets.map((a) => a.url)),
+    ...(sitemapXml ? ['/sitemap.xml'] : []),
+    ...(llmsTxt ? ['/llms.txt'] : []),
+    ...(llmsFullTxt ? ['/llms-full.txt'] : []),
   ]);
 
-  const html404 = render404Page({ config, sidebar, devMode });
+  const extraHtmlFiles = [{ fileUrl: '/404.html', label: '/404.html', html: html404 }];
+  if (rootRedirectHtml) {
+    extraHtmlFiles.push({ fileUrl: '/index.html', label: '/index.html', html: rootRedirectHtml });
+  }
 
   const brokenLinks = checkLinks({
-    pages: renderedPages,
-    extraHtmlFiles: [{ fileUrl: '/404.html', label: '/404.html', html: html404 }],
+    pages: allCheckPages,
+    extraHtmlFiles,
     assetUrls,
     basePath: config.basePath,
-    nav: config.nav,
+    nav: [],
   });
 
-  if (!renderedPages.some((page) => page.route === '/')) {
+  const rootServed = allCheckPages.some((page) => page.route === '/') || needsRootRedirect;
+  if (!rootServed) {
     brokenLinks.push({
       source: 'site',
       link: '/',
@@ -276,62 +547,56 @@ export async function buildSite(options = {}) {
   }
 
   if (write) {
-    // Stage into a sibling temporary directory first, then swap cleanly so failed builds
-    // never leave a broken or deleted output directory.
     const parentDir = path.dirname(config.outDirAbs);
     await fs.mkdir(parentDir, { recursive: true });
     const stageDir = await fs.mkdtemp(path.join(parentDir, '.nulldepdoc-stage-'));
     let backupDir = null;
 
     try {
-      // 1. Copy built-in client assets
       const assetsOutDir = path.join(stageDir, 'assets');
       await fs.mkdir(assetsOutDir, { recursive: true });
       for (const fileName of BUILTIN_CLIENT_ASSETS) {
         await fs.copyFile(path.join(CLIENT_DIR, fileName), path.join(assetsOutDir, fileName));
       }
 
-      // 2. Copy static/ directory files and sibling docs/ assets
-      for (const asset of [...staticAssets, ...docAssets]) {
+      const copiedAssetKeys = new Set();
+      for (const asset of [...staticAssets, ...contextData.flatMap((data) => data.assets)]) {
+        if (copiedAssetKeys.has(asset.outRelPath)) continue;
+        copiedAssetKeys.add(asset.outRelPath);
         const destAbs = path.join(stageDir, asset.outRelPath);
         assertWithinDir(stageDir, destAbs);
         await fs.mkdir(path.dirname(destAbs), { recursive: true });
         await fs.copyFile(asset.absPath, destAbs);
       }
 
-      // 3. Write search-index.json
-      const searchIndex = buildSearchIndex(renderedPages);
-      await fs.writeFile(
-        path.join(stageDir, 'search-index.json'),
-        JSON.stringify(searchIndex),
-        'utf8',
-      );
-
-      // 4. Write rendered HTML pages
-      for (const page of renderedPages) {
-        const destAbs = path.join(stageDir, page.outRelPath);
-        assertWithinDir(stageDir, destAbs);
-        await fs.mkdir(path.dirname(destAbs), { recursive: true });
-        const html = renderPage({
-          page,
-          config,
-          sidebar,
-          nav: navMap.get(page.route) || null,
-          devMode,
-        });
-        await fs.writeFile(destAbs, html, 'utf8');
+      for (const data of contextData) {
+        const searchIndex = buildSearchIndex(data.pages);
+        const searchDest = path.join(stageDir, data.context.searchIndexOutRel);
+        assertWithinDir(stageDir, searchDest);
+        await fs.mkdir(path.dirname(searchDest), { recursive: true });
+        await fs.writeFile(searchDest, JSON.stringify(searchIndex), 'utf8');
       }
 
-      // 5. Write 404.html
-      await fs.writeFile(path.join(stageDir, '404.html'), html404, 'utf8');
+      for (const output of allOutputPages) {
+        const destAbs = path.join(stageDir, output.outRelPath);
+        assertWithinDir(stageDir, destAbs);
+        await fs.mkdir(path.dirname(destAbs), { recursive: true });
+        await fs.writeFile(destAbs, output.html, 'utf8');
+      }
 
-      // 6. Restore normal umask-applied directory permissions on stageDir (mkdtemp uses 0700)
+      await fs.writeFile(path.join(stageDir, '404.html'), html404, 'utf8');
+      if (rootRedirectHtml) {
+        await fs.writeFile(path.join(stageDir, 'index.html'), rootRedirectHtml, 'utf8');
+      }
+      if (sitemapXml) await fs.writeFile(path.join(stageDir, 'sitemap.xml'), sitemapXml, 'utf8');
+      if (llmsTxt) await fs.writeFile(path.join(stageDir, 'llms.txt'), llmsTxt, 'utf8');
+      if (llmsFullTxt) await fs.writeFile(path.join(stageDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
+
       if (process.platform !== 'win32') {
         const defaultDirMode = (await fs.stat(assetsOutDir)).mode & 0o777;
         await fs.chmod(stageDir, defaultDirMode);
       }
 
-      // 7. Swap stageDir into config.outDirAbs
       let hadExisting = false;
       try {
         const outStat = await fs.lstat(config.outDirAbs);
@@ -376,10 +641,170 @@ export async function buildSite(options = {}) {
   const durationMs = Math.round(performance.now() - startTime);
   return {
     config,
-    pageCount: renderedPages.length,
-    assetCount: staticAssets.length + docAssets.length,
+    contexts,
+    i18n,
+    versioning,
+    pageCount: contextData.reduce((sum, data) => sum + data.pages.length, 0),
+    assetCount: staticAssets.length + contextData.reduce((sum, data) => sum + data.assets.length, 0),
     brokenLinks,
-    pages: renderedPages,
+    pages: contextData.flatMap((data) => data.pages),
+    contextData,
     durationMs,
   };
+}
+
+function cloneDocForContext(doc, context) {
+  const route = joinRoutePrefix(context.routePrefix, doc.logicalRoute || doc.route);
+  return {
+    ...doc,
+    route,
+    outRelPath: routeToOutputRelPath(route),
+    contextKey: context.key,
+    locale: context.locale.locale,
+    version: context.version.key,
+    fallbackFrom: doc.locale || 'default',
+    breadcrumbs: [{ label: doc.sidebarLabel, route }],
+  };
+}
+
+function cloneAssetForContext(asset, context) {
+  const url = joinUrlPrefix(context.routePrefix, `/${asset.relFromDocs}`);
+  return {
+    ...asset,
+    outRelPath: url.slice(1),
+    url,
+  };
+}
+
+function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackDocs, defaultDocs) {
+  const docsByRel = new Map(allDocs.map((doc) => [doc.relFromDocs, doc]));
+  const defaultByRoute = new Map((defaultDocs || []).map((doc) => [doc.route, doc]));
+  const fallbackRels = new Set(fallbackDocs.map((doc) => doc.relFromDocs));
+
+  function cloneNodes(nodes) {
+    const cloned = [];
+    for (const node of nodes || []) {
+      if (node.type === 'doc') {
+        const rel = node.doc?.relFromDocs;
+        const doc = docsByRel.get(rel);
+        if (!doc) continue;
+        cloned.push({ ...node, label: doc.sidebarLabel, route: doc.route, doc });
+      } else if (node.type === 'category') {
+        const items = cloneNodes(node.items || []);
+        const indexRel = node.href ? defaultByRoute.get(node.href)?.relFromDocs : null;
+        const indexDoc = indexRel ? docsByRel.get(indexRel) : null;
+        cloned.push({ ...node, items, href: indexDoc?.route || null });
+      }
+    }
+    return cloned;
+  }
+
+  const merged = cloneNodes(defaultSidebar);
+  const representedRels = new Set();
+  (function collect(nodes) {
+    for (const node of nodes || []) {
+      if (node.type === 'doc') representedRels.add(node.doc.relFromDocs);
+      if (node.type === 'category') collect(node.items);
+    }
+  })(merged);
+  for (const rel of fallbackRels) representedRels.add(rel);
+  const ownOnly = [];
+  for (const node of ownSidebar) {
+    if (node.type === 'doc' && !representedRels.has(node.doc.relFromDocs)) {
+      ownOnly.push(node);
+    }
+    if (node.type === 'category' && !(node.items || []).some((item) => item.type === 'doc' && representedRels.has(item.doc?.relFromDocs))) {
+      ownOnly.push(node);
+    }
+  }
+  return [...merged, ...ownOnly];
+}
+
+function collectTagGroups(pages, config, context) {
+  if (!config.tags?.enabled) return [];
+  const groups = new Map();
+  for (const page of pages) {
+    for (const rawTag of page.tags || []) {
+      const label = String(rawTag);
+      const slug = slugify(label);
+      if (!slug) continue;
+      if (!groups.has(slug)) {
+        const base = config.tags.baseRoute.replace(/^\/+|\/+$/g, '');
+        groups.set(slug, {
+          slug,
+          label,
+          route: joinRoutePrefix(context.routePrefix, `/${base}/${slug}/`),
+          pages: [],
+          count: 0,
+        });
+      }
+      const group = groups.get(slug);
+      group.pages.push(page);
+      group.count++;
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
+}
+
+async function attachLastUpdated(contextData, config) {
+  const cache = new Map();
+  const uniquePages = [];
+  const seen = new Set();
+  for (const data of contextData) {
+    for (const page of data.pages) {
+      if (seen.has(page.absPath)) continue;
+      seen.add(page.absPath);
+      uniquePages.push(page);
+    }
+  }
+
+  async function resolveOne(page) {
+    const relToCwd = path.relative(config.cwd, page.absPath);
+    const gitDate = await new Promise((resolve) => {
+      execFile('git', ['log', '-1', '--format=%cI', '--', relToCwd], { cwd: config.cwd }, (err, stdout) => {
+        if (err) resolve(null);
+        else resolve(stdout.trim() || null);
+      });
+    });
+    if (gitDate) return gitDate;
+    try {
+      const stat = await fs.stat(page.absPath);
+      return stat.mtime.toISOString();
+    } catch {
+      return null;
+    }
+  }
+
+  const concurrency = 8;
+  for (let i = 0; i < uniquePages.length; i += concurrency) {
+    const chunk = uniquePages.slice(i, i + concurrency);
+    const values = await Promise.all(chunk.map(resolveOne));
+    chunk.forEach((page, index) => cache.set(page.absPath, values[index]));
+  }
+  for (const data of contextData) {
+    for (const page of data.pages) {
+      page.lastUpdated = cache.get(page.absPath) || null;
+    }
+  }
+}
+
+function renderRootRedirect(config, contexts, defaultLocaleContext) {
+  const defaultHref = withBaseUrlSafe(config, defaultLocaleContext.routePrefix);
+  const localeMap = contexts
+    .filter((ctx, index, arr) => arr.findIndex((other) => other.context?.locale === ctx.locale) === index)
+    .map((ctx) => ctx);
+  const uniqueLocales = [...new Map(contexts.map((ctx) => [ctx.locale.locale, ctx.locale])).values()];
+  const localeRoutes = Object.fromEntries(
+    uniqueLocales.map((locale) => [
+      locale.locale,
+      withBaseUrlSafe(config, (contexts.find((ctx) => ctx.locale.locale === locale.locale) || defaultLocaleContext).routePrefix),
+    ]),
+  );
+  return `<!DOCTYPE html><html lang="${escapeHtml(defaultLocaleContext.locale.htmlLang)}"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${escapeHtml(defaultHref)}"><title>${escapeHtml(config.title)}</title><script>var r=${JSON.stringify(localeRoutes)};var n=(navigator.languages&&navigator.languages[0])||navigator.language||'';var exact=r[n]||r[n.split('-')[0]];location.replace(exact||${JSON.stringify(defaultHref)});</script></head><body><p><a href="${escapeHtml(defaultHref)}">${escapeHtml(config.title)}</a></p></body></html>`;
+}
+
+function withBaseUrlSafe(config, route) {
+  const base = config.basePath === '/' ? '/' : config.basePath;
+  const clean = route.startsWith('/') ? route.slice(1) : route;
+  return base === '/' ? `/${clean}` : `${base}${clean}`;
 }

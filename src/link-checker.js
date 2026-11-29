@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { normalizeRoute } from './sidebar.js';
 import { withBasePath } from './config.js';
+import { joinRoutePrefix, joinUrlPrefix } from './i18n.js';
 
 const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
 
@@ -264,7 +265,7 @@ export function extractHtmlLinks(html) {
  * @param {Map<string, object>} params.assetByRelPath
  * @param {string} params.basePath
  */
-export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, basePath }) {
+export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, basePath, routePrefix = '/', contextPrefixes = ['/'] }) {
   const currentDirPosix = path.posix.dirname(currentDoc.relFromDocs);
 
   return function resolveLink(rawUrl, isImage) {
@@ -280,9 +281,15 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
       return suffix;
     }
 
-    // Root-relative path (`/getting-started/` or `/images/logo.png`)
+    // Root-relative path. Inside an i18n/versioned build it is scoped to the
+    // current context unless it already starts with another explicit context prefix.
     if (pathname.startsWith('/')) {
-      return withBasePath(pathname, basePath) + suffix;
+      const explicitOtherPrefix = (contextPrefixes || [])
+        .filter((prefix) => prefix && prefix !== '/')
+        .some((prefix) => pathname === prefix.slice(0, -1) || pathname.startsWith(prefix));
+      const looksLikeFile = /\.[A-Za-z0-9]{1,12}$/.test(pathname);
+      const scoped = explicitOtherPrefix ? pathname : looksLikeFile ? joinUrlPrefix(routePrefix, pathname) : joinRoutePrefix(routePrefix, pathname);
+      return withBasePath(scoped, basePath) + suffix;
     }
 
     // Resolve relative to current doc's source directory inside `docs/`
@@ -334,7 +341,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
   const navTargets = [];
 
   for (const page of pages) {
-    const validIds = extractHtmlIds(page.html);
+    const validIds = extractHtmlIds(page.checkHtml || page.html);
     for (const h of page.headings || []) {
       validIds.add(h.id);
     }
@@ -470,7 +477,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     }
 
     // 2. Raw HTML <a> and <img> links validated against the exact browser-resolved URL
-    for (const htmlLink of extractHtmlLinks(page.html)) {
+    for (const htmlLink of extractHtmlLinks(page.checkHtml || page.html)) {
       const rawUrl = htmlLink.url;
       if (!rawUrl || isExternalUrl(rawUrl)) continue;
       if (checkedResolved.has(`${htmlLink.isImage ? 'img' : 'a'}:${rawUrl}`)) continue;

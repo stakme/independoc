@@ -18,6 +18,9 @@ Node.js 標準 API（22 / 24 LTS）と Web 標準（HTML5 / モダン CSS / Web 
   - ライト／ダークテーマ切替、レスポンシブ 3 カラムレイアウト
   - 内部リンク＆見出しアンカー切れ検証（`nulldepdoc check`）
   - `node:http` + `fs.watch` + SSE によるライブリロード付き開発サーバー（`nulldepdoc serve`）
+  - 多言語対応（i18n）・複数バージョン切替・タグページ・SEO/OGP/sitemap・`llms.txt` / `llms-full.txt`
+  - コード行ハイライト・行番号・diff 表示、パンくず・Edit this page・最終更新日・ToC スクロール連動
+  - `<nd-card-grid>` / `<nd-card>` / `<nd-steps>` / `<nd-file-tree>` などの組み込み Web Components
 
 ## 動作要件
 
@@ -54,6 +57,7 @@ nulldepdoc build  [-c config] [-d docs] [-o dist] [-b /base/] [--strict-links]
 nulldepdoc serve  [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
 nulldepdoc check  [-c config] [-d docs]
 nulldepdoc init   [dir]
+nulldepdoc version <name>
 ```
 
 ## Markdown 内での Web Components 利用例

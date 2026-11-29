@@ -94,3 +94,75 @@ description: 対応している Markdown 記法と、React / MDX なしで使え
 - [x] 日本語見出しスラッグ生成と 2-gram 対応ローカル全文検索
 
 独自コンポーネントを追加したい場合は [独自 Web Components の作り方](./guides/02-custom-components.md) を参照してください。
+
+## コードブロックの行装飾
+
+`title` に加えて、行ハイライト・行番号・diff 表示をビルド時の静的 HTML として出力できます。行番号は CSS で描画されるため、コピー時に `code.textContent` へ混入しません。diff 表示でコピーする場合、削除行は除外されます。
+
+````markdown
+```js title="src/config.js" {1,3-4} showLineNumbers=10
+export const enabled = true;
+export const mode = 'dev';
+export const retries = 3;
+export const timeout = 1000; // [!code highlight]
+```
+````
+
+- `{1,3-5}`：1 始まりの行番号・範囲をハイライト
+- `showLineNumbers` / `showLineNumbers=10`：行番号表示と開始番号
+- `// [!code highlight]` / `// [!code ++]` / `// [!code --]`：行末マーカーで装飾（マーカー自体は出力されません）
+- `diff`：行頭 `+` / `-` / `@@` を diff 装飾
+- `diff-js` / `diff-ts` / `diff-json`：diff 装飾と対象言語のシンタックスハイライトを併用
+
+````markdown
+```diff-js
++const current = true;
+-const current = false;
+```
+````
+
+## カードグリッド（`<nd-card-grid>` / `<nd-card>`）
+
+トップページや機能紹介に使えるレスポンシブカードです。`href` は相対 Markdown リンクとしてビルド時に解決され、`javascript:` 等の危険な URL は除去されます。`cols` は `2` / `3` / `4`、省略時は自動フィットです。
+
+<nd-card-grid cols="2">
+  <nd-card title="はじめに" href="./01-getting-started.md">
+    5 分でゼロ依存ドキュメントサイトを構築します。
+  </nd-card>
+  <nd-card title="設定リファレンス" href="./03-configuration.md">
+    `nulldepdoc.config.json` と Frontmatter の一覧です。
+  </nd-card>
+</nd-card-grid>
+
+## 手順ステップ（`<nd-steps>`）
+
+番号付きリストを縦ライン付きの手順 UI として描画します。クライアント JS は不要です。
+
+<nd-steps>
+
+1. リポジトリを clone します。
+
+   ```bash
+   git clone https://github.com/stakme/nulldepdoc.git
+   ```
+
+2. 開発サーバーを起動します。
+
+   ```bash
+   npm run serve
+   ```
+
+</nd-steps>
+
+## ファイルツリー（`<nd-file-tree>`）
+
+ネストした Markdown リストを、モノスペースのディレクトリ構造表示として描画します。JS が無効でも通常の箇条書きとして読めます。
+
+<nd-file-tree>
+- docs/
+  - **index.md** トップページ
+  - guides/
+    - `_category.json`
+    - 01-design.md
+- nulldepdoc.config.json
+</nd-file-tree>
