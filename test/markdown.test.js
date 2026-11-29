@@ -85,6 +85,20 @@ describe('renderMarkdown', () => {
     assert.match(plainCode, /def main\(\)/);
   });
 
+  it('parses tab-separated unordered and ordered list markers without throwing', () => {
+    const md = [
+      '-\tInstall',
+      '-\tVerify',
+      '',
+      '10.\tRun step',
+      '\t\tindented line',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<ul>[\s\S]*<li>Install<\/li>[\s\S]*<li>Verify<\/li>[\s\S]*<\/ul>/);
+    assert.match(res.html, /<ol start="10">[\s\S]*<li>Run step/);
+  });
+
   it('supports nested Markdown inside Web Components and tracks customElements', () => {
     const md = [
       '<nd-tabs group-id="pkg">',

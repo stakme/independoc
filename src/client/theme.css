@@ -890,12 +890,7 @@ nd-details,
 }
 
 .nd-nav-checkbox {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
+  display: none;
 }
 
 .nd-sidebar-backdrop {
@@ -913,6 +908,15 @@ nd-details,
 }
 
 @media (max-width: 820px) {
+  .nd-nav-checkbox {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
   .nd-menu-btn {
     display: inline-flex;
   }

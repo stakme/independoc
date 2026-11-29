@@ -237,10 +237,11 @@ export async function buildSite(options = {}) {
     };
   });
 
-  // Collect known asset URLs for link checking
+  // Collect known asset and generated HTML URLs for link checking
   const assetUrls = new Set([
     ...BUILTIN_CLIENT_ASSETS.map((f) => `/assets/${f}`),
     '/search-index.json',
+    '/404.html',
     ...docAssets.map((a) => a.url),
     ...staticAssets.map((a) => a.url),
   ]);
@@ -313,7 +314,13 @@ export async function buildSite(options = {}) {
       const html404 = render404Page({ config, sidebar, devMode });
       await fs.writeFile(path.join(stageDir, '404.html'), html404, 'utf8');
 
-      // 6. Swap stageDir into config.outDirAbs
+      // 6. Restore normal umask-applied directory permissions on stageDir (mkdtemp uses 0700)
+      if (process.platform !== 'win32') {
+        const defaultDirMode = (await fs.stat(assetsOutDir)).mode & 0o777;
+        await fs.chmod(stageDir, defaultDirMode);
+      }
+
+      // 7. Swap stageDir into config.outDirAbs
       let hadExisting = false;
       try {
         await fs.lstat(config.outDirAbs);

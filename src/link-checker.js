@@ -2,6 +2,24 @@ import path from 'node:path';
 import { normalizeRoute } from './sidebar.js';
 import { withBasePath } from './config.js';
 
+const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title']);
+
+/**
+ * Structural element IDs emitted on every page by `src/template.js`.
+ */
+export const TEMPLATE_ELEMENT_IDS = Object.freeze([
+  'nd-nav-drawer',
+  'nd-menu-toggle',
+  'nd-search-open',
+  'nd-theme-toggle',
+  'nd-sidebar',
+  'nd-content',
+  'nd-search-dialog',
+  'nd-search-input',
+  'nd-search-close',
+  'nd-search-results',
+]);
+
 /**
  * Check if a URL is external (http/https/mailto/tel/protocol-relative).
  * @param {string} url
@@ -25,54 +43,193 @@ export function splitUrlParts(url) {
 }
 
 /**
- * Extract all `id="..."` / `id='...'` attribute values present in rendered HTML.
- * Recognizes both Markdown-generated heading IDs and manually authored HTML IDs.
+ * Decode common named and numeric HTML character references in attribute values.
+ * @param {string} str
+ * @returns {string}
+ */
+export function decodeHtmlEntities(str) {
+  return String(str || '').replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (full, hex, dec, name) => {
+    if (hex) {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
+    }
+    if (dec) {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
+    }
+    switch (name.toLowerCase()) {
+      case 'amp':
+        return '&';
+      case 'lt':
+        return '<';
+      case 'gt':
+        return '>';
+      case 'quot':
+        return '"';
+      case 'apos':
+        return "'";
+      case 'nbsp':
+        return '\u00a0';
+      default:
+        return full;
+    }
+  });
+}
+
+/**
+ * Zero-dependency HTML start-tag scanner that skips HTML comments (`<!-- ... -->`)
+ * and raw-text elements (`<script>`, `<style>`, `<textarea>`, `<title>`),
+ * parsing exact attribute names with quoted, unquoted, or whitespace-padded `=` values.
+ *
+ * @param {string} html
+ * @returns {Array<{ tag: string, attrs: Map<string, string> }>}
+ */
+export function scanHtmlStartTags(html) {
+  const s = String(html || '');
+  const len = s.length;
+  const results = [];
+  let i = 0;
+
+  while (i < len) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) break;
+    i = lt;
+
+    // Skip HTML comments: <!-- ... -->
+    if (s.startsWith('<!--', i)) {
+      const endComment = s.indexOf('-->', i + 4);
+      i = endComment === -1 ? len : endComment + 3;
+      continue;
+    }
+
+    // Skip declarations / processing instructions (<!DOCTYPE ...>, <?xml ...?>)
+    if (s[i + 1] === '!' || s[i + 1] === '?') {
+      const endDecl = s.indexOf('>', i + 2);
+      i = endDecl === -1 ? len : endDecl + 1;
+      continue;
+    }
+
+    // Skip closing tags
+    if (s[i + 1] === '/') {
+      const endClose = s.indexOf('>', i + 2);
+      i = endClose === -1 ? len : endClose + 1;
+      continue;
+    }
+
+    // Parse start tag name
+    let pos = i + 1;
+    if (pos >= len || !/[A-Za-z]/.test(s[pos])) {
+      i += 1;
+      continue;
+    }
+    const nameStart = pos;
+    while (pos < len && /[A-Za-z0-9:-]/.test(s[pos])) pos++;
+    const tag = s.slice(nameStart, pos).toLowerCase();
+
+    // Parse attributes until unquoted `>`
+    const attrs = new Map();
+    while (pos < len) {
+      while (pos < len && /\s/.test(s[pos])) pos++;
+      if (pos >= len) break;
+      if (s[pos] === '>') {
+        pos += 1;
+        break;
+      }
+      if (s[pos] === '/' && s[pos + 1] === '>') {
+        pos += 2;
+        break;
+      }
+
+      // Attribute name
+      const attrStart = pos;
+      while (pos < len && !/[\s=/>"']/.test(s[pos])) pos++;
+      if (pos === attrStart) {
+        pos += 1;
+        continue;
+      }
+      const attrName = s.slice(attrStart, pos).toLowerCase();
+
+      while (pos < len && /\s/.test(s[pos])) pos++;
+      let attrValue = '';
+      if (s[pos] === '=') {
+        pos += 1;
+        while (pos < len && /\s/.test(s[pos])) pos++;
+        if (s[pos] === '"' || s[pos] === "'") {
+          const quote = s[pos++];
+          const valStart = pos;
+          const valEnd = s.indexOf(quote, pos);
+          if (valEnd === -1) {
+            attrValue = s.slice(valStart);
+            pos = len;
+          } else {
+            attrValue = s.slice(valStart, valEnd);
+            pos = valEnd + 1;
+          }
+        } else {
+          const valStart = pos;
+          while (pos < len && !/[\s>]/.test(s[pos])) pos++;
+          attrValue = s.slice(valStart, pos);
+        }
+      }
+
+      if (!attrs.has(attrName)) {
+        attrs.set(attrName, decodeHtmlEntities(attrValue));
+      }
+    }
+
+    results.push({ tag, attrs });
+    i = pos;
+
+    // Skip raw text element bodies until matching closing tag
+    if (RAW_TEXT_TAGS.has(tag)) {
+      const closeRe = new RegExp(`<\\/${tag}\\s*>`, 'i');
+      const rest = s.slice(i);
+      const closeMatch = closeRe.exec(rest);
+      i = closeMatch ? i + closeMatch.index + closeMatch[0].length : len;
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Extract all exact `id` attribute values present on real start tags in rendered HTML.
+ * Ignores comments, raw-text elements, and non-matching attributes like `data-id`.
  * @param {string} html
  * @returns {Set<string>}
  */
 export function extractHtmlIds(html) {
   const ids = new Set();
-  const re = /\bid=(?:"([^"]+)"|'([^']+)')/gi;
-  let m;
-  while ((m = re.exec(String(html || ''))) !== null) {
-    const val = (m[1] ?? m[2] ?? '').trim();
-    if (val) ids.add(val);
+  for (const { attrs } of scanHtmlStartTags(html)) {
+    const val = attrs.get('id');
+    if (val && val.trim()) {
+      ids.add(val.trim());
+    }
   }
   return ids;
 }
 
 /**
- * Extract `<a href="...">` and `<img src="...">` links from rendered HTML
- * (excluding auto-generated `.nd-anchor` self-links).
+ * Extract `<a href="...">` and `<img src="...">` links from real HTML start tags
+ * (skipping HTML comments, raw-text elements, and auto-generated `.nd-anchor` self-links).
  * @param {string} html
  * @returns {Array<{ url: string, isImage: boolean }>}
  */
 export function extractHtmlLinks(html) {
   const links = [];
-  const source = String(html || '');
-
-  const anchorRe = /<a\b([^>]*)>/gi;
-  let m;
-  while ((m = anchorRe.exec(source)) !== null) {
-    const attrs = m[1];
-    if (/\bclass=(?:"[^"]*\bnd-anchor\b[^"]*"|'[^']*\bnd-anchor\b[^']*')/i.test(attrs)) {
-      continue;
-    }
-    const hrefMatch = attrs.match(/\bhref=(?:"([^"]*)"|'([^']*)')/i);
-    if (hrefMatch) {
-      links.push({ url: hrefMatch[1] ?? hrefMatch[2] ?? '', isImage: false });
-    }
-  }
-
-  const imgRe = /<img\b([^>]*)>/gi;
-  while ((m = imgRe.exec(source)) !== null) {
-    const attrs = m[1];
-    const srcMatch = attrs.match(/\bsrc=(?:"([^"]*)"|'([^']*)')/i);
-    if (srcMatch) {
-      links.push({ url: srcMatch[1] ?? srcMatch[2] ?? '', isImage: true });
+  for (const { tag, attrs } of scanHtmlStartTags(html)) {
+    if (tag === 'a') {
+      const cls = attrs.get('class') || '';
+      if (/(?:^|\s)nd-anchor(?:\s|$)/.test(cls)) continue;
+      if (attrs.has('href')) {
+        links.push({ url: attrs.get('href') || '', isImage: false });
+      }
+    } else if (tag === 'img') {
+      if (attrs.has('src')) {
+        links.push({ url: attrs.get('src') || '', isImage: true });
+      }
     }
   }
-
   return links;
 }
 
@@ -140,19 +297,30 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
  *
  * @param {object} params
  * @param {Array<object>} params.pages
- * @param {Set<string>} params.assetUrls - site-root asset URLs (e.g. `/logo.svg`, `/guides/diagram.png`)
+ * @param {Set<string>} params.assetUrls - site-root asset URLs (e.g. `/logo.svg`, `/404.html`)
  * @param {string} params.basePath
  * @param {Array<{ label?: string, href?: string }>} [params.nav=[]]
  * @returns {Array<{ source: string, link: string, reason: string }>}
  */
 export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
   const pageByRoute = new Map();
+  const pageByFileUrl = new Map();
+
   for (const page of pages) {
     const validIds = extractHtmlIds(page.html);
     for (const h of page.headings || []) {
       validIds.add(h.id);
     }
-    pageByRoute.set(page.route, { page, validIds });
+    for (const tid of TEMPLATE_ELEMENT_IDS) {
+      validIds.add(tid);
+    }
+    const entry = { page, validIds };
+    pageByRoute.set(page.route, entry);
+
+    if (page.outRelPath) {
+      const fileUrl = '/' + page.outRelPath.split(path.sep).join('/');
+      pageByFileUrl.set(fileUrl, entry);
+    }
   }
 
   const issues = [];
@@ -187,7 +355,23 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
       return;
     }
 
-    // Check asset match first (for images or downloadable files)
+    // Direct link to generated page HTML file (e.g., `/setup/index.html` or `/index.html`)
+    const filePageEntry = pageByFileUrl.get(sitePath);
+    if (filePageEntry) {
+      if (hash) {
+        const decoded = safeDecode(hash);
+        if (!filePageEntry.validIds.has(decoded)) {
+          issues.push({
+            source,
+            link: rawLink,
+            reason: `Anchor "#${decoded}" not found on target page "${filePageEntry.page.route}"`,
+          });
+        }
+      }
+      return;
+    }
+
+    // Check asset match (for images, downloadable files, or `/404.html`)
     if (assetUrls.has(sitePath)) {
       return;
     }
@@ -243,7 +427,7 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
       });
     }
 
-    // 2. Raw HTML <a> and <img> links not already checked via Markdown
+    // 2. Raw HTML <a> and <img> links validated against the exact browser-resolved URL
     for (const htmlLink of extractHtmlLinks(page.html)) {
       const rawUrl = htmlLink.url;
       if (!rawUrl || isExternalUrl(rawUrl)) continue;
@@ -251,16 +435,13 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
 
       let resolved = rawUrl;
       if (!rawUrl.startsWith('#') && !rawUrl.startsWith('/')) {
+        // Relative URL in raw HTML resolves against the current page's final URL (including basePath)
         const { pathname, hash } = splitUrlParts(rawUrl);
-        const relResolved = path.posix.normalize(path.posix.join(page.route, pathname));
-        resolved = withBasePath(relResolved, basePath) + (hash ? `#${hash}` : '');
-      } else if (rawUrl.startsWith('/')) {
-        // Raw HTML root-relative href may already include basePath or be site-root
-        resolved =
-          basePath !== '/' && !rawUrl.startsWith(basePath)
-            ? withBasePath(rawUrl, basePath)
-            : rawUrl;
+        const pageUrlWithBase = withBasePath(page.route, basePath);
+        const relResolved = path.posix.normalize(path.posix.join(pageUrlWithBase, pathname));
+        resolved = relResolved + (hash ? `#${hash}` : '');
       }
+      // Note: root-relative raw HTML URLs (`/foo/`) are checked AS EMITTED without fabricating basePath
 
       validateTarget({
         source: page.relFromDocs,
@@ -275,6 +456,21 @@ export function checkLinks({ pages, assetUrls, basePath, nav = [] }) {
   // 3. Configured navbar links (`config.nav`)
   for (const item of nav || []) {
     if (!item || !item.href || isExternalUrl(item.href)) continue;
+
+    // Fragment-only nav links (e.g., `#nd-content`) are rendered on every page — verify across pages
+    if (item.href.startsWith('#')) {
+      const decoded = safeDecode(item.href.slice(1));
+      const missingPage = pages.find((p) => !pageByRoute.get(p.route)?.validIds.has(decoded));
+      if (missingPage) {
+        issues.push({
+          source: 'config.nav',
+          link: item.href,
+          reason: `Anchor "#${decoded}" not found on page "${missingPage.route}"`,
+        });
+      }
+      continue;
+    }
+
     const resolved = withBasePath(item.href, basePath);
     validateTarget({
       source: 'config.nav',

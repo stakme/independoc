@@ -502,26 +502,66 @@ function parseTable(lines, startIndex, ctx) {
   return { html, nextIndex: i };
 }
 
+function measureColumns(str) {
+  let col = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '\t') {
+      col += 4 - (col % 4);
+    } else {
+      col += 1;
+    }
+  }
+  return col;
+}
+
+function leadingIndentColumns(line) {
+  const m = line.match(/^[ \t]*/);
+  return m ? measureColumns(m[0]) : 0;
+}
+
+function stripLeadingColumns(line, maxCols) {
+  let col = 0;
+  let idx = 0;
+  while (idx < line.length && col < maxCols) {
+    const ch = line[idx];
+    if (ch === ' ') {
+      col += 1;
+      idx += 1;
+    } else if (ch === '\t') {
+      const nextCol = col + (4 - (col % 4));
+      idx += 1;
+      if (nextCol > maxCols) {
+        return ' '.repeat(nextCol - maxCols) + line.slice(idx);
+      }
+      col = nextCol;
+    } else {
+      break;
+    }
+  }
+  return line.slice(idx);
+}
+
 function isListItem(line) {
-  return /^ {0,3}(?:[-*+]\s+|\d{1,9}[.)]\s+)/.test(line);
+  const m = matchListMarker(line);
+  return m !== null && m.indent <= 3;
 }
 
 function matchListMarker(line) {
-  const ul = line.match(/^(([ ]*)([-*+])[ ]+)(.*)$/);
+  const ul = line.match(/^(([ \t]*)([-*+])[ \t]+)(.*)$/);
   if (ul) {
     return {
-      indent: ul[2].length,
-      contentIndent: ul[1].length,
+      indent: measureColumns(ul[2]),
+      contentIndent: measureColumns(ul[1]),
       ordered: false,
       start: 1,
       content: ul[4],
     };
   }
-  const ol = line.match(/^(([ ]*)(\d{1,9})[.)][ ]+)(.*)$/);
+  const ol = line.match(/^(([ \t]*)(\d{1,9})[.)][ \t]+)(.*)$/);
   if (ol) {
     return {
-      indent: ol[2].length,
-      contentIndent: ol[1].length,
+      indent: measureColumns(ol[2]),
+      contentIndent: measureColumns(ol[1]),
       ordered: true,
       start: Number(ol[3]),
       content: ol[4],
@@ -555,7 +595,7 @@ function parseList(lines, startIndex, ctx) {
         let j = i + 1;
         while (j < lines.length && /^\s*$/.test(lines[j])) j++;
         if (j < lines.length) {
-          const nextIndent = (lines[j].match(/^([ ]*)/) || ['', ''])[1].length;
+          const nextIndent = leadingIndentColumns(lines[j]);
           if (nextIndent > baseIndent) {
             itemLines.push('');
             i++;
@@ -575,9 +615,9 @@ function parseList(lines, startIndex, ctx) {
         break;
       }
 
-      const lineIndent = (line.match(/^([ ]*)/) || ['', ''])[1].length;
+      const lineIndent = leadingIndentColumns(line);
       if (lineIndent > baseIndent) {
-        itemLines.push(line.slice(Math.min(lineIndent, marker.contentIndent)));
+        itemLines.push(stripLeadingColumns(line, marker.contentIndent));
         i++;
       } else {
         // Lazy continuation only if not a block start

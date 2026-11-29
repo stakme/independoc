@@ -155,8 +155,8 @@ export function renderPage({ page, config, sidebar, nav, devMode = false }) {
   ${customCssLink}
 </head>
 <body>
-  <input type="checkbox" id="nd-nav-drawer" class="nd-nav-checkbox" aria-label="Toggle sidebar">
   <a class="nd-skip-link" href="#nd-content">Skip to main content</a>
+  <input type="checkbox" id="nd-nav-drawer" class="nd-nav-checkbox" aria-label="Toggle sidebar">
   <header class="nd-navbar">
     <div class="nd-navbar__left">
       <label for="nd-nav-drawer" id="nd-menu-toggle" class="nd-icon-btn nd-menu-btn" aria-controls="nd-sidebar">Menu</label>

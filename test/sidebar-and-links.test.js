@@ -119,6 +119,80 @@ describe('sidebar discovery and link checking', () => {
     });
   });
 
+  it('skips HTML comments/raw-text, parses spaced/unquoted/entity HTML attrs, validates nav fragments, direct HTML files, and strict sub-path HTML links', async () => {
+    await withTempDir(async (tmp) => {
+      await fs.writeFile(
+        path.join(tmp, 'index.md'),
+        [
+          '# Home',
+          '',
+          '<!-- <a href="/coming-soon/">Commented out link</a> -->',
+          '<div id = "spaced-id" data-id="not-an-anchor">Spaced</div>',
+          '<h2 id=unquoted-id>Unquoted</h2>',
+          '<span id="a&amp;b">Entity</span>',
+          '',
+          '[Spaced](#spaced-id)',
+          '[Unquoted](#unquoted-id)',
+          '[Entity](#a&b)',
+          '[Fake data-id](#not-an-anchor)',
+          '',
+          '<a href="/setup/">Missing basePath in raw HTML</a>',
+          '<a href="/docs/setup/">Valid raw HTML with basePath</a>',
+          '<a href="setup/">Valid relative raw HTML</a>',
+          '<a data-href="/docs/setup/" href = /docs/missing-unquoted/>Bad unquoted</a>',
+        ].join('\n'),
+      );
+      await fs.writeFile(path.join(tmp, '01-setup.md'), '# Setup\n\n## Install');
+
+      const { docs } = await discoverDocs(tmp);
+      const docByRelPath = new Map(docs.map((d) => [d.relFromDocs, d]));
+      const pages = docs.map((doc) => {
+        const resolveLink = createLinkResolver({
+          currentDoc: doc,
+          docByRelPath,
+          assetByRelPath: new Map(),
+          basePath: '/docs/',
+        });
+        return { ...doc, ...renderMarkdown(doc.content, { resolveLink }) };
+      });
+
+      const broken = checkLinks({
+        pages,
+        assetUrls: new Set(['/404.html']),
+        basePath: '/docs/',
+        nav: [
+          { label: 'Skip to body', href: '#nd-content' },
+          { label: 'Missing nav anchor', href: '#does-not-exist' },
+          { label: 'Direct HTML page', href: '/setup/index.html#install' },
+          { label: 'Direct 404', href: '/404.html' },
+          { label: 'Bad anchor on direct HTML', href: '/setup/index.html#nope' },
+        ],
+      });
+
+      // Expected failures:
+      // 1. #not-an-anchor (data-id must NOT satisfy #not-an-anchor)
+      // 2. /setup/ (raw HTML missing /docs/ basePath)
+      // 3. /docs/missing-unquoted/ (unquoted href with spaces around =)
+      // 4. config.nav #does-not-exist
+      // 5. config.nav /setup/index.html#nope
+      assert.equal(broken.length, 5, `Unexpected broken links: ${JSON.stringify(broken, null, 2)}`);
+      assert.ok(broken.some((b) => b.link === '#not-an-anchor'));
+      assert.ok(broken.some((b) => b.link === '/setup/'));
+      assert.ok(broken.some((b) => b.link === '/docs/missing-unquoted/'));
+      assert.ok(broken.some((b) => b.source === 'config.nav' && b.link === '#does-not-exist'));
+      assert.ok(broken.some((b) => b.source === 'config.nav' && b.link === '/setup/index.html#nope'));
+
+      // Commented link and valid targets must NOT fail
+      assert.ok(!broken.some((b) => b.link === '/coming-soon/'));
+      assert.ok(!broken.some((b) => b.link === '#spaced-id'));
+      assert.ok(!broken.some((b) => b.link === '#unquoted-id'));
+      assert.ok(!broken.some((b) => b.link === '#a&b'));
+      assert.ok(!broken.some((b) => b.link === '#nd-content'));
+      assert.ok(!broken.some((b) => b.link === '/setup/index.html#install'));
+      assert.ok(!broken.some((b) => b.link === '/404.html'));
+    });
+  });
+
   it('rejects duplicate routes including repeated-slash variants and rejects dot segments', async () => {
     await withTempDir(async (tmp) => {
       await fs.writeFile(path.join(tmp, 'a.md'), '---\nslug: /guides//setup/\n---\n# A');

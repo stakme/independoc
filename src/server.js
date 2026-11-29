@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { buildSite } from './builder.js';
 
@@ -23,7 +24,7 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
 };
 
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '::ffff:7f00:1']);
 const WILDCARD_HOSTS = new Set(['0.0.0.0', '::']);
 
 function getMimeType(filePath) {
@@ -31,20 +32,50 @@ function getMimeType(filePath) {
 }
 
 /**
- * Format host for URL display, wrapping raw IPv6 literals in brackets.
+ * Canonicalize a hostname or IP literal (IPv4/IPv6) to a consistent lowercase form
+ * without surrounding brackets (matching WHATWG URL IPv6 canonicalization).
+ * @param {string} rawHost
+ * @returns {string | null}
+ */
+export function normalizeHostLiteral(rawHost) {
+  if (!rawHost || typeof rawHost !== 'string') return null;
+  const unwrapped = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!unwrapped) return null;
+
+  const ipVersion = net.isIP(unwrapped);
+  if (ipVersion === 6) {
+    try {
+      const canonical = new URL(`http://[${unwrapped}]/`).hostname;
+      return canonical.replace(/^\[|\]$/g, '');
+    } catch {
+      return null;
+    }
+  }
+  if (ipVersion === 4) {
+    try {
+      return new URL(`http://${unwrapped}/`).hostname;
+    } catch {
+      return null;
+    }
+  }
+  return unwrapped;
+}
+
+/**
+ * Format host for URL display, canonicalizing and wrapping IPv6 literals in brackets.
  * @param {string} host
  * @returns {string}
  */
 export function formatHostForUrl(host) {
-  const clean = String(host || '127.0.0.1').trim();
-  if (clean.includes(':') && !clean.startsWith('[')) {
-    return `[${clean}]`;
+  const normalized = normalizeHostLiteral(host || '127.0.0.1') || '127.0.0.1';
+  if (normalized.includes(':')) {
+    return `[${normalized}]`;
   }
-  return clean;
+  return normalized;
 }
 
 /**
- * Extract normalized hostname (without port or IPv6 brackets) from an HTTP Host header.
+ * Extract canonical hostname (without port or IPv6 brackets) from an HTTP Host header.
  * @param {string | undefined} hostHeader
  * @returns {string | null}
  */
@@ -53,13 +84,13 @@ export function extractHeaderHostname(hostHeader) {
   const trimmed = hostHeader.trim().toLowerCase();
   if (!trimmed) return null;
 
-  // Bracketed IPv6: `[::1]:3000` or `[::1]`
+  // Bracketed IPv6: `[::1]:3000` or `[::ffff:7f00:1]`
   if (trimmed.startsWith('[')) {
     const closeIdx = trimmed.indexOf(']');
     if (closeIdx === -1) return null;
     const after = trimmed.slice(closeIdx + 1);
     if (after && !/^:\d+$/.test(after)) return null;
-    return trimmed.slice(1, closeIdx);
+    return normalizeHostLiteral(trimmed.slice(1, closeIdx));
   }
 
   // Hostname or IPv4 with optional `:port`
@@ -67,28 +98,26 @@ export function extractHeaderHostname(hostHeader) {
   if (colonIdx !== -1 && trimmed.indexOf(':') === colonIdx) {
     const portPart = trimmed.slice(colonIdx + 1);
     if (!/^\d+$/.test(portPart)) return null;
-    return trimmed.slice(0, colonIdx);
+    return normalizeHostLiteral(trimmed.slice(0, colonIdx));
   }
 
   if (trimmed.includes(':')) return null;
-  return trimmed;
+  return normalizeHostLiteral(trimmed);
 }
 
 /**
  * Validate HTTP Host header against the bound listening host to block DNS rebinding.
+ * Both hosts are canonicalized so equivalent IPv6 representations match.
  * @param {string | undefined} hostHeader
  * @param {string} bindHost
  * @returns {boolean}
  */
 export function isAllowedHostHeader(hostHeader, bindHost) {
-  const normalizedBind = String(bindHost || '127.0.0.1')
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, '');
-
-  // If the user explicitly bound to all interfaces (0.0.0.0 / ::), allow any syntactically valid Host
+  const normalizedBind = normalizeHostLiteral(bindHost || '127.0.0.1');
   const headerHost = extractHeaderHostname(hostHeader);
-  if (!headerHost) return false;
+  if (!normalizedBind || !headerHost) return false;
+
+  // If the user explicitly bound to all interfaces (0.0.0.0 / :: / 0:0:0:0:0:0:0:0), allow valid Host
   if (WILDCARD_HOSTS.has(normalizedBind)) return true;
 
   if (LOOPBACK_HOSTS.has(normalizedBind)) {

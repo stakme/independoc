@@ -107,19 +107,23 @@ describe('zero-dependency & safety guarantees', () => {
     });
   });
 
-  it('validates Host headers and formats IPv6 URLs', () => {
+  it('validates Host headers and canonicalizes IPv6 URLs', () => {
     assert.equal(formatHostForUrl('::1'), '[::1]');
+    assert.equal(formatHostForUrl('::ffff:127.0.0.1'), '[::ffff:7f00:1]');
     assert.equal(formatHostForUrl('127.0.0.1'), '127.0.0.1');
     assert.equal(isAllowedHostHeader('127.0.0.1:3000', '127.0.0.1'), true);
     assert.equal(isAllowedHostHeader('localhost:3000', '127.0.0.1'), true);
     assert.equal(isAllowedHostHeader('[::1]:3000', '::1'), true);
+    assert.equal(isAllowedHostHeader('[::1]:3000', '0:0:0:0:0:0:0:1'), true);
+    assert.equal(isAllowedHostHeader('[::ffff:7f00:1]:3000', '::ffff:127.0.0.1'), true);
     assert.equal(isAllowedHostHeader('evil.example:3000', '127.0.0.1'), false);
     assert.equal(isAllowedHostHeader('evil.example:3000', '0.0.0.0'), true);
+    assert.equal(isAllowedHostHeader('evil.example:3000', '0:0:0:0:0:0:0:0'), true);
   });
 });
 
 describe('buildSite & startDevServer end-to-end', () => {
-  it('builds static HTML, conditionally loads components.js, supports zero-JS drawer & basePath', async () => {
+  it('builds static HTML, preserves normal Unix dir permissions, conditionally loads components.js, and supports basePath', async () => {
     await withTempDir(async (tmp) => {
       const docsDir = path.join(tmp, 'docs');
       const outDir = path.join(tmp, 'dist');
@@ -147,6 +151,15 @@ describe('buildSite & startDevServer end-to-end', () => {
       assert.equal(result.pageCount, 2);
       assert.equal(result.brokenLinks.length, 0);
 
+      // Verify output directory permissions match normal fs.mkdir mode (not mkdtemp's 0700)
+      if (process.platform !== 'win32') {
+        const probeDir = path.join(tmp, 'mode-probe');
+        await fs.mkdir(probeDir);
+        const expectedMode = (await fs.stat(probeDir)).mode & 0o777;
+        const actualMode = (await fs.stat(outDir)).mode & 0o777;
+        assert.equal(actualMode, expectedMode);
+      }
+
       const indexHtml = await fs.readFile(path.join(outDir, 'index.html'), 'utf8');
       const tabsHtml = await fs.readFile(path.join(outDir, 'tabs', 'index.html'), 'utf8');
       const notFoundHtml = await fs.readFile(path.join(outDir, '404.html'), 'utf8');
@@ -154,9 +167,10 @@ describe('buildSite & startDevServer end-to-end', () => {
         await fs.readFile(path.join(outDir, 'search-index.json'), 'utf8'),
       );
 
-      // Plain page does NOT load components.js and includes zero-JS checkbox drawer
+      // Plain page does NOT load components.js and puts skip-link before mobile checkbox
       assert.doesNotMatch(indexHtml, /components\.js/);
       assert.match(indexHtml, /id="nd-nav-drawer"/);
+      assert.ok(indexHtml.indexOf('nd-skip-link') < indexHtml.indexOf('nd-nav-drawer'));
       assert.match(indexHtml, /href="\/sub\/assets\/theme\.css"/);
       assert.match(indexHtml, /href="\/sub\/tabs\/"/);
       assert.doesNotMatch(indexHtml, /__nulldepdoc_sse/);
