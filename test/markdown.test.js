@@ -152,6 +152,38 @@ describe('renderMarkdown', () => {
     assert.match(res.html, /<\/ul>\n<p>trailing parent<\/p><\/li>\n<li>Next<\/li>/);
   });
 
+  it('leaves a shallowly indented fenced code block outside the preceding ordered list', () => {
+    const md = [
+      '1. Setup',
+      '',
+      '  ```sh',
+      '  echo ok',
+      '  ```',
+      '',
+      '## Next',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    const codeMatch = res.html.match(/<pre><code class="language-sh">([\s\S]*?)<\/code><\/pre>/);
+    assert.ok(codeMatch, 'Expected fenced code block outside the list');
+    assert.equal(codeMatch[1], 'echo ok');
+    assert.match(res.html, /<\/ol>\n<div class="nd-code">/);
+    assert.ok(res.headings.some((h) => h.id === 'next'));
+    assert.match(res.html, /<h2 id="next">Next/);
+  });
+
+  it('treats triple-backtick spans with closing ticks as inline code inside list items', () => {
+    const md = [
+      '- ```hello``` done',
+      '- [ ] ```todo``` pending',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code>hello<\/code> done/);
+    assert.match(res.html, /type="checkbox" disabled class="nd-task-cb"> <code>todo<\/code> pending/);
+    assert.doesNotMatch(res.html, /<pre><code/);
+  });
+
   it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',

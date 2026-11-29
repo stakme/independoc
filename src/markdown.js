@@ -168,16 +168,19 @@ function parseBlocks(lines, ctx) {
     }
 
     // 1. Fenced code block (``` or ~~~)
-    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const fenceMatch = matchFenceOpening(line);
     if (fenceMatch) {
       const fenceChar = fenceMatch[1][0];
       const fenceLen = fenceMatch[1].length;
       const info = fenceMatch[2].trim();
       const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}\\s*$`);
+      const fenceIndent = line.match(/^ */)[0].length;
       const codeLines = [];
       i++;
       while (i < lines.length && !closeRe.test(lines[i])) {
-        codeLines.push(lines[i]);
+        const codeLine = lines[i];
+        const leadingSpaces = codeLine.match(/^ */)[0].length;
+        codeLines.push(codeLine.slice(Math.min(fenceIndent, leadingSpaces)));
         i++;
       }
       if (i < lines.length) i++; // consume closing fence
@@ -379,7 +382,7 @@ function collectCustomElementTags(htmlFragment, ctx) {
 }
 
 function isBlockStart(line, nextLine = '') {
-  if (/^ {0,3}(`{3,}|~{3,})/.test(line)) return true;
+  if (matchFenceOpening(line)) return true;
   if (/^ {0,3}:{3,}(?:note|tip|info|warning|caution|danger)/i.test(line)) return true;
   if (/^ {0,3}#{1,6}(?:\s|$)/.test(line)) return true;
   if (/^ {0,3}(?:(\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$/.test(line)) return true;
@@ -554,7 +557,10 @@ function stripLeadingColumnsPreservingWhitespace(line, maxCols) {
 }
 
 function matchFenceOpening(line) {
-  return line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+  const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+  if (!match) return null;
+  if (match[1][0] === '`' && match[2].includes('`')) return null;
+  return match;
 }
 
 function isListItem(line) {
@@ -643,6 +649,10 @@ function parseList(lines, startIndex, ctx) {
 
       const nextMarker = matchListMarker(line);
       if (nextMarker && nextMarker.indent === baseIndent && nextMarker.ordered === ordered) {
+        break;
+      }
+
+      if (!openFence && lineIndent < marker.contentIndent && isBlockStart(line)) {
         break;
       }
 
