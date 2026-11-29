@@ -17,13 +17,13 @@ async function withTempDir(fn) {
 }
 
 describe('sidebar discovery and link checking', () => {
-  it('orders docs by numeric prefix, skips drafts, and builds prev/next navigation', async () => {
+  it('orders docs by numeric prefix, skips commented drafts, and builds prev/next navigation', async () => {
     await withTempDir(async (tmp) => {
       await fs.writeFile(path.join(tmp, 'index.md'), '# Home\n\nSee [Setup](./01-setup.md#install).');
       await fs.writeFile(path.join(tmp, '01-setup.md'), '# Setup\n\n## Install\n\nDone.');
       await fs.writeFile(
         path.join(tmp, '02-secret.md'),
-        '---\ndraft: true\ntitle: Draft\n---\n# Hidden',
+        '---\ndraft: true # 未公開\ntitle: Draft\n---\n# Hidden',
       );
       await fs.mkdir(path.join(tmp, 'guides'));
       await fs.writeFile(
@@ -59,16 +59,33 @@ describe('sidebar discovery and link checking', () => {
       const homePage = pages.find((p) => p.route === '/');
       assert.match(homePage.html, /href="\/docs\/setup\/#install"/);
 
-      const broken = checkLinks({ pages, assetUrls: new Set(), basePath: '/docs/' });
+      const broken = checkLinks({
+        pages,
+        assetUrls: new Set(),
+        basePath: '/docs/',
+        nav: [{ label: 'Setup', href: '/setup/' }],
+      });
       assert.deepEqual(broken, []);
     });
   });
 
-  it('detects broken links and missing heading anchors', async () => {
+  it('recognizes HTML id attributes as valid anchor targets and detects broken raw HTML & nav links', async () => {
     await withTempDir(async (tmp) => {
       await fs.writeFile(
         path.join(tmp, 'index.md'),
-        '# Home\n\n[Missing](./nope.md)\n\n[Bad Anchor](#nonexistent)',
+        [
+          '# Home',
+          '',
+          '<h2 id="manual-id">Manual Heading</h2>',
+          '',
+          '[Valid HTML anchor](#manual-id)',
+          '',
+          '<a href="/missing-html-target/">Broken HTML link</a>',
+          '',
+          '[Missing](./nope.md)',
+          '',
+          '[Bad Anchor](#nonexistent)',
+        ].join('\n'),
       );
       const { docs } = await discoverDocs(tmp);
       const docByRelPath = new Map(docs.map((d) => [d.relFromDocs, d]));
@@ -82,18 +99,36 @@ describe('sidebar discovery and link checking', () => {
         return { ...doc, ...renderMarkdown(doc.content, { resolveLink }) };
       });
 
-      const broken = checkLinks({ pages, assetUrls: new Set(), basePath: '/' });
-      assert.equal(broken.length, 2);
-      assert.match(broken[0].reason, /not found/i);
-      assert.match(broken[1].reason, /Anchor "#nonexistent" not found/);
+      const broken = checkLinks({
+        pages,
+        assetUrls: new Set(),
+        basePath: '/',
+        nav: [
+          { label: 'Valid Home', href: '/' },
+          { label: 'Stale Nav', href: '/old-slug/' },
+        ],
+      });
+
+      assert.equal(broken.length, 4);
+      assert.ok(broken.some((b) => b.link === './nope.md'));
+      assert.ok(broken.some((b) => b.link === '#nonexistent'));
+      assert.ok(broken.some((b) => b.link === '/missing-html-target/'));
+      assert.ok(broken.some((b) => b.source === 'config.nav' && b.link === '/old-slug/'));
+      // `#manual-id` must NOT be reported as broken
+      assert.ok(!broken.some((b) => b.link === '#manual-id'));
     });
   });
 
-  it('rejects duplicate routes', async () => {
+  it('rejects duplicate routes including repeated-slash variants and rejects dot segments', async () => {
     await withTempDir(async (tmp) => {
-      await fs.writeFile(path.join(tmp, 'a.md'), '---\nslug: /same/\n---\n# A');
-      await fs.writeFile(path.join(tmp, 'b.md'), '---\nslug: /same/\n---\n# B');
+      await fs.writeFile(path.join(tmp, 'a.md'), '---\nslug: /guides//setup/\n---\n# A');
+      await fs.writeFile(path.join(tmp, 'b.md'), '---\nslug: /guides/setup/\n---\n# B');
       await assert.rejects(() => discoverDocs(tmp), /Duplicate route/);
+    });
+
+    await withTempDir(async (tmp) => {
+      await fs.writeFile(path.join(tmp, 'bad.md'), '---\nslug: /guides/../secret/\n---\n# Bad');
+      await assert.rejects(() => discoverDocs(tmp), /Invalid route segment/);
     });
   });
 });

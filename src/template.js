@@ -155,10 +155,11 @@ export function renderPage({ page, config, sidebar, nav, devMode = false }) {
   ${customCssLink}
 </head>
 <body>
+  <input type="checkbox" id="nd-nav-drawer" class="nd-nav-checkbox" aria-label="Toggle sidebar">
   <a class="nd-skip-link" href="#nd-content">Skip to main content</a>
   <header class="nd-navbar">
     <div class="nd-navbar__left">
-      <button type="button" id="nd-menu-toggle" class="nd-icon-btn nd-menu-btn" aria-label="Toggle sidebar" aria-expanded="false">Menu</button>
+      <label for="nd-nav-drawer" id="nd-menu-toggle" class="nd-icon-btn nd-menu-btn" aria-controls="nd-sidebar">Menu</label>
       <a class="nd-brand" href="${escapeHtml(withBasePath('/', basePath))}">${escapeHtml(config.title)}</a>
       ${renderNavLinks(config.nav, basePath)}
     </div>
@@ -172,9 +173,10 @@ export function renderPage({ page, config, sidebar, nav, devMode = false }) {
   </header>
 
   <div class="nd-shell">
-    <nav class="nd-sidebar" aria-label="Documentation navigation">
+    <nav id="nd-sidebar" class="nd-sidebar" aria-label="Documentation navigation">
       ${sidebarHtml}
     </nav>
+    <label for="nd-nav-drawer" class="nd-sidebar-backdrop" aria-hidden="true"></label>
 
     <main id="nd-content" class="nd-main">
       <article class="nd-article">

@@ -465,7 +465,12 @@ function parseTable(lines, startIndex, ctx) {
 
   const rows = [];
   let i = startIndex + 2;
-  while (i < lines.length && !/^\s*$/.test(lines[i]) && lines[i].includes('|')) {
+  while (
+    i < lines.length &&
+    !/^\s*$/.test(lines[i]) &&
+    !isBlockStart(lines[i]) &&
+    lines[i].includes('|')
+  ) {
     rows.push(splitTableRow(lines[i]));
     i++;
   }
@@ -502,13 +507,25 @@ function isListItem(line) {
 }
 
 function matchListMarker(line) {
-  const ul = line.match(/^([ ]*)([-*+])\s+(.*)$/);
+  const ul = line.match(/^(([ ]*)([-*+])[ ]+)(.*)$/);
   if (ul) {
-    return { indent: ul[1].length, ordered: false, start: 1, content: ul[3] };
+    return {
+      indent: ul[2].length,
+      contentIndent: ul[1].length,
+      ordered: false,
+      start: 1,
+      content: ul[4],
+    };
   }
-  const ol = line.match(/^([ ]*)(\d{1,9})[.)]\s+(.*)$/);
+  const ol = line.match(/^(([ ]*)(\d{1,9})[.)][ ]+)(.*)$/);
   if (ol) {
-    return { indent: ol[1].length, ordered: true, start: Number(ol[2]), content: ol[3] };
+    return {
+      indent: ol[2].length,
+      contentIndent: ol[1].length,
+      ordered: true,
+      start: Number(ol[3]),
+      content: ol[4],
+    };
   }
   return null;
 }
@@ -560,7 +577,7 @@ function parseList(lines, startIndex, ctx) {
 
       const lineIndent = (line.match(/^([ ]*)/) || ['', ''])[1].length;
       if (lineIndent > baseIndent) {
-        itemLines.push(line.slice(Math.min(lineIndent, baseIndent + 2)));
+        itemLines.push(line.slice(Math.min(lineIndent, marker.contentIndent)));
         i++;
       } else {
         // Lazy continuation only if not a block start

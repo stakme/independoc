@@ -17,18 +17,18 @@
  * @returns {string | number | boolean | null | Array<string | number | boolean | null>}
  */
 function parseScalar(raw) {
-  const trimmed = raw.trim();
-  if (trimmed === '' || trimmed === 'null' || trimmed === '~') return null;
-  if (trimmed === 'true') return true;
-  if (trimmed === 'false') return false;
+  const uncommented = stripInlineComment(raw.trim());
+  if (uncommented === '' || uncommented === 'null' || uncommented === '~') return null;
+  if (uncommented === 'true') return true;
+  if (uncommented === 'false') return false;
 
-  // Quoted string
+  // Quoted string (keep `#` intact inside quotes)
   if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2)
+    (uncommented.startsWith('"') && uncommented.endsWith('"') && uncommented.length >= 2) ||
+    (uncommented.startsWith("'") && uncommented.endsWith("'") && uncommented.length >= 2)
   ) {
-    const quote = trimmed[0];
-    const inner = trimmed.slice(1, -1);
+    const quote = uncommented[0];
+    const inner = uncommented.slice(1, -1);
     if (quote === '"') {
       return inner
         .replace(/\\n/g, '\n')
@@ -41,14 +41,11 @@ function parseScalar(raw) {
   }
 
   // Inline array: [a, b, "c"]
-  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-    const inner = trimmed.slice(1, -1).trim();
+  if (uncommented.startsWith('[') && uncommented.endsWith(']')) {
+    const inner = uncommented.slice(1, -1).trim();
     if (!inner) return [];
     return splitInlineArray(inner).map((item) => parseScalar(item));
   }
-
-  // Strip trailing inline comment for unquoted values (preceded by whitespace)
-  const uncommented = trimmed.replace(/\s+#.*$/, '');
 
   // Number
   if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(uncommented)) {
@@ -56,6 +53,30 @@ function parseScalar(raw) {
   }
 
   return uncommented;
+}
+
+/**
+ * Strip unquoted trailing `# ...` comments (preceded by whitespace) while preserving `#` inside quotes.
+ * @param {string} value
+ * @returns {string}
+ */
+function stripInlineComment(value) {
+  let quote = null;
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (quote) {
+      if (ch === '\\' && quote === '"' && i + 1 < value.length) {
+        i++;
+      } else if (ch === quote) {
+        quote = null;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '#' && (i === 0 || /\s/.test(value[i - 1]))) {
+      return value.slice(0, i).trimEnd();
+    }
+  }
+  return value;
 }
 
 /**

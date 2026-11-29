@@ -31,19 +31,12 @@
     });
   }
 
-  // 2. Mobile sidebar toggle
-  const menuBtn = document.getElementById('nd-menu-toggle');
-  if (menuBtn) {
-    menuBtn.addEventListener('click', () => {
-      const open = document.body.classList.toggle('nd-sidebar-open');
-      menuBtn.setAttribute('aria-expanded', String(open));
-    });
-    document.addEventListener('click', (e) => {
-      if (!document.body.classList.contains('nd-sidebar-open')) return;
-      const sidebar = document.querySelector('.nd-sidebar');
-      if (sidebar && !sidebar.contains(e.target) && !menuBtn.contains(e.target)) {
-        document.body.classList.remove('nd-sidebar-open');
-        menuBtn.setAttribute('aria-expanded', 'false');
+  // 2. Mobile sidebar drawer progressive enhancement (works without JS via CSS checkbox)
+  const navDrawer = document.getElementById('nd-nav-drawer');
+  if (navDrawer) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && navDrawer.checked) {
+        navDrawer.checked = false;
       }
     });
   }

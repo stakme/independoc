@@ -23,8 +23,79 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
 };
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
+const WILDCARD_HOSTS = new Set(['0.0.0.0', '::']);
+
 function getMimeType(filePath) {
   return MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+}
+
+/**
+ * Format host for URL display, wrapping raw IPv6 literals in brackets.
+ * @param {string} host
+ * @returns {string}
+ */
+export function formatHostForUrl(host) {
+  const clean = String(host || '127.0.0.1').trim();
+  if (clean.includes(':') && !clean.startsWith('[')) {
+    return `[${clean}]`;
+  }
+  return clean;
+}
+
+/**
+ * Extract normalized hostname (without port or IPv6 brackets) from an HTTP Host header.
+ * @param {string | undefined} hostHeader
+ * @returns {string | null}
+ */
+export function extractHeaderHostname(hostHeader) {
+  if (!hostHeader || typeof hostHeader !== 'string') return null;
+  const trimmed = hostHeader.trim().toLowerCase();
+  if (!trimmed) return null;
+
+  // Bracketed IPv6: `[::1]:3000` or `[::1]`
+  if (trimmed.startsWith('[')) {
+    const closeIdx = trimmed.indexOf(']');
+    if (closeIdx === -1) return null;
+    const after = trimmed.slice(closeIdx + 1);
+    if (after && !/^:\d+$/.test(after)) return null;
+    return trimmed.slice(1, closeIdx);
+  }
+
+  // Hostname or IPv4 with optional `:port`
+  const colonIdx = trimmed.lastIndexOf(':');
+  if (colonIdx !== -1 && trimmed.indexOf(':') === colonIdx) {
+    const portPart = trimmed.slice(colonIdx + 1);
+    if (!/^\d+$/.test(portPart)) return null;
+    return trimmed.slice(0, colonIdx);
+  }
+
+  if (trimmed.includes(':')) return null;
+  return trimmed;
+}
+
+/**
+ * Validate HTTP Host header against the bound listening host to block DNS rebinding.
+ * @param {string | undefined} hostHeader
+ * @param {string} bindHost
+ * @returns {boolean}
+ */
+export function isAllowedHostHeader(hostHeader, bindHost) {
+  const normalizedBind = String(bindHost || '127.0.0.1')
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '');
+
+  // If the user explicitly bound to all interfaces (0.0.0.0 / ::), allow any syntactically valid Host
+  const headerHost = extractHeaderHostname(hostHeader);
+  if (!headerHost) return false;
+  if (WILDCARD_HOSTS.has(normalizedBind)) return true;
+
+  if (LOOPBACK_HOSTS.has(normalizedBind)) {
+    return LOOPBACK_HOSTS.has(headerHost);
+  }
+
+  return headerHost === normalizedBind || LOOPBACK_HOSTS.has(headerHost);
 }
 
 /**
@@ -35,7 +106,12 @@ function getMimeType(filePath) {
  */
 function resolveSafeFile(outDirAbs, relUrlPath) {
   const root = path.resolve(outDirAbs);
-  const decoded = decodeURIComponent(relUrlPath);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(relUrlPath);
+  } catch {
+    return null;
+  }
   const cleaned = decoded.replace(/^\/+/, '');
   const candidate = path.resolve(root, cleaned);
   if (candidate !== root && !candidate.startsWith(root + path.sep)) {
@@ -45,7 +121,8 @@ function resolveSafeFile(outDirAbs, relUrlPath) {
 }
 
 /**
- * Start a zero-dependency local dev server with `fs.watch` + SSE live reload.
+ * Start a zero-dependency local dev server with serialized rebuilds, dynamic `fs.watch`,
+ * Host header validation, IPv6 support, and SSE live reload.
  * @param {object} [options]
  * @param {string} [options.cwd]
  * @param {string} [options.configPath]
@@ -60,6 +137,8 @@ export async function startDevServer(options = {}) {
   let buildResult = await buildSite({ cwd, configPath, overrides, devMode: true, write: true });
   const sseClients = new Set();
   const watchers = [];
+  let watchedSignature = '';
+  let closed = false;
 
   function broadcastReload() {
     for (const res of sseClients) {
@@ -67,28 +146,25 @@ export async function startDevServer(options = {}) {
     }
   }
 
-  let rebuildTimer = null;
-  function scheduleRebuild(changedPath) {
-    clearTimeout(rebuildTimer);
-    rebuildTimer = setTimeout(async () => {
+  function closeWatchers() {
+    while (watchers.length > 0) {
+      const w = watchers.pop();
       try {
-        buildResult = await buildSite({ cwd, configPath, overrides, devMode: true, write: true });
-        console.log(
-          `[nulldepdoc] Rebuilt ${buildResult.pageCount} pages in ${buildResult.durationMs}ms (${changedPath})`,
-        );
-        broadcastReload();
-      } catch (err) {
-        console.error(`[nulldepdoc] Rebuild failed: ${err.message}`);
+        w.close();
+      } catch {
+        // ignore
       }
-    }, 100);
+    }
   }
 
-  if (watch) {
-    const watchTargets = [
-      buildResult.config.docsDirAbs,
-      buildResult.config.staticDirAbs,
-      buildResult.config.configPath,
-    ].filter(Boolean);
+  function syncWatchers(config) {
+    if (!watch || closed) return;
+    const watchTargets = [config.docsDirAbs, config.staticDirAbs, config.configPath].filter(Boolean);
+    const nextSig = watchTargets.join('\0');
+    if (nextSig === watchedSignature && watchers.length > 0) return;
+
+    closeWatchers();
+    watchedSignature = nextSig;
 
     for (const target of watchTargets) {
       try {
@@ -98,15 +174,79 @@ export async function startDevServer(options = {}) {
         });
         watchers.push(watcher);
       } catch {
-        // Optional directory (e.g., static/) may not exist
+        // Optional directory (e.g., static/) may not exist yet
       }
+    }
+  }
+
+  // Serialize rebuilds so overlapping saves never corrupt output or race with each other
+  let rebuildTimer = null;
+  let building = false;
+  let pendingChangedPath = null;
+
+  async function runSerializedRebuild(changedPath) {
+    if (closed) return;
+    building = true;
+    try {
+      const next = await buildSite({ cwd, configPath, overrides, devMode: true, write: true });
+      buildResult = next;
+      syncWatchers(buildResult.config);
+      console.log(
+        `[nulldepdoc] Rebuilt ${buildResult.pageCount} pages in ${buildResult.durationMs}ms (${changedPath})`,
+      );
+      broadcastReload();
+    } catch (err) {
+      console.error(`[nulldepdoc] Rebuild failed: ${err.message}`);
+    } finally {
+      building = false;
+      if (pendingChangedPath !== null && !closed) {
+        const nextPath = pendingChangedPath;
+        pendingChangedPath = null;
+        runSerializedRebuild(nextPath);
+      }
+    }
+  }
+
+  function scheduleRebuild(changedPath) {
+    if (closed) return;
+    if (building) {
+      pendingChangedPath = changedPath;
+      return;
+    }
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(() => {
+      if (building) {
+        pendingChangedPath = changedPath;
+        return;
+      }
+      runSerializedRebuild(changedPath);
+    }, 100);
+  }
+
+  async function serve404(res, outDirAbs) {
+    const notFoundFile = path.join(outDirAbs, '404.html');
+    try {
+      const body = await fsp.readFile(notFoundFile);
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(body);
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('404 Not Found');
     }
   }
 
   const server = http.createServer(async (req, res) => {
     try {
-      const urlObj = new URL(req.url || '/', `http://${host}:${port}`);
+      if (!isAllowedHostHeader(req.headers.host, host)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden: Invalid Host header');
+        return;
+      }
+
+      // Use a fixed valid origin to safely parse request path regardless of IPv6 bind host
+      const urlObj = new URL(req.url || '/', 'http://localhost');
       const basePath = buildResult.config.basePath;
+      const outDirAbs = buildResult.config.outDirAbs;
       const sseEndpoint = basePath === '/' ? '/__nulldepdoc_sse' : `${basePath}__nulldepdoc_sse`;
 
       if (urlObj.pathname === sseEndpoint) {
@@ -137,7 +277,7 @@ export async function startDevServer(options = {}) {
         relPath = '/' + relPath.slice(basePath.length);
       }
 
-      const candidate = resolveSafeFile(buildResult.config.outDirAbs, relPath);
+      const candidate = resolveSafeFile(outDirAbs, relPath);
       if (!candidate) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Forbidden');
@@ -150,58 +290,61 @@ export async function startDevServer(options = {}) {
         if (stat.isDirectory()) {
           fileToServe = path.join(candidate, 'index.html');
         }
-      } catch {
-        // Try appending `/index.html` for clean URLs without trailing slash
-        const indexCandidate = path.join(candidate, 'index.html');
-        try {
-          await fsp.access(indexCandidate);
-          fileToServe = indexCandidate;
-        } catch {
-          // Serve custom 404.html if present
-          const notFoundFile = path.join(buildResult.config.outDirAbs, '404.html');
-          try {
-            const body = await fsp.readFile(notFoundFile);
-            res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(body);
-          } catch {
-            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-            res.end('404 Not Found');
-          }
-          return;
+      } catch (statErr) {
+        if (statErr.code !== 'ENOENT' && statErr.code !== 'ENOTDIR') {
+          throw statErr;
         }
+        // Try appending `/index.html` for clean URLs without trailing slash
+        fileToServe = path.join(candidate, 'index.html');
       }
 
-      const content = await fsp.readFile(fileToServe);
+      let content;
+      try {
+        content = await fsp.readFile(fileToServe);
+      } catch (readErr) {
+        if (readErr.code === 'ENOENT' || readErr.code === 'ENOTDIR' || readErr.code === 'EISDIR') {
+          await serve404(res, outDirAbs);
+          return;
+        }
+        throw readErr;
+      }
+
       res.writeHead(200, {
         'Content-Type': getMimeType(fileToServe),
         'Cache-Control': 'no-store',
       });
       res.end(content);
     } catch (err) {
+      // Log detailed error server-side without exposing local filesystem paths to HTTP clients
+      console.error(`[nulldepdoc] Request error: ${err.message}`);
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(`Internal Server Error: ${err.message}`);
+      res.end('Internal Server Error');
     }
   });
 
+  // Bind socket BEFORE registering fs.watch so listen failures (e.g. EADDRINUSE) exit cleanly
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve());
   });
 
+  syncWatchers(buildResult.config);
+
   const addr = server.address();
   const actualPort = typeof addr === 'object' && addr ? addr.port : port;
-  const url = `http://${host}:${actualPort}${buildResult.config.basePath}`;
+  const url = `http://${formatHostForUrl(host)}:${actualPort}${buildResult.config.basePath}`;
 
   async function close() {
+    closed = true;
     clearTimeout(rebuildTimer);
-    for (const watcher of watchers) {
-      watcher.close();
-    }
+    closeWatchers();
     for (const res of sseClients) {
       res.end();
     }
     sseClients.clear();
-    await new Promise((resolve) => server.close(() => resolve()));
+    const closedPromise = new Promise((resolve) => server.close(() => resolve()));
+    server.closeAllConnections?.();
+    await closedPromise;
   }
 
   return { server, url, port: actualPort, buildResult, close };

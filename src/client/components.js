@@ -4,13 +4,21 @@ const TAB_SYNC_EVENT = 'nulldepdoc:tab-sync';
 
 class NdTabs extends HTMLElement {
   connectedCallback() {
-    if (this._initialized) return;
-    this._initialized = true;
+    if (!this._initialized) {
+      this._initialized = true;
+      this._initDom();
+    }
+    this._attachSync();
+  }
 
+  disconnectedCallback() {
+    this._detachSync();
+  }
+
+  _initDom() {
     const tabs = Array.from(this.children).filter((el) => el.tagName === 'ND-TAB');
     if (tabs.length === 0) return;
 
-    const groupId = this.getAttribute('group-id') || '';
     const bar = document.createElement('div');
     bar.className = 'nd-tabs__bar';
     bar.setAttribute('role', 'tablist');
@@ -51,35 +59,59 @@ class NdTabs extends HTMLElement {
     let initialIndex = tabs.findIndex((t) => t.hasAttribute('default'));
     if (initialIndex < 0) initialIndex = 0;
 
+    const groupId = this.getAttribute('group-id') || '';
     if (groupId) {
-      try {
-        const saved = localStorage.getItem(`nd-tab:${groupId}`);
-        if (saved) {
-          const found = this._buttons.findIndex((b) => b.dataset.value === saved);
-          if (found >= 0) initialIndex = found;
-        }
-      } catch {
-        // Ignore storage errors in restricted environments
-      }
-
-      this._syncHandler = (e) => {
-        if (e.detail?.groupId !== groupId || e.detail?.source === this) return;
-        const found = this._buttons.findIndex((b) => b.dataset.value === e.detail.value);
-        if (found >= 0) this.select(found, false);
-      };
-      window.addEventListener(TAB_SYNC_EVENT, this._syncHandler);
+      const savedIndex = this._findSavedIndex(groupId);
+      if (savedIndex >= 0) initialIndex = savedIndex;
     }
 
     this.select(initialIndex, false);
   }
 
-  disconnectedCallback() {
-    if (this._syncHandler) {
+  _findSavedIndex(groupId) {
+    try {
+      const saved = localStorage.getItem(`nd-tab:${groupId}`);
+      if (saved && this._buttons) {
+        return this._buttons.findIndex((b) => b.dataset.value === saved);
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+    return -1;
+  }
+
+  _attachSync() {
+    const groupId = this.getAttribute('group-id') || '';
+    if (!groupId || !this._buttons || this._buttons.length === 0) return;
+
+    // Re-sync in case a tab selection happened while this element was temporarily detached
+    const savedIndex = this._findSavedIndex(groupId);
+    if (savedIndex >= 0) {
+      this.select(savedIndex, false);
+    }
+
+    if (!this._syncHandler) {
+      this._syncHandler = (e) => {
+        if (e.detail?.groupId !== groupId || e.detail?.source === this) return;
+        const found = this._buttons.findIndex((b) => b.dataset.value === e.detail.value);
+        if (found >= 0) this.select(found, false);
+      };
+    }
+    if (!this._syncAttached) {
+      window.addEventListener(TAB_SYNC_EVENT, this._syncHandler);
+      this._syncAttached = true;
+    }
+  }
+
+  _detachSync() {
+    if (this._syncHandler && this._syncAttached) {
       window.removeEventListener(TAB_SYNC_EVENT, this._syncHandler);
+      this._syncAttached = false;
     }
   }
 
   select(index, broadcast) {
+    if (!this._tabs || !this._buttons) return;
     this._tabs.forEach((panel, i) => {
       const active = i === index;
       const btn = this._buttons[i];

@@ -47,16 +47,24 @@ function extractFirstH1(content) {
 }
 
 /**
- * Normalize a route path so it always starts and ends with `/`.
+ * Normalize a route path so it always starts and ends with `/`,
+ * collapsing consecutive slashes and rejecting `.` / `..` segments.
  * @param {string} route
  * @returns {string}
  */
 export function normalizeRoute(route) {
-  const cleaned = String(route || '/')
+  const segments = String(route || '/')
     .replace(/\\/g, '/')
-    .replace(/^\/+/, '')
-    .replace(/\/+$/, '');
-  return cleaned ? `/${cleaned}/` : '/';
+    .split('/')
+    .filter((seg) => seg.length > 0);
+
+  for (const seg of segments) {
+    if (seg === '.' || seg === '..') {
+      throw new Error(`Invalid route segment "${seg}" in route "${route}".`);
+    }
+  }
+
+  return segments.length > 0 ? `/${segments.join('/')}/` : '/';
 }
 
 /**
@@ -233,15 +241,23 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false } = {}) {
 
   const sidebar = await scanDir(docsDirAbs, []);
 
-  // Verify no duplicate routes
+  // Verify no duplicate routes or output file paths
   const seenRoutes = new Map();
+  const seenOutPaths = new Map();
   for (const doc of docs) {
     if (seenRoutes.has(doc.route)) {
       throw new Error(
         `Duplicate route "${doc.route}" produced by "${seenRoutes.get(doc.route)}" and "${doc.relFromDocs}".`,
       );
     }
+    const normOut = path.posix.normalize(doc.outRelPath.split(path.sep).join('/'));
+    if (seenOutPaths.has(normOut)) {
+      throw new Error(
+        `Duplicate output path "${normOut}" produced by "${seenOutPaths.get(normOut)}" and "${doc.relFromDocs}".`,
+      );
+    }
     seenRoutes.set(doc.route, doc.relFromDocs);
+    seenOutPaths.set(normOut, doc.relFromDocs);
   }
 
   // Compute linear sidebar order for Prev / Next links

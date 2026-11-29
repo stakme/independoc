@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderMarkdown, sanitizeUrl, slugify } from '../src/markdown.js';
 import { highlightCode } from '../src/highlight.js';
+import { htmlToPlainText, buildSearchIndex } from '../src/search.js';
 
 describe('slugify & sanitizeUrl', () => {
   it('preserves Japanese characters and normalizes spaces', () => {
@@ -40,11 +41,12 @@ describe('renderMarkdown', () => {
     assert.match(res.html, /<strong>Web Components<\/strong>/);
   });
 
-  it('renders GFM tables with alignment and task lists', () => {
+  it('renders GFM tables with alignment, task lists, and stops table before heading with pipe', () => {
     const md = [
       '| Name | Count |',
       '|:---|---:|',
       '| deps | `0` |',
+      '## A | B',
       '',
       '- [x] Done item',
       '- [ ] Pending item',
@@ -53,8 +55,34 @@ describe('renderMarkdown', () => {
     const res = renderMarkdown(md);
     assert.match(res.html, /<th style="text-align:left">Name<\/th>/);
     assert.match(res.html, /<td style="text-align:right"><code>0<\/code><\/td>/);
+    assert.deepEqual(res.headings, [{ level: 2, text: 'A | B', id: 'a-b' }]);
+    assert.match(res.html, /<h2 id="a-b">A \| B/);
     assert.match(res.html, /type="checkbox" disabled checked/);
     assert.match(res.html, /type="checkbox" disabled class="nd-task-cb"/);
+  });
+
+  it('strips exact ordered list marker indentation so multi-digit Python code blocks keep clean indentation', () => {
+    const md = [
+      '10. Run Python:',
+      '',
+      '    ```python',
+      '    def main():',
+      '        print("ok")',
+      '    ```',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    const codeMatch = res.html.match(/<code class="language-python">([\s\S]*?)<\/code>/);
+    assert.ok(codeMatch, 'Expected rendered Python code block');
+    const plainCode = htmlToPlainText(codeMatch[1]);
+    // Extract raw text without HTML tags while preserving newlines
+    const rawLines = codeMatch[1]
+      .replace(/<[^>]+>/g, '')
+      .replace(/&quot;/g, '"')
+      .split('\n');
+    assert.equal(rawLines[0], 'def main():');
+    assert.equal(rawLines[1], '    print("ok")');
+    assert.match(plainCode, /def main\(\)/);
   });
 
   it('supports nested Markdown inside Web Components and tracks customElements', () => {
@@ -100,5 +128,29 @@ describe('renderMarkdown', () => {
     const out = highlightCode('const s = "<script>";', 'js');
     assert.match(out, /&lt;script&gt;/);
     assert.doesNotMatch(out, /<script>/);
+  });
+});
+
+describe('search indexing', () => {
+  it('preserves inline highlighted code tokens like console.log without injecting spaces', () => {
+    const md = '```js\nconsole.log("hello");\n```';
+    const rendered = renderMarkdown(md);
+    const plain = htmlToPlainText(rendered.html);
+    assert.match(plain, /console\.log\("hello"\)/);
+  });
+
+  it('indexes full body text past 4000 characters by default', () => {
+    const longText = `${'a'.repeat(5000)} uniqueTailKeyword`;
+    const index = buildSearchIndex([
+      {
+        route: '/long/',
+        title: 'Long Doc',
+        description: '',
+        headings: [],
+        html: `<p>${longText}</p>`,
+        tags: [],
+      },
+    ]);
+    assert.match(index[0].b, /uniqueTailKeyword/);
   });
 });

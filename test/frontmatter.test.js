@@ -36,6 +36,29 @@ describe('parseFrontmatter', () => {
     assert.equal(content, '# Body');
   });
 
+  it('strips inline comments before parsing booleans, numbers, arrays, and quoted strings', () => {
+    const src = [
+      '---',
+      'draft: true # 未公開',
+      'published: false # comment',
+      'sidebar_position: 3 # order',
+      'title: "Keep # hash" # trailing comment',
+      'tags: [a, b] # list comment',
+      'empty: null # nothing',
+      '---',
+      '',
+      '# Secret',
+    ].join('\n');
+
+    const { data } = parseFrontmatter(src);
+    assert.strictEqual(data.draft, true);
+    assert.strictEqual(data.published, false);
+    assert.strictEqual(data.sidebar_position, 3);
+    assert.strictEqual(data.title, 'Keep # hash');
+    assert.deepEqual(data.tags, ['a', 'b']);
+    assert.strictEqual(data.empty, null);
+  });
+
   it('handles CRLF line endings cleanly', () => {
     const src = '---\r\ntitle: CRLF Test\r\n---\r\n\r\nParagraph';
     const { data, content } = parseFrontmatter(src);
