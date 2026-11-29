@@ -237,6 +237,37 @@ describe('renderMarkdown', () => {
     assert.doesNotMatch(res.html, /<ol start="2">/);
   });
 
+  it('parses Markdown in single-line custom elements before trailing HTML comments', () => {
+    const md = [
+      '<nd-callout>[設定](./setup.md)</nd-callout> <!-- 編集メモ -->',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<nd-callout><a href="\.\/setup\.md">設定<\/a><\/nd-callout> <!-- 編集メモ -->/);
+    assert.match(res.html, /<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('preserves angle brackets inside quoted inline HTML attributes', () => {
+    const res = renderMarkdown('<nd-badge title="Node.js < 22">旧環境</nd-badge>');
+
+    assert.equal(res.html, '<p><nd-badge title="Node.js < 22">旧環境</nd-badge></p>');
+    assert.ok(res.customElements.includes('nd-badge'));
+  });
+
+  it('treats closing tags with whitespace as complete badge elements in lazy continuations', () => {
+    const md = [
+      '1. 対応状況：',
+      '  <nd-badge>準備完了</nd-badge >',
+      '2. 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<ol>\n<li>対応状況：\n<nd-badge>準備完了<\/nd-badge ><\/li>\n<li>次の手順<\/li>\n<\/ol>/);
+    assert.doesNotMatch(res.html, /<ol start="2">/);
+  });
+
   it('preserves HTML comments after standalone custom elements as raw HTML', () => {
     const md = '<nd-details summary="手順"><p>追加の手順</p></nd-details> <!-- 編集メモ -->';
 

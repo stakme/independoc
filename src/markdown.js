@@ -28,6 +28,10 @@ const ADMONITION_LABELS = {
 
 const DANGEROUS_URL_RE = /^\s*(?:javascript|vbscript|data\s*:\s*(?:text\/html|image\/svg\+xml))/i;
 
+// Matches HTML attributes, including quoted values that contain angle brackets.
+const HTML_ATTRIBUTE_PATTERN = "(?:\\s+[^\\s\"'=<>`]+(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s\"'=<>`]+))?)*";
+const INLINE_HTML_TAG_RE = new RegExp(`</?([a-z][a-z0-9-]*)${HTML_ATTRIBUTE_PATTERN}\\s*/?>`, 'gi');
+
 const CONTAINER_HTML_TAGS = new Set(['details']);
 const RAW_HTML_BLOCK_TAGS = new Set([
   'address', 'article', 'aside', 'blockquote', 'canvas', 'dd', 'div', 'dl', 'dt',
@@ -339,12 +343,16 @@ function parseBlocks(lines, ctx) {
         (isCompleteInlineCustomElement(line, tagName) || hasInlineTextAfterClosingTag(line, tagName));
       if ((isCustom && !inlineCustomWithText) || RAW_HTML_BLOCK_TAGS.has(tagName)) {
         // Single-line custom element with inner text: e.g., <nd-callout type="tip">Hi **there**</nd-callout>
+        const trailingComments = "(?:\\s|<!--[\\s\\S]*?-->)*";
         const sameLineMatch = line.match(
-          new RegExp(`^ {0,3}(<${tagName}(?:\\s[^>]*)?>)(.*?)(<\\/${tagName}>)\\s*$`, 'i'),
+          new RegExp(
+            `^ {0,3}(<${tagName}${HTML_ATTRIBUTE_PATTERN}\\s*>)(.*?)(<\\/${tagName}\\s*>)(${trailingComments})$`,
+            'i',
+          ),
         );
         if (sameLineMatch && (isCustom || CONTAINER_HTML_TAGS.has(tagName))) {
-          const [, open, inner, close] = sameLineMatch;
-          out.push(`${open}${parseInline(inner, ctx)}${close}`);
+          const [, open, inner, close, trailing] = sameLineMatch;
+          out.push(`${open}${parseInline(inner, ctx)}${close}${trailing}`);
           i++;
           continue;
         }
@@ -376,19 +384,22 @@ function parseBlocks(lines, ctx) {
   return out.join('\n');
 }
 
+function matchClosingTag(line, tagName) {
+  return line.match(new RegExp(`</${tagName}\\s*>`, 'i'));
+}
+
 function hasInlineTextAfterClosingTag(line, tagName) {
-  const closeTag = `</${tagName}>`;
-  const closeIndex = line.toLowerCase().indexOf(closeTag);
-  if (closeIndex < 0) return false;
+  const closeMatch = matchClosingTag(line, tagName);
+  if (!closeMatch) return false;
   const trailing = line
-    .slice(closeIndex + closeTag.length)
+    .slice(closeMatch.index + closeMatch[0].length)
     .replace(/<!--[\s\S]*?-->/g, '')
     .trim();
   return trailing.length > 0;
 }
 
 function isCompleteInlineCustomElement(line, tagName) {
-  return tagName === 'nd-badge' && line.toLowerCase().includes(`</${tagName}>`);
+  return tagName === 'nd-badge' && matchClosingTag(line, tagName) !== null;
 }
 
 function collectCustomElementTags(htmlFragment, ctx) {
@@ -838,7 +849,7 @@ export function parseInline(text, ctx) {
   });
 
   // 6. Inline HTML tags & inline Custom Elements (e.g., <kbd>, <br>, <nd-badge>)
-  s = s.replace(/<\/?([a-z][a-z0-9-]*)(\s[^<>]*?)?\/?>/gi, (full, tagName) => {
+  s = s.replace(INLINE_HTML_TAG_RE, (full, tagName) => {
     const lower = tagName.toLowerCase();
     if (lower.includes('-')) {
       ctx.customElements.add(lower);
