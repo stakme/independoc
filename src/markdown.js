@@ -429,8 +429,10 @@ function parseBlocks(lines, ctx) {
                       const indent = innerLine.match(/^[ \t]*/)[0].length;
                       minIndent = Math.min(minIndent, indent);
                     }
-                    const baseIndent = Number.isFinite(minIndent) ? ' '.repeat(minIndent) : '';
-                    innerLines.push(beforeClose.replace(/^[ \t]*/, baseIndent));
+                    const originalIndent = beforeClose.match(/^[ \t]*/)[0].length;
+                    const minRequiredIndent = Number.isFinite(minIndent) ? minIndent : 0;
+                    const adjustedIndent = ' '.repeat(Math.max(originalIndent, minRequiredIndent));
+                    innerLines.push(adjustedIndent + beforeClose.slice(originalIndent));
                   }
                   const trailing = cur.slice(visibleClose.index + visibleClose[0].length);
                   containerCloseTrailing = trailing.trim() ? trailing : '';

@@ -496,6 +496,18 @@ describe('renderMarkdown', () => {
     assert.equal((inlineCode.html.match(/<\/nd-details>/g) || []).length, 1);
   });
 
+  it('keeps inline code on a container close line inside its list item', () => {
+    const res = renderMarkdown([
+      '<nd-details>',
+      '  - item',
+      '    `</nd-details>` </nd-details>',
+      '## 外側',
+    ].join('\n'));
+
+    assert.match(res.html, /<li>item\n<code>&lt;\/nd-details&gt;<\/code> <\/li>/);
+    assert.ok(res.headings.some((h) => h.id === '外側'));
+  });
+
   it('closes multi-line custom elements before trailing HTML comments', () => {
     const md = [
       '<nd-details>',
