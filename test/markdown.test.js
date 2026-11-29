@@ -100,6 +100,58 @@ describe('renderMarkdown', () => {
     assert.doesNotMatch(res.html, /  @echo hello/);
   });
 
+  it('ends an unclosed fenced code block at the end of its list item', () => {
+    const md = [
+      '- Example',
+      '',
+      '  ```',
+      '  echo hello',
+      '',
+      '## Next',
+      '',
+      'after',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    const codeMatch = res.html.match(/<pre><code>([\s\S]*?)<\/code><\/pre>/);
+    assert.ok(codeMatch, 'Expected rendered fenced code block');
+    assert.match(codeMatch[1], /echo hello/);
+    assert.doesNotMatch(codeMatch[1], /Next|after/);
+    assert.ok(res.headings.some((h) => h.id === 'next' && h.text === 'Next'));
+    assert.match(res.html, /<h2 id="next">Next/);
+  });
+
+  it('keeps sibling list items outside fenced code opened on a child marker line', () => {
+    const md = [
+      '- Parent',
+      '  - ```js',
+      '    echo hello',
+      '    ```',
+      '- Next',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code class="language-js">echo hello<\/code>/);
+    assert.match(res.html, /<\/ul><\/li>\n<li>Next<\/li>\n<\/ul>/);
+    assert.doesNotMatch(res.html, /echo hello[\s\S]*Next<\/code>/);
+  });
+
+  it('ends an unclosed child-item fence when indentation returns to the parent item', () => {
+    const md = [
+      '- Parent',
+      '  - ```js',
+      '    echo hello',
+      '  trailing parent',
+      '- Next',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    const codeMatch = res.html.match(/<pre><code class="language-js">([\s\S]*?)<\/code><\/pre>/);
+    assert.ok(codeMatch, 'Expected rendered child fenced code block');
+    assert.equal(codeMatch[1], 'echo hello');
+    assert.match(res.html, /<\/ul>\n<p>trailing parent<\/p><\/li>\n<li>Next<\/li>/);
+  });
+
   it('parses tab-separated list markers and preserves tab-stop alignment for nested child lists', () => {
     const md = [
       '-\tInstall',

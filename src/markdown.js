@@ -553,6 +553,10 @@ function stripLeadingColumnsPreservingWhitespace(line, maxCols) {
   return ' '.repeat(partialTabSpaces) + line.slice(index);
 }
 
+function matchFenceOpening(line) {
+  return line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+}
+
 function isListItem(line) {
   const m = matchListMarker(line);
   return m !== null && m.indent <= 3;
@@ -598,7 +602,10 @@ function parseList(lines, startIndex, ctx) {
     }
 
     const itemLines = [marker.content];
-    let openFence = null;
+    const initialFence = matchFenceOpening(marker.content);
+    let openFence = initialFence
+      ? { char: initialFence[1][0], len: initialFence[1].length, ownerIndent: marker.contentIndent }
+      : null;
     i++;
 
     while (i < lines.length) {
@@ -628,16 +635,23 @@ function parseList(lines, startIndex, ctx) {
         break;
       }
 
+      const lineIndent = leadingIndentColumns(line);
+      if (openFence && lineIndent < openFence.ownerIndent) {
+        if (openFence.ownerIndent === marker.contentIndent) break;
+        openFence = null;
+      }
+
       const nextMarker = matchListMarker(line);
-      if (!openFence && nextMarker && nextMarker.indent === baseIndent && nextMarker.ordered === ordered) {
+      if (nextMarker && nextMarker.indent === baseIndent && nextMarker.ordered === ordered) {
         break;
       }
 
-      const lineIndent = leadingIndentColumns(line);
       if (lineIndent > baseIndent) {
         const structuralLine = stripLeadingColumns(line, marker.contentIndent);
         let itemLine = structuralLine;
-        const fenceMatch = structuralLine.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+        const fenceMatch = matchFenceOpening(structuralLine);
+        const nestedMarker = openFence ? null : matchListMarker(structuralLine);
+        const nestedFenceMatch = nestedMarker ? matchFenceOpening(nestedMarker.content) : null;
 
         if (openFence) {
           const closeRe = new RegExp(`^ {0,3}${openFence.char}{${openFence.len},}\\s*$`);
@@ -646,15 +660,25 @@ function parseList(lines, startIndex, ctx) {
           } else {
             itemLine = stripLeadingColumnsPreservingWhitespace(line, marker.contentIndent);
           }
+        } else if (nestedFenceMatch) {
+          openFence = {
+            char: nestedFenceMatch[1][0],
+            len: nestedFenceMatch[1].length,
+            ownerIndent: marker.contentIndent + nestedMarker.contentIndent,
+          };
         } else if (fenceMatch) {
-          openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+          openFence = {
+            char: fenceMatch[1][0],
+            len: fenceMatch[1].length,
+            ownerIndent: marker.contentIndent,
+          };
         }
 
         itemLines.push(itemLine);
         i++;
       } else {
         // Lazy continuation only if not a block start
-        if (!openFence && isBlockStart(line)) break;
+        if (openFence || isBlockStart(line)) break;
         itemLines.push(line);
         i++;
       }
@@ -676,9 +700,10 @@ function parseList(lines, startIndex, ctx) {
       }
 
       const hasNestedBlock =
-        itemLines.length > 1 &&
-        (itemLines.some((l) => /^\s*$/.test(l)) ||
-          itemLines.slice(1).some((l) => isBlockStart(l)));
+        Boolean(matchFenceOpening(itemLines[0])) ||
+        (itemLines.length > 1 &&
+          (itemLines.some((l) => /^\s*$/.test(l)) ||
+            itemLines.slice(1).some((l) => isBlockStart(l))));
 
       if (hasNestedBlock) {
         const inner = parseBlocks(itemLines, ctx);
