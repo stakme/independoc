@@ -249,6 +249,7 @@ describe('sidebar discovery and link checking', () => {
           html: '',
           headings: [],
           links: [
+            { raw: '?tab=home', resolved: '?tab=home', isImage: false },
             { raw: './my%20file.pdf', resolved: '/docs/my%20file.pdf', isImage: true },
             { raw: './資料.pdf', resolved: '/docs/%E8%B3%87%E6%96%99.pdf', isImage: true },
             { raw: './a%2Fb.pdf', resolved: '/docs/a%2Fb.pdf', isImage: true },

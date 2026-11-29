@@ -369,16 +369,18 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
 
     const { pathname, hash } = splitUrlParts(target);
 
-    // Same-page anchor (`#section-id`)
-    if (!pathname && hash) {
-      const decoded = safeDecode(hash);
-      const ids = currentRoute ? pageByRoute.get(currentRoute)?.validIds : null;
-      if (!ids || !isValidAnchor(ids, decoded)) {
-        issues.push({
-          source,
-          link: rawLink,
-          reason: `Anchor "#${decoded}" not found on current page (${currentRoute || source})`,
-        });
+    // Same-page query and/or anchor (`?tab=install`, `#section-id`)
+    if (!pathname) {
+      if (hash) {
+        const decoded = safeDecode(hash);
+        const ids = currentRoute ? pageByRoute.get(currentRoute)?.validIds : null;
+        if (!ids || !isValidAnchor(ids, decoded)) {
+          issues.push({
+            source,
+            link: rawLink,
+            reason: `Anchor "#${decoded}" not found on current page (${currentRoute || source})`,
+          });
+        }
       }
       return;
     }
