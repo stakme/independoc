@@ -714,6 +714,16 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
   const ownRelByRoute = new Map(allDocs.map((doc) => [doc.route, doc.relFromDocs]));
   const representedRels = new Set();
 
+  function findOwnCategoryByHref(nodes, href) {
+    for (const node of nodes || []) {
+      if (node.type !== 'category') continue;
+      if (node.href === href) return node;
+      const nested = findOwnCategoryByHref(node.items || [], href);
+      if (nested) return nested;
+    }
+    return null;
+  }
+
   function cloneNodes(nodes) {
     const cloned = [];
     for (const node of nodes || []) {
@@ -727,7 +737,8 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
         const indexRel = node.href ? defaultByRoute.get(node.href)?.relFromDocs : null;
         const indexDoc = indexRel ? docsByRel.get(indexRel) : null;
         if (indexDoc) representedRels.add(indexRel);
-        cloned.push({ ...node, items, href: indexDoc?.route || null });
+        const ownCategory = indexDoc ? findOwnCategoryByHref(ownSidebar, indexDoc.route) : null;
+        cloned.push({ ...node, ...(ownCategory ? { label: ownCategory.label, collapsed: ownCategory.collapsed, position: ownCategory.position } : {}), items, href: indexDoc?.route || null });
       }
     }
     return cloned;
