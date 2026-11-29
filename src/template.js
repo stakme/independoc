@@ -112,10 +112,8 @@ export function localizeInternalHref(href, context, contexts = []) {
   if (!pathname.startsWith('/')) return href;
   if (hasExplicitContextPrefix(pathname, contexts)) return pathname + suffix;
   const lastSegment = pathname.split('/').filter(Boolean).pop() || '';
-  const scoped = /\.[A-Za-z0-9][A-Za-z0-9-]*$/.test(lastSegment)
-    ? joinUrlPrefix(context.routePrefix, pathname)
-    : joinRoutePrefix(context.routePrefix, pathname);
-  return scoped + suffix;
+  if (/\.[A-Za-z0-9][A-Za-z0-9-]*$/.test(lastSegment)) return pathname + suffix;
+  return joinRoutePrefix(context.routePrefix, pathname) + suffix;
 }
 
 function renderNavLinks(navItems, basePath, context, contexts, className = 'nd-nav-links') {

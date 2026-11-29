@@ -333,6 +333,15 @@ export async function buildSite(options = {}) {
     return targets.length > 1 ? targets : [];
   }
 
+  function generatedTargetHasOwnContent(targetData, logicalRoute) {
+    const normalized = normalizeLogicalRoute(logicalRoute);
+    const tagBase = normalizeLogicalRoute(config.tags?.baseRoute || '/tags/');
+    const groups = normalized === tagBase
+      ? targetData.tagGroups
+      : targetData.tagGroups.filter((tag) => normalizeLogicalRoute(tag.logicalRoute) === normalized);
+    return groups.some((tag) => (tag.pages || []).some((taggedPage) => !taggedPage.fallbackFrom));
+  }
+
   function buildAlternates(data, page) {
     if (!i18n.enabled) return [];
     const alternates = [];
@@ -340,6 +349,7 @@ export async function buildSite(options = {}) {
       if (otherData.context.version.key !== data.context.version.key) continue;
       const exact = findExactTarget(otherData, page.logicalRoute || '/');
       if (!exact || exact.fallbackFrom) continue;
+      if (exact.generated && !generatedTargetHasOwnContent(otherData, page.logicalRoute || '/')) continue;
       alternates.push({
         hreflang: otherData.context.locale.htmlLang,
         route: exact.route,
@@ -701,6 +711,7 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
   const docsByRel = new Map(allDocs.map((doc) => [doc.relFromDocs, doc]));
   const defaultByRoute = new Map((defaultDocs || []).map((doc) => [doc.route, doc]));
   const fallbackRels = new Set(fallbackDocs.map((doc) => doc.relFromDocs));
+  const ownRelByRoute = new Map(allDocs.map((doc) => [doc.route, doc.relFromDocs]));
 
   function cloneNodes(nodes) {
     const cloned = [];
@@ -736,7 +747,8 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
         result.push(node);
       } else if (node.type === 'category') {
         const items = ownOnlyNodes(node.items || []);
-        if (items.length > 0) result.push({ ...node, items });
+        const indexRel = node.href ? ownRelByRoute.get(node.href) : null;
+        if (items.length > 0 || (indexRel && !representedRels.has(indexRel))) result.push({ ...node, items });
       }
     }
     return result;

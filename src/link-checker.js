@@ -288,7 +288,16 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
         .filter((prefix) => prefix && prefix !== '/')
         .some((prefix) => pathname === prefix.slice(0, -1) || pathname.startsWith(prefix));
       const looksLikeFile = /\.[A-Za-z0-9]{1,12}$/.test(pathname);
-      const scoped = explicitOtherPrefix ? pathname : looksLikeFile ? pathname : joinRoutePrefix(routePrefix, pathname);
+      let contextAsset = false;
+      if (looksLikeFile && !explicitOtherPrefix) {
+        for (const asset of assetByRelPath.values()) {
+          if (asset.logicalUrl === pathname || `/${asset.relFromDocs}` === pathname) {
+            contextAsset = true;
+            break;
+          }
+        }
+      }
+      const scoped = explicitOtherPrefix ? pathname : looksLikeFile && !contextAsset ? pathname : looksLikeFile ? joinUrlPrefix(routePrefix, pathname) : joinRoutePrefix(routePrefix, pathname);
       return withBasePath(scoped, basePath) + suffix;
     }
 

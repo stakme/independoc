@@ -134,7 +134,7 @@ async function createVersionSnapshot(name, values, overrides) {
   await fs.cp(sourceDir, targetDir, { recursive: true });
   console.log(`Created version snapshot: ${path.relative(process.cwd(), targetDir)}`);
   console.log('Register it in nulldepdoc.config.json, for example:');
-  console.log(JSON.stringify({ name: versionName, label: versionName, docsDir: `versioned_docs/${versionName}`, path: "" }, null, 2));
+  console.log(JSON.stringify({ name: versionName, label: versionName, docsDir: `versioned_docs/${versionName}` }, null, 2));
 }
 
 async function main() {
