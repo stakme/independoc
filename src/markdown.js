@@ -306,7 +306,7 @@ function parseBlocks(lines, ctx) {
           continue;
         }
         const openRe = new RegExp(`^\\s*<${tagName}(?:\\s[^>]*)?>`, 'i');
-        const closeRe = new RegExp(`^\\s*<\\/${tagName}>\\s*$`, 'i');
+        const closeRe = new RegExp(`^\\s*<\\/${tagName}\\s*>\\s*$`, 'i');
         const innerLines = [];
         let depth = 1;
         i++;
@@ -318,7 +318,7 @@ function parseBlocks(lines, ctx) {
               i++;
               break;
             }
-          } else if (openRe.test(cur) && !cur.trim().endsWith('/>') && !cur.includes(`</${tagName}>`)) {
+          } else if (openRe.test(cur) && !cur.trim().endsWith('/>') && !matchClosingTag(cur, tagName)) {
             depth++;
           }
           innerLines.push(cur);
@@ -809,7 +809,10 @@ export function parseInline(text, ctx) {
     return stash(`<code>${escapeHtml(trimmed)}</code>`);
   });
 
-  // 3. Inline images: ![alt](url "title")
+  // 3. HTML comments are raw HTML; their contents are not Markdown or links.
+  s = s.replace(/<!--[\s\S]*?-->/g, (full) => stash(full));
+
+  // 4. Inline images: ![alt](url "title")
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g, (_, alt, rawUrl, title) => {
     const safe = sanitizeUrl(rawUrl);
     if (safe === null) {

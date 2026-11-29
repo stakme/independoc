@@ -268,6 +268,42 @@ describe('renderMarkdown', () => {
     assert.doesNotMatch(res.html, /<ol start="2">/);
   });
 
+  it('preserves HTML comments inside custom elements without registering commented links', () => {
+    const md = '<nd-callout>準備 <!-- [旧手順](./removed.md) --> 完了</nd-callout> <!-- 編集メモ -->';
+
+    const res = renderMarkdown(md);
+    assert.equal(res.html, md);
+    assert.doesNotMatch(res.html, /&lt;!--/);
+    assert.doesNotMatch(res.html, /<a[^>]*>旧手順<\/a>/);
+    assert.ok(!res.links.some((link) => link.raw === './removed.md'));
+  });
+
+  it('preserves HTML comments after whitespace-closed badges in list continuations', () => {
+    const md = [
+      '1. 対応状況：',
+      '  <nd-badge>準備完了</nd-badge > <!-- 編集メモ -->',
+      '2. 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<nd-badge>準備完了<\/nd-badge > <!-- 編集メモ --><\/li>/);
+    assert.doesNotMatch(res.html, /&lt;!--/);
+    assert.doesNotMatch(res.html, /<ol start="2">/);
+  });
+
+  it('closes multi-line custom elements at closing tags with whitespace', () => {
+    const md = [
+      '<nd-callout>',
+      '内容',
+      '</nd-callout >',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<\/nd-callout>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
   it('preserves HTML comments after standalone custom elements as raw HTML', () => {
     const md = '<nd-details summary="手順"><p>追加の手順</p></nd-details> <!-- 編集メモ -->';
 
