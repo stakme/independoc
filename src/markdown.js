@@ -311,44 +311,77 @@ function parseBlocks(lines, ctx) {
         let depth = 1;
         let openFence = null;
         let inHtmlComment = false;
+        let fenceBoundaryCandidate = null;
+        let containerClosed = false;
         i++;
-        while (i < lines.length) {
-          const cur = lines[i];
-          if (openFence) {
-            const fenceCloseRe = new RegExp(`^\\s*${openFence.char}{${openFence.len},}\\s*$`);
-            if (fenceCloseRe.test(cur)) openFence = null;
-            innerLines.push(cur);
-            i++;
-            continue;
-          }
 
-          const commentScan = maskHtmlComments(cur, inHtmlComment);
-          inHtmlComment = commentScan.inComment;
-          const scanLine = commentScan.text;
-          const fenceMatch = matchFenceOpening(scanLine.trimStart());
-          if (fenceMatch) {
-            openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
-            innerLines.push(cur);
-            i++;
-            continue;
-          }
-
-          if (closeRe.test(cur) && closeRe.test(scanLine)) {
-            depth--;
-            if (depth === 0) {
+        let scanning = true;
+        while (scanning) {
+          scanning = false;
+          while (i < lines.length) {
+            const cur = lines[i];
+            if (openFence) {
+              const fenceCloseRe = new RegExp(`^\\s*${openFence.char}{${openFence.len},}\\s*$`);
+              if (!fenceBoundaryCandidate && closeRe.test(cur)) {
+                fenceBoundaryCandidate = {
+                  lineIndex: i,
+                  innerIndex: innerLines.length,
+                  depth,
+                  inHtmlComment,
+                };
+              }
+              if (fenceCloseRe.test(cur)) {
+                openFence = null;
+                fenceBoundaryCandidate = null;
+              }
+              innerLines.push(cur);
               i++;
-              break;
+              continue;
             }
-          } else if (
-            openRe.test(cur) &&
-            openRe.test(scanLine) &&
-            !cur.trim().endsWith('/>') &&
-            !matchClosingTag(cur, tagName)
-          ) {
-            depth++;
+
+            const fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+            if (fenceMatch) {
+              openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+              innerLines.push(cur);
+              i++;
+              continue;
+            }
+
+            const scanSource = inHtmlComment
+              ? cur
+              : maskInlineCodeSpans(maskQuotedAttributeValues(cur));
+            const commentScan = maskHtmlComments(scanSource, inHtmlComment);
+            inHtmlComment = commentScan.inComment;
+            const scanLine = commentScan.text;
+
+            if (closeRe.test(cur) && closeRe.test(scanLine)) {
+              depth--;
+              if (depth === 0) {
+                containerClosed = true;
+                i++;
+                break;
+              }
+            } else if (
+              openRe.test(cur) &&
+              openRe.test(scanLine) &&
+              !cur.trim().endsWith('/>') &&
+              !matchClosingTag(cur, tagName)
+            ) {
+              depth++;
+            }
+            innerLines.push(cur);
+            i++;
           }
-          innerLines.push(cur);
-          i++;
+
+          if (!containerClosed && openFence && fenceBoundaryCandidate) {
+            i = fenceBoundaryCandidate.lineIndex;
+            innerLines.length = fenceBoundaryCandidate.innerIndex;
+            depth = fenceBoundaryCandidate.depth;
+            inHtmlComment = fenceBoundaryCandidate.inHtmlComment;
+            openFence = null;
+            fenceBoundaryCandidate = null;
+            scanning = true;
+          }
         }
         const dedented = dedentLines(innerLines);
         const innerHtml = parseBlocks(dedented, ctx);
@@ -408,6 +441,42 @@ function parseBlocks(lines, ctx) {
   }
 
   return out.join('\n');
+}
+
+function maskInlineCodeSpans(line) {
+  return line.replace(/(`+)([\s\S]*?)\1/g, (full) => ' '.repeat(full.length));
+}
+
+function maskQuotedAttributeValues(line) {
+  const chars = line.split('');
+  let inTag = false;
+  let quote = null;
+
+  for (let index = 0; index < line.length; index++) {
+    const ch = line[index];
+    if (!inTag) {
+      const next = line[index + 1] ?? '';
+      const afterSlash = line[index + 2] ?? '';
+      if (ch === '<' && (/[a-z]/i.test(next) || (next === '/' && /[a-z]/i.test(afterSlash)))) {
+        inTag = true;
+      }
+      continue;
+    }
+
+    if (quote) {
+      chars[index] = ' ';
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      chars[index] = ' ';
+      continue;
+    }
+    if (ch === '>') inTag = false;
+  }
+
+  return chars.join('');
 }
 
 function maskHtmlComments(line, inComment) {

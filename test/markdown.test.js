@@ -336,6 +336,73 @@ describe('renderMarkdown', () => {
     assert.ok(res.headings.some((h) => h.id === '次の手順'));
   });
 
+  it('closes an unclosed fence at the container closing tag', () => {
+    const md = [
+      '<nd-details>',
+      '```js',
+      'const x = 42;',
+      '</nd-details>',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /language-js/);
+    assert.match(res.html, /<\/nd-details>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('does not treat comment markers in inline code as container comments', () => {
+    const md = [
+      '<nd-details>',
+      '`<!--` でコメントを開始します。',
+      '</nd-details>',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code>&lt;!--<\/code>/);
+    assert.match(res.html, /<\/nd-details>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('does not treat comment markers in quoted attributes or fence info as container comments', () => {
+    const md = [
+      '<nd-details>',
+      '<nd-badge title="<!--">準備完了</nd-badge>',
+      '```html title="<!--"',
+      'const x = 42;',
+      '```',
+      '</nd-details>',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<nd-badge title="<!--">準備完了<\/nd-badge>/);
+    assert.match(res.html, /<\/nd-details>\n<h2 id="次の手順">次の手順/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
+  it('tracks nested same-name containers while ignoring tags in fenced code', () => {
+    const md = [
+      '<nd-details>',
+      '外側前',
+      '<nd-details>',
+      '```html',
+      '<nd-details>',
+      '</nd-details>',
+      '```',
+      '内側後',
+      '</nd-details>',
+      '外側後',
+      '</nd-details>',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<nd-details>\n<p>外側前<\/p>\n<nd-details>[\s\S]*内側後[\s\S]*<\/nd-details>\n<p>外側後<\/p>\n<\/nd-details>\n<h2 id="次の手順">/);
+    assert.equal((res.html.match(/<\/nd-details>/g) || []).length, 2);
+  });
+
   it('preserves HTML comments after standalone custom elements as raw HTML', () => {
     const md = '<nd-details summary="手順"><p>追加の手順</p></nd-details> <!-- 編集メモ -->';
 
