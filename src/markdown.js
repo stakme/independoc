@@ -204,19 +204,69 @@ function parseBlocks(lines, ctx) {
       const closeRe = new RegExp(`^ {0,3}:{${colonsLen},}\\s*$`);
       const bodyLines = [];
       let depth = 1;
+      let openFence = null;
+      let inHtmlComment = false;
+      let fenceBoundaryCandidate = null;
+      let admonitionClosed = false;
       i++;
-      while (i < lines.length) {
-        if (/^ {0,3}:{3,}(?:note|tip|info|warning|caution|danger)/i.test(lines[i])) {
-          depth++;
-        } else if (closeRe.test(lines[i])) {
-          depth--;
-          if (depth === 0) {
+
+      let scanning = true;
+      while (scanning) {
+        scanning = false;
+        while (i < lines.length) {
+          const cur = lines[i];
+          if (openFence) {
+            const fenceCloseRe = new RegExp(`^\\s*${openFence.char}{${openFence.len},}\\s*$`);
+            if (!fenceBoundaryCandidate && closeRe.test(cur)) {
+              fenceBoundaryCandidate = { lineIndex: i, bodyIndex: bodyLines.length, depth, inHtmlComment };
+            }
+            if (fenceCloseRe.test(cur)) {
+              openFence = null;
+              fenceBoundaryCandidate = null;
+            }
+            bodyLines.push(cur);
             i++;
-            break;
+            continue;
           }
+
+          const fenceMatch = !inHtmlComment ? matchFenceOpening(cur.trimStart()) : null;
+          if (fenceMatch) {
+            openFence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+            bodyLines.push(cur);
+            i++;
+            continue;
+          }
+
+          const scanSource = inHtmlComment
+            ? cur
+            : maskInlineCodeSpans(maskQuotedAttributeValues(cur));
+          const commentScan = maskHtmlComments(scanSource, inHtmlComment);
+          inHtmlComment = commentScan.inComment;
+          const scanLine = commentScan.text;
+
+          if (/^ {0,3}:{3,}(?:note|tip|info|warning|caution|danger)/i.test(scanLine)) {
+            depth++;
+          } else if (closeRe.test(scanLine)) {
+            depth--;
+            if (depth === 0) {
+              admonitionClosed = true;
+              i++;
+              break;
+            }
+          }
+          bodyLines.push(cur);
+          i++;
         }
-        bodyLines.push(lines[i]);
-        i++;
+
+        if (!admonitionClosed && openFence && fenceBoundaryCandidate) {
+          i = fenceBoundaryCandidate.lineIndex;
+          bodyLines.length = fenceBoundaryCandidate.bodyIndex;
+          depth = fenceBoundaryCandidate.depth;
+          inHtmlComment = fenceBoundaryCandidate.inHtmlComment;
+          openFence = null;
+          fenceBoundaryCandidate = null;
+          scanning = true;
+        }
       }
       const innerHtml = parseBlocks(bodyLines, ctx);
       out.push(
@@ -313,6 +363,8 @@ function parseBlocks(lines, ctx) {
         let inHtmlComment = false;
         let fenceBoundaryCandidate = null;
         let containerClosed = false;
+        let containerCloseTrailing = '';
+        const closeStartRe = new RegExp(`^\\s*<\\/${tagName}\\s*>`, 'i');
         i++;
 
         let scanning = true;
@@ -354,9 +406,12 @@ function parseBlocks(lines, ctx) {
             inHtmlComment = commentScan.inComment;
             const scanLine = commentScan.text;
 
-            if (closeRe.test(cur) && closeRe.test(scanLine)) {
+            if (closeRe.test(scanLine)) {
               depth--;
               if (depth === 0) {
+                const closeStart = scanLine.match(closeStartRe);
+                const trailing = closeStart ? cur.slice(closeStart[0].length) : '';
+                containerCloseTrailing = trailing.trim() ? trailing : '';
                 containerClosed = true;
                 i++;
                 break;
@@ -385,7 +440,7 @@ function parseBlocks(lines, ctx) {
         }
         const dedented = dedentLines(innerLines);
         const innerHtml = parseBlocks(dedented, ctx);
-        out.push(`${openTag}\n${innerHtml}\n</${tagName}>`);
+        out.push(`${openTag}\n${innerHtml}\n</${tagName}>${containerCloseTrailing}`);
         continue;
       }
     }

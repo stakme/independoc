@@ -59,6 +59,12 @@ describe('parseFrontmatter', () => {
     assert.strictEqual(data.empty, null);
   });
 
+  it('parses frontmatter and strips a UTF-8 BOM', () => {
+    const { data, content } = parseFrontmatter('\uFEFF---\ndraft: true\n---\n# Secret');
+    assert.equal(data.draft, true);
+    assert.equal(content, '# Secret');
+  });
+
   it('handles CRLF line endings cleanly', () => {
     const src = '---\r\ntitle: CRLF Test\r\n---\r\n\r\nParagraph';
     const { data, content } = parseFrontmatter(src);

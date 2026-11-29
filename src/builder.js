@@ -111,18 +111,20 @@ export async function assertSafeOutDir(config) {
 export function assertNoOutputCollisions(entries) {
   const fileMap = new Map();
   const dirMap = new Map();
+  const collisionKey = (value) => value.normalize('NFC').toLowerCase();
 
   for (const entry of entries) {
     const norm = path.posix.normalize(entry.outRelPath.replace(/\\/g, '/').replace(/^\/+/, ''));
+    const normKey = collisionKey(norm);
 
-    if (fileMap.has(norm)) {
+    if (fileMap.has(normKey)) {
       throw new Error(
-        `Output path collision on "${norm}" between ${fileMap.get(norm)} and ${entry.source}.`,
+        `Output path collision on "${norm}" between ${fileMap.get(normKey)} and ${entry.source}.`,
       );
     }
-    if (dirMap.has(norm)) {
+    if (dirMap.has(normKey)) {
       throw new Error(
-        `Output path collision: file "${norm}" (${entry.source}) conflicts with directory needed by ${dirMap.get(norm)}.`,
+        `Output path collision: file "${norm}" (${entry.source}) conflicts with directory needed by ${dirMap.get(normKey)}.`,
       );
     }
 
@@ -130,20 +132,20 @@ export function assertNoOutputCollisions(entries) {
     const parts = norm.split('/');
     for (let i = 1; i < parts.length; i++) {
       const ancestor = parts.slice(0, i).join('/');
-      if (fileMap.has(ancestor)) {
+      const ancestorKey = collisionKey(ancestor);
+      if (fileMap.has(ancestorKey)) {
         throw new Error(
-          `Output path collision: directory "${ancestor}" needed by "${norm}" (${entry.source}) conflicts with file ${fileMap.get(ancestor)}.`,
+          `Output path collision: directory "${ancestor}" needed by "${norm}" (${entry.source}) conflicts with file ${fileMap.get(ancestorKey)}.`,
         );
       }
-      if (!dirMap.has(ancestor)) {
-        dirMap.set(ancestor, `"${norm}" (${entry.source})`);
+      if (!dirMap.has(ancestorKey)) {
+        dirMap.set(ancestorKey, `"${norm}" (${entry.source})`);
       }
     }
 
-    fileMap.set(norm, entry.source);
+    fileMap.set(normKey, entry.source);
   }
 }
-
 async function listStaticFiles(staticDirAbs) {
   const results = [];
   async function walk(dirAbs) {
@@ -255,6 +257,14 @@ export async function buildSite(options = {}) {
     nav: config.nav,
   });
 
+  if (!renderedPages.some((page) => page.route === '/')) {
+    brokenLinks.push({
+      source: 'site',
+      link: '/',
+      reason: 'No generated page serves the site root required by the shared home links',
+    });
+  }
+
   if (brokenLinks.length > 0 && config.onBrokenLinks !== 'ignore') {
     const summary = brokenLinks
       .map((b) => `  - [${b.source}] "${b.link}": ${b.reason}`)
@@ -324,7 +334,12 @@ export async function buildSite(options = {}) {
       // 7. Swap stageDir into config.outDirAbs
       let hadExisting = false;
       try {
-        await fs.lstat(config.outDirAbs);
+        const outStat = await fs.lstat(config.outDirAbs);
+        if (!outStat.isDirectory()) {
+          throw new Error(
+            `Refusing to replace output path "${config.outDirAbs}" because it exists and is not a directory.`,
+          );
+        }
         hadExisting = true;
       } catch (err) {
         if (err.code !== 'ENOENT') throw err;

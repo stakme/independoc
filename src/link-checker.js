@@ -39,7 +39,8 @@ export function splitUrlParts(url) {
   const withoutHash = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
   const queryIdx = withoutHash.indexOf('?');
   const pathname = queryIdx >= 0 ? withoutHash.slice(0, queryIdx) : withoutHash;
-  return { pathname, hash };
+  const query = queryIdx >= 0 ? withoutHash.slice(queryIdx) : '';
+  return { pathname, query, hash };
 }
 
 /**
@@ -271,8 +272,13 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
       return rawUrl;
     }
 
-    const { pathname, hash } = splitUrlParts(rawUrl);
-    const suffix = hash ? `#${hash}` : '';
+    const { pathname, query, hash } = splitUrlParts(rawUrl);
+    const suffix = `${query}${hash ? `#${hash}` : ''}`;
+    const lookupPathname = decodePathForMatch(pathname);
+
+    if (!pathname) {
+      return suffix;
+    }
 
     // Root-relative path (`/getting-started/` or `/images/logo.png`)
     if (pathname.startsWith('/')) {
@@ -281,7 +287,7 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
 
     // Resolve relative to current doc's source directory inside `docs/`
     const candidateRel = path.posix.normalize(
-      currentDirPosix === '.' ? pathname : path.posix.join(currentDirPosix, pathname),
+      currentDirPosix === '.' ? lookupPathname : path.posix.join(currentDirPosix, lookupPathname),
     );
 
     if (!isImage) {
@@ -306,7 +312,7 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
     }
 
     // Fallback: resolve relative to current page's route URL
-    const resolvedFromRoute = path.posix.normalize(path.posix.join(currentDoc.route, pathname));
+    const resolvedFromRoute = path.posix.normalize(path.posix.join(currentDoc.route, lookupPathname));
     return withBasePath(resolvedFromRoute, basePath) + suffix;
   };
 }
@@ -378,7 +384,8 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     }
 
     // Strip basePath to obtain site-root path
-    const sitePath = stripBasePath(pathname, basePath);
+    const rawSitePath = stripBasePath(pathname, basePath);
+    const sitePath = rawSitePath === null ? null : decodePathForMatch(rawSitePath);
     if (sitePath === null) {
       issues.push({
         source,
@@ -539,4 +546,11 @@ function safeDecode(value) {
   } catch {
     return value;
   }
+}
+
+function decodePathForMatch(value) {
+  return String(value)
+    .split(/(%2f|%5c)/i)
+    .map((part) => (/^%(?:2f|5c)$/i.test(part) ? part : safeDecode(part)))
+    .join('');
 }

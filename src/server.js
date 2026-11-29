@@ -168,7 +168,6 @@ export async function startDevServer(options = {}) {
   let buildResult = await buildSite({ cwd, configPath, overrides, devMode: true, write: true });
   const sseClients = new Set();
   const watchers = [];
-  let watchedSignature = '';
   let closed = false;
 
   function broadcastReload() {
@@ -190,24 +189,36 @@ export async function startDevServer(options = {}) {
 
   function syncWatchers(config) {
     if (!watch || closed) return;
-    const watchTargets = [config.docsDirAbs, config.staticDirAbs, config.configPath].filter(Boolean);
-    const nextSig = watchTargets.join('\0');
-    if (nextSig === watchedSignature && watchers.length > 0) return;
-
     closeWatchers();
-    watchedSignature = nextSig;
 
-    for (const target of watchTargets) {
+    const addWatcher = (target, recursive, shouldReact = () => true) => {
       try {
         const stat = fs.statSync(target);
-        const watcher = fs.watch(target, { recursive: stat.isDirectory() }, (_event, filename) => {
-          scheduleRebuild(filename || path.basename(target));
+        const watcher = fs.watch(target, { recursive: recursive && stat.isDirectory() }, (_event, filename) => {
+          const name = filename == null ? '' : String(filename);
+          if (!shouldReact(name)) return;
+          scheduleRebuild(name || path.basename(target));
         });
         watchers.push(watcher);
+        return true;
       } catch {
-        // Optional directory (e.g., static/) may not exist yet
+        return false;
       }
+    };
+
+    addWatcher(config.docsDirAbs, true);
+
+    if (config.staticDirAbs && !addWatcher(config.staticDirAbs, true)) {
+      const staticName = path.basename(config.staticDirAbs);
+      addWatcher(path.dirname(config.staticDirAbs), false, (name) => name === staticName);
     }
+
+    if (config.configPath) {
+      const configName = path.basename(config.configPath);
+      addWatcher(config.configPath, false);
+      addWatcher(path.dirname(config.configPath), false, (name) => name === configName);
+    }
+
   }
 
   // Serialize rebuilds so overlapping saves never corrupt output or race with each other

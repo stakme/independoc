@@ -121,7 +121,7 @@ function splitInlineArray(input) {
  * @returns {{ data: Record<string, any>, content: string }}
  */
 export function parseFrontmatter(source) {
-  const normalized = source.replace(/\r\n?/g, '\n');
+  const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (!normalized.startsWith('---\n') && normalized !== '---') {
     return { data: {}, content: normalized };
   }
