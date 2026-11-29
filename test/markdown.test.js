@@ -445,6 +445,21 @@ describe('renderMarkdown', () => {
     }
   });
 
+  it('ignores admonition delimiters inside fenced code opened on a list marker', () => {
+    const md = [
+      ':::note',
+      '- ```text',
+      '  :::',
+      '  ```',
+      ':::',
+      '## 次の手順',
+    ].join('\n');
+
+    const res = renderMarkdown(md);
+    assert.match(res.html, /<code class="language-text">:::<\/code>/);
+    assert.ok(res.headings.some((h) => h.id === '次の手順'));
+  });
+
   it('closes multi-line custom elements before trailing HTML comments', () => {
     const md = [
       '<nd-details>',
