@@ -65,13 +65,13 @@ description: 対応している Markdown 記法と、React / MDX なしで使え
 - **コンポーネント形式のコールアウト**：
 
 <nd-callout type="info" title="条件付きスクリプト読み込み">
-  組み込みの <code>components.js</code> は、実際に <code>&lt;nd-*&gt;</code> 要素を含むページでのみ読み込まれます。通常のテキストページには一切配信されません。
+  組み込みの `components.js` は、実際に `<nd-*>` 要素を含むページでのみ読み込まれます。通常のテキストページには一切配信されません。
 </nd-callout>
 
 - **折りたたみ（`<nd-details>` または標準 `<details>`）**：
 
 <nd-details summary="クリックして詳細を展開">
-  標準の HTML `&lt;details&gt;` 要素に展開されるため、キーボード操作やスクリーンリーダーでも自然に扱えます。内側に `&lt;nd-tabs&gt;` を入れてもグループ同期が維持されます。
+  標準の HTML `<details>` 要素に展開されるため、キーボード操作やスクリーンリーダーでも自然に扱えます。内側に `<nd-tabs>` を入れてもグループ同期が維持されます。
 </nd-details>
 
 ## シンタックスハイライト対応言語
