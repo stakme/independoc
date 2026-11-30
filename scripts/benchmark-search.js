@@ -52,7 +52,7 @@ async function sizes(dir) {
       total += size;
       const posting = /^([12])-[0-9a-f]+\.json$/.test(entry.name) && path.basename(entry.parentPath) === 'search-data';
       const manifest = ['search-index.json', 'search-manifest.json'].includes(entry.name);
-      if (posting || manifest || path.relative(dir, file).startsWith('search-data/')) index += size;
+      if (manifest || path.relative(dir, file).startsWith(`search-data${path.sep}`)) index += size;
       if (posting || manifest) maxIndex = Math.max(maxIndex, size);
       if (posting) {
         largestPosting = Math.max(largestPosting, size);
