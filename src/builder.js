@@ -8,6 +8,7 @@ import { renderMarkdown } from './markdown.js';
 import { escapeHtml } from './highlight.js';
 import { createLinkResolver, checkLinks } from './link-checker.js';
 import { buildSearchIndex } from './search.js';
+import { buildShardedSearchAssets } from './sharded-search.js';
 import { createBuildContexts } from './contexts.js';
 import { joinRoutePrefix, joinUrlPrefix } from './i18n.js';
 import { slugify } from './markdown.js';
@@ -16,7 +17,7 @@ import { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
 import { renderPage, render404Page, renderTagsIndexPage, renderTagPage } from './template.js';
 
 const CLIENT_DIR = fileURLToPath(new URL('./client', import.meta.url));
-const BUILTIN_CLIENT_ASSETS = ['theme.css', 'site.js', 'components.js'];
+const BUILTIN_CLIENT_ASSETS = ['theme.css', 'site.js', 'components.js', 'search.js'];
 
 /**
  * Ensure `targetAbs` stays strictly inside `rootAbs` (prevents path traversal).
@@ -499,6 +500,14 @@ export async function buildSite(options = {}) {
   const llmsTxt = generateLlms ? buildLlmsTxt(contextData, config) : null;
   const llmsFullTxt = generateLlmsFull ? buildLlmsFullTxt(contextData, config) : null;
 
+  const searchAssets = contextData.flatMap(({ context, pages }) => {
+    if (config.search?.mode === 'sharded') return buildShardedSearchAssets(pages, context);
+    return [{
+      url: context.searchIndexRoute,
+      outRelPath: context.searchIndexOutRel,
+      content: write ? JSON.stringify(buildSearchIndex(pages)) : null,
+    }];
+  });
   const manifest = [
     ...BUILTIN_CLIENT_ASSETS.map((f) => ({
       outRelPath: `assets/${f}`,
@@ -513,11 +522,11 @@ export async function buildSite(options = {}) {
       outRelPath: a.outRelPath,
       source: `static asset "${a.outRelPath}"`,
     })),
+    ...searchAssets.map((asset) => ({
+      outRelPath: asset.outRelPath,
+      source: `generated search asset "${asset.url}"`,
+    })),
     ...contextData.flatMap((data) => [
-      {
-        outRelPath: data.context.searchIndexOutRel,
-        source: `generated search index for ${data.context.key}`,
-      },
       ...data.assets.map((a) => ({
         outRelPath: a.outRelPath,
         source: `docs asset "${a.relFromDocs}" (${data.context.key})`,
@@ -537,7 +546,7 @@ export async function buildSite(options = {}) {
   const assetUrls = new Set([
     ...BUILTIN_CLIENT_ASSETS.map((f) => `/assets/${f}`),
     '/404.html',
-    ...contexts.map((ctx) => ctx.searchIndexRoute),
+    ...searchAssets.map((asset) => asset.url),
     ...staticAssets.map((a) => a.url),
     ...contextData.flatMap((data) => data.assets.map((a) => a.url)),
     ...(sitemapXml ? ['/sitemap.xml'] : []),
@@ -600,12 +609,16 @@ export async function buildSite(options = {}) {
         await fs.copyFile(asset.absPath, destAbs);
       }
 
-      for (const data of contextData) {
-        const searchIndex = buildSearchIndex(data.pages);
-        const searchDest = path.join(stageDir, data.context.searchIndexOutRel);
+      const searchDirs = new Set();
+      for (const asset of searchAssets) {
+        const searchDest = path.join(stageDir, asset.outRelPath);
         assertWithinDir(stageDir, searchDest);
-        await fs.mkdir(path.dirname(searchDest), { recursive: true });
-        await fs.writeFile(searchDest, JSON.stringify(searchIndex), 'utf8');
+        const dir = path.dirname(searchDest);
+        if (!searchDirs.has(dir)) {
+          await fs.mkdir(dir, { recursive: true });
+          searchDirs.add(dir);
+        }
+        await fs.writeFile(searchDest, asset.content, 'utf8');
       }
 
       for (const output of allOutputPages) {

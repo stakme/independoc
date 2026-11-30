@@ -17,7 +17,7 @@ nulldepdoc <command> [options]
 
 | コマンド | 説明 |
 |---|---|
-| `build` | 静的ドキュメントサイト（HTML / CSS / JS / `search-index.json` / `sitemap.xml` / `llms.txt` / `404.html`）を生成 |
+| `build` | 静的ドキュメントサイト（HTML / CSS / JS / 検索インデックス / `sitemap.xml` / `llms.txt` / `404.html`）を生成 |
 | `serve` | ファイル変更監視＋SSE ライブリロード付きのローカルプレビューサーバーを起動 |
 | `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を厳格検証 |
 | `init [dir]` | 最小構成の `nulldepdoc.config.json` とサンプル `docs/` をスキャフォールド |
@@ -31,6 +31,7 @@ nulldepdoc <command> [options]
 | `-d, --docs <dir>` | `docs` | 入力 Markdown ディレクトリ |
 | `-o, --out <dir>` | `dist` | 出力先ディレクトリ |
 | `-b, --base <path>` | `/` | サブパス公開用のベースパス（例：`/nulldepdoc/`） |
+| `--site-url <url>` | 設定値 | canonical・sitemap・llms URLに使う絶対オリジン |
 | `-p, --port <number>` | `3000` | `serve` の待受ポート |
 | `--host <address>` | `127.0.0.1` | `serve` のバインドホスト（`::1` 等の IPv6 対応） |
 | `--include-drafts` | `false` | `draft: true` のページを含める |
