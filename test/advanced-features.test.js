@@ -113,11 +113,13 @@ describe('tags, SEO, and operational UX', () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
         'docs/index.md': '# Home',
-        'nulldepdoc.config.json': JSON.stringify({ title: 'T', onBrokenLinks: 'error' }),
+        'nulldepdoc.config.json': JSON.stringify({ title: 'T', siteUrl: 'https://old.example.com', onBrokenLinks: 'error' }),
       });
-      await execFileAsync(process.execPath, [CLI, 'build', '--site-url', 'https://docs.example.com'], { cwd: tmp });
+      await execFileAsync(process.execPath, [CLI, 'build', '--site-url', 'https://docs.example.com', '--base', '/docs/'], { cwd: tmp });
       const html = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
-      assert.match(html, /<link rel="canonical" href="https:\/\/docs\.example\.com\/">/);
+      assert.match(html, /<link rel="canonical" href="https:\/\/docs\.example\.com\/docs\/">/);
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'sitemap.xml'), 'utf8'), /https:\/\/docs\.example\.com\/docs\//);
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'llms.txt'), 'utf8'), /https:\/\/docs\.example\.com\/docs\//);
     });
   });
 });
