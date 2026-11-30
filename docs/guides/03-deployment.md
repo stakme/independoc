@@ -2,11 +2,12 @@
 title: GitHub Pages・静的ホスティングへのデプロイ
 sidebar_position: 3
 description: GitHub Actions を使った npm install 不要の GitHub Pages 自動公開と各種静的ホスティング手順
+tags: [deployment, github-pages, seo]
 ---
 
 # GitHub Pages・静的ホスティングへのデプロイ
 
-`nulldepdoc build` の生成物（`dist/`）は純粋な静的ファイル（HTML / CSS / JS / JSON）のみです。サーバーサイドの Node.js 実行環境は不要で、あらゆる静的ホスティングにそのまま配置できます。
+`nulldepdoc build` の生成物（`dist/`）は純粋な静的ファイル（HTML / CSS / JS / JSON / XML / TXT）のみです。サーバーサイドの Node.js 実行環境は不要で、あらゆる静的ホスティングにそのまま配置できます。
 
 ## GitHub Pages（GitHub Actions）で自動公開する
 
@@ -14,9 +15,13 @@ description: GitHub Actions を使った npm install 不要の GitHub Pages 自�
 
 ### 1. リポジトリ側の初期設定（1 回のみ）
 
-1. GitHub リポジトリの **Settings → Pages** を開く
-2. **Build and deployment → Source** を **GitHub Actions** に変更する
-3. ワークフローのマージ後に Source を変更した場合は自動起動されないため、**Actions → Deploy Docs to GitHub Pages → Run workflow** で初回デプロイを手動実行する（または次の `main` への push 時に自動公開されます）
+<nd-steps>
+
+1. GitHub リポジトリの **Settings → Pages** を開きます。
+2. **Build and deployment → Source** を **GitHub Actions** に変更します。
+3. ワークフローのマージ後に Source を変更した場合は自動起動されないため、**Actions → Deploy Docs to GitHub Pages → Run workflow** で初回デプロイを手動実行します（以降は `main` への push ごとに自動公開されます）。
+
+</nd-steps>
 
 :::note[プライベートリポジトリでの利用について]
 GitHub Pages をプライベートリポジトリで公開するには GitHub Pro / Team / Enterprise プランが必要です。公開リポジトリ（Public）であれば無料プランでも利用できます。
@@ -24,9 +29,9 @@ GitHub Pages をプライベートリポジトリで公開するには GitHub Pr
 
 ### 2. ワークフローの仕組み（`.github/workflows/pages.yml`）
 
-`actions/configure-pages` の出力 `base_path` をそのまま `--base` に渡しているため、プロジェクトページ（`https://<user>.github.io/<repo>/`）でもカスタムドメイン（`/`）でも設定を書き換えずに動作します。
+`actions/configure-pages` の出力 `base_path` をそのまま `--base` に渡しているため、プロジェクトページ（`https://<user>.github.io/<repo>/`）でもカスタムドメイン（`/`）でも設定を書き換えずに動作します。また、`showLastUpdated: true` で各ファイルの Git 更新日を取得するため `fetch-depth: 0` を指定しています。
 
-```yaml title=".github/workflows/pages.yml"
+```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
 name: Deploy Docs to GitHub Pages
 
 on:
@@ -48,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22

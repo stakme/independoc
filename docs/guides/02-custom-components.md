@@ -2,6 +2,7 @@
 title: 独自 Web Components の作り方
 sidebar_position: 2
 description: React やバンドラなしでチーム独自の対話コンポーネントを Markdown に埋め込む手順
+tags: [web-components, guide]
 ---
 
 # 独自 Web Components の作り方
@@ -10,59 +11,69 @@ description: React やバンドラなしでチーム独自の対話コンポー�
 
 ## 3 ステップで追加する
 
-### 1. `static/` にバニラ JS の Custom Element を置く
+<nd-steps>
 
-タグ名には必ずハイフン（`-`）を含めます（Web 標準の仕様）。
+1. **`static/` にバニラ JS の Custom Element を置く**
 
-```js title="static/hello-counter.js"
-class HelloCounter extends HTMLElement {
-  connectedCallback() {
-    if (this._initialized) return;
-    this._initialized = true;
+   タグ名には必ずハイフン（`-`）を含めます（Web 標準の仕様）。
 
-    let count = Number(this.getAttribute('start') || 0);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'nd-icon-btn';
+   ```js title="static/hello-counter.js" {1,19,27} showLineNumbers
+   class HelloCounter extends HTMLElement {
+     connectedCallback() {
+       if (this._initialized) return;
+       this._initialized = true;
 
-    const update = () => {
-      btn.textContent = `クリック回数: ${count}`;
-    };
-    btn.addEventListener('click', () => {
-      count += 1;
-      update();
-    });
-    update();
-    this.append(btn);
-  }
-}
+       const initial = Number(this.getAttribute('start') || 0);
+       let count = Number.isFinite(initial) ? initial : 0;
+       const label = this.getAttribute('label') || 'Clicks';
 
-if (!customElements.get('hello-counter')) {
-  customElements.define('hello-counter', HelloCounter);
-}
-```
+       this.innerHTML = '';
+       const btn = document.createElement('button');
+       btn.type = 'button';
+       btn.className = 'nd-icon-btn';
 
-### 2. `nulldepdoc.config.json` に登録する
+       const update = () => {
+         btn.textContent = `${label}: ${count}`;
+       };
+       btn.addEventListener('click', () => {
+         count += 1;
+         update();
+       });
+       update();
+       this.append(btn);
+     }
+   }
 
-```json title="nulldepdoc.config.json"
-{
-  "customScripts": ["/hello-counter.js"]
-}
-```
+   if (!customElements.get('hello-counter')) {
+     customElements.define('hello-counter', HelloCounter);
+   }
+   ```
 
-### 3. Markdown にそのまま書く
+2. **`nulldepdoc.config.json` に登録する**
 
-```markdown
-<hello-counter start="1"></hello-counter>
-```
+   ```json title="nulldepdoc.config.json" {2}
+   {
+     "customScripts": ["/hello-counter.js"]
+   }
+   ```
 
-## 実際に動いている例（`<site-dep-compare>`）
+3. **Markdown にそのまま書く**
 
-このドキュメントサイト自身も、`static/dep-compare.js` と `static/site-custom.css` を登録して以下の比較ウィジェットを動かしています。ボタンを押して表示を切り替えられます。
+   ```markdown
+   <hello-counter start="1" label="クリック回数" reset-label="リセット">
+     <p>JavaScript が無効な環境では、このフォールバック説明文が表示されます。</p>
+   </hello-counter>
+   ```
 
-<site-dep-compare>
+</nd-steps>
+
+## 実際に動いている例（`<hello-counter>`）
+
+このドキュメントサイト自身も `static/hello-counter.js` を登録し、以下のカスタム要素をそのまま動かしています。ボタンを押してカウントとリセットを試せます。
+
+<hello-counter start="1" label="クリック回数" reset-label="リセット">
   <p>JavaScript が無効な環境では、このフォールバック説明文がそのまま表示されます。</p>
-</site-dep-compare>
+</hello-counter>
 
 :::tip[プログレッシブエンハンスメントのコツ]
 カスタム要素の内側に通常のテキストや表をフォールバックとして書いておくと、JavaScript が無効なブラウザやクローラー、ローカル全文検索インデックスにも内容がしっかり残ります。

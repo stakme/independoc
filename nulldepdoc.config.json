@@ -8,13 +8,122 @@
   "lang": "ja",
   "onBrokenLinks": "error",
   "customCss": "/site-custom.css",
-  "customScripts": ["/dep-compare.js"],
+  "customScripts": ["/hello-counter.js"],
+  "breadcrumbs": true,
+  "editBaseUrl": "https://github.com/stakme/nulldepdoc/edit/main/docs/",
+  "showLastUpdated": true,
+  "siteUrl": "https://stakme.github.io",
+  "seo": {
+    "ogImage": "/og-image.svg",
+    "twitterCard": "summary_large_image",
+    "sitemap": true
+  },
+  "llmsTxt": {
+    "enabled": true,
+    "full": true
+  },
+  "tags": {
+    "enabled": true,
+    "baseRoute": "/tags/"
+  },
+  "bottomLink": {
+    "label": "GitHub — stakme/nulldepdoc",
+    "href": "https://github.com/stakme/nulldepdoc"
+  },
   "nav": [
     { "label": "はじめに", "href": "/getting-started/" },
     { "label": "記法・コンポーネント", "href": "/markdown-and-components/" },
     { "label": "設定", "href": "/configuration/" },
+    { "label": "タグ", "href": "/tags/" },
     { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
     { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
   ],
-  "footer": "Built with nulldepdoc itself — 0 npm dependencies."
+  "footer": "Built with nulldepdoc itself — 0 npm dependencies.",
+  "i18n": {
+    "defaultLocale": "ja",
+    "locales": ["ja", "en", "zh"],
+    "prefixDefaultLocale": false,
+    "fallbackToDefault": false,
+    "localeConfigs": {
+      "ja": {
+        "label": "日本語",
+        "htmlLang": "ja",
+        "docsDir": "docs",
+        "title": "nulldepdoc",
+        "tagline": "完全ゼロ依存で動く、Node.js 標準 API + Web Components 製の静的ドキュメントサイト生成基盤",
+        "footer": "Built with nulldepdoc itself — 0 npm dependencies.",
+        "nav": [
+          { "label": "はじめに", "href": "/getting-started/" },
+          { "label": "記法・コンポーネント", "href": "/markdown-and-components/" },
+          { "label": "設定", "href": "/configuration/" },
+          { "label": "タグ", "href": "/tags/" },
+          { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
+          { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+        ]
+      },
+      "en": {
+        "label": "English",
+        "htmlLang": "en",
+        "docsDir": "i18n/en/docs",
+        "title": "nulldepdoc",
+        "tagline": "Zero-dependency static documentation site generator powered by Node.js standard APIs and Web Components.",
+        "footer": "Built with nulldepdoc itself — 0 npm dependencies.",
+        "nav": [
+          { "label": "Getting Started", "href": "/getting-started/" },
+          { "label": "Markdown & Components", "href": "/markdown-and-components/" },
+          { "label": "Configuration", "href": "/configuration/" },
+          { "label": "Tags", "href": "/tags/" },
+          { "label": "Guides", "href": "/guides/zero-dependency-design/" },
+          { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+        ]
+      },
+      "zh": {
+        "label": "中文",
+        "htmlLang": "zh-CN",
+        "docsDir": "i18n/zh/docs",
+        "title": "nulldepdoc",
+        "tagline": "完全零依赖的静态文档站点生成器，基于 Node.js 标准 API 与 Web Components 构建。",
+        "footer": "由 nulldepdoc 自身构建 — 0 个 npm 依赖。",
+        "nav": [
+          { "label": "快速开始", "href": "/getting-started/" },
+          { "label": "语法与组件", "href": "/markdown-and-components/" },
+          { "label": "配置", "href": "/configuration/" },
+          { "label": "标签", "href": "/tags/" },
+          { "label": "指南", "href": "/guides/zero-dependency-design/" },
+          { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+        ],
+        "messages": {
+          "skipToContent": "跳转到正文",
+          "menu": "菜单",
+          "search": "搜索",
+          "searchPlaceholder": "搜索文档…",
+          "searchEmpty": "输入关键词以搜索文档…",
+          "searchNoResults": "未找到匹配的文档。",
+          "onThisPage": "本页目录",
+          "previous": "← 上一页",
+          "next": "下一页 →",
+          "theme": "主题",
+          "light": "浅色",
+          "dark": "深色",
+          "copy": "复制",
+          "copied": "已复制",
+          "copyError": "复制失败",
+          "notFoundTitle": "404 — 页面未找到",
+          "notFoundBody": "您访问的页面不存在或已被移动。",
+          "returnHome": "返回首页",
+          "editThisPage": "编辑此页",
+          "lastUpdated": "最后更新",
+          "tags": "标签",
+          "language": "语言",
+          "version": "版本",
+          "untranslatedFallback": "此页面尚未翻译，当前显示默认语言内容。",
+          "unmaintainedVersion": "此文档对应较旧的版本。",
+          "unreleasedVersion": "此文档对应尚未发布的版本。",
+          "latestVersionLink": "查看此页面的最新版本",
+          "breadcrumb": "面包屑导航",
+          "home": "首页"
+        }
+      }
+    }
+  }
 }
