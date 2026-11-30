@@ -270,6 +270,38 @@ test('manifest, shard, and document failures can be retried without caching an e
   assert.deepEqual([...new Set(requested)].map((url) => requested.filter((r) => r === url).length), [2, 2, 2]);
 });
 
+test('retry revalidates and reranks after the deployment removes an old document asset', async (t) => {
+  const original = page(0, { title: 'Earlier title', body: '検索語' });
+  let assets = assetsFor([original]);
+  const requested = [];
+  const ui = await mountSearch(t, (url, options) => {
+    requested.push({ url, cache: options?.cache });
+    return assets.has(url) ? new Response(assets.get(url)) : new Response(null, { status: 404 });
+  });
+  ui.open();
+  await setImmediate();
+  const oldDocument = new URL(`${JSON.parse(assets.get(indexUrl)).documentsDir}0.json`, indexUrl).href;
+  // Keep the 検索語 shard while moving the matching page to a new ID and generation.
+  const newAssets = assetsFor([page(1), { ...original, title: 'EARLIER TITLE' }]);
+  const oldManifest = JSON.parse(assets.get(indexUrl));
+  const [, , oldShard] = oldManifest.ranges[1].find(([first, last]) => first <= '検索' && '検索' <= last);
+  const oldShardUrl = new URL(oldShard, indexUrl).href;
+  newAssets.set(oldShardUrl, assets.get(oldShardUrl));
+  assets = newAssets;
+
+  ui.type('検索');
+  await setImmediate();
+  assert.equal(requested.at(-1).url, oldDocument);
+  assert.match(ui.results.innerHTML, /Press Enter to retry/);
+  ui.retry();
+  await setImmediate();
+  assert.deepEqual(requested.filter(({ url }) => url === indexUrl), [
+    { url: indexUrl, cache: undefined }, { url: indexUrl, cache: 'reload' },
+  ]);
+  assert.match(requested.at(-1).url, /\/1\.json$/);
+  assert.match(ui.results.innerHTML, /EARLIER TITLE/);
+});
+
 test('CLI builds both search modes and resolves relative assets for each locale and version', async (t) => {
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-search-'));
   t.after(() => fs.rm(cwd, { recursive: true, force: true }));

@@ -1,6 +1,6 @@
 /* nulldepdoc minimal site runtime — theme toggle, mobile drawer, code copy, local search, scroll spy */
 
-import { createSearchEngine, parseSearchQuery, renderSearchResults } from './search.js';
+import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSearchResults } from './search.js';
 
 (() => {
   const root = document.documentElement;
@@ -146,7 +146,8 @@ import { createSearchEngine, parseSearchQuery, renderSearchResults } from './sea
   const searchResults = document.getElementById('nd-search-results');
 
   const indexRoute = root.dataset.searchIndex || '/search-index.json';
-  const engine = createSearchEngine(new URL(withBase(indexRoute), document.baseURI).href);
+  const indexUrl = new URL(withBase(indexRoute), document.baseURI).href;
+  let engine = createSearchEngine(indexUrl);
   let searchRun = 0;
   let searchFailed = false;
   let activeIndex = -1;
@@ -186,28 +187,33 @@ import { createSearchEngine, parseSearchQuery, renderSearchResults } from './sea
   async function runSearch(query, preload = false) {
     if (!searchResults) return;
     const run = ++searchRun;
+    const currentEngine = engine;
     searchFailed = false;
     const parsed = parseSearchQuery(query);
     const empty = parsed.terms.length === 0 && parsed.tagFilters.length === 0;
     showSearchMessage(empty ? messages.searchEmpty : messages.searchLoading);
     try {
       if (empty) {
-        if (preload) await engine.load();
+        if (preload) await currentEngine.load();
         return;
       }
-      const ranked = await engine.rank(parsed);
+      const ranked = await currentEngine.rank(parsed);
       // A superseded input does not need its result documents.
       if (run !== searchRun || !searchDialog.open) return;
       if (ranked.length === 0) {
         showSearchMessage(messages.searchNoResults);
         return;
       }
-      const docs = await engine.readDocuments(ranked);
+      const docs = await currentEngine.readDocuments(ranked);
       if (run !== searchRun || !searchDialog.open) return;
       searchResults.innerHTML = renderSearchResults(docs, parsed, toHref);
       setActiveResult(0);
-    } catch {
+    } catch (error) {
       if (run !== searchRun || !searchDialog.open) return;
+      if (error instanceof MissingSearchAssetError) {
+        // Re-rank against a fresh manifest on retry so IDs stay scoped to one build.
+        engine = createSearchEngine(indexUrl, (url) => fetch(url, url === indexUrl ? { cache: 'reload' } : undefined));
+      }
       searchFailed = true;
       showSearchMessage(messages.searchError);
     }

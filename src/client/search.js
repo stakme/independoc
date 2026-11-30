@@ -81,6 +81,8 @@ function rankSimple(docs, { terms, tagFilters }) {
   return topResults(scores);
 }
 
+export class MissingSearchAssetError extends Error {}
+
 function findShard(ranges, key) {
   let start = 0;
   let end = ranges.length - 1;
@@ -196,7 +198,13 @@ export function createSearchEngine(indexUrl, fetchResource = globalThis.fetch) {
     if (!requests.has(url)) {
       const pending = Promise.resolve().then(async () => {
         const response = await fetchResource(url);
-        if (!response.ok) throw new Error(`Search request failed (${response.status})`);
+        if (!response.ok) {
+          const message = `Search request failed (${response.status})`;
+          if (url !== indexUrl && [404, 410].includes(response.status)) {
+            throw new MissingSearchAssetError(message);
+          }
+          throw new Error(message);
+        }
         return decode(await response.json());
       }).catch((error) => {
         requests.delete(url);
