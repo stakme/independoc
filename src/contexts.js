@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { normalizeI18nConfig, joinRoutePrefix } from './i18n.js';
+import { normalizeI18nConfig } from './i18n.js';
 import { normalizeVersionsConfig } from './versioning.js';
 
 function combinePrefixes(localePrefix, versionPath) {
@@ -19,6 +19,7 @@ export function createBuildContexts(config) {
   const i18n = normalizeI18nConfig(config);
   const versioning = normalizeVersionsConfig(config);
   const contexts = [];
+  const searchFile = config.search?.mode === 'sharded' ? 'search-manifest.json' : 'search-index.json';
 
   for (const locale of i18n.locales) {
     for (const version of versioning.versions) {
@@ -39,6 +40,7 @@ export function createBuildContexts(config) {
       }
 
       const routePrefix = combinePrefixes(locale.routePrefix, versioning.enabled ? version.path : '');
+      const searchIndexRoute = `${routePrefix}${searchFile}`;
       contexts.push({
         key: `${locale.locale}:${version.key}`,
         locale,
@@ -47,17 +49,10 @@ export function createBuildContexts(config) {
         rootRoute: routePrefix,
         docsDirRel,
         docsDirAbs,
-        searchIndexRoute: joinRoutePrefix(routePrefix, '/search-index.json').replace(/\/$/, '.json').replace('json.json', 'json'),
+        searchIndexRoute,
+        searchIndexOutRel: searchIndexRoute.slice(1),
       });
     }
-  }
-
-  // `joinRoutePrefix` is for trailing-slash pages; compute exact JSON routes here.
-  for (const context of contexts) {
-    context.searchIndexRoute = context.routePrefix === '/'
-      ? '/search-index.json'
-      : `${context.routePrefix}search-index.json`;
-    context.searchIndexOutRel = context.searchIndexRoute.slice(1);
   }
 
   return { contexts, i18n, versioning };

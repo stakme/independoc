@@ -253,7 +253,7 @@ function defaultContext(config) {
     key: 'default',
     routePrefix: '/',
     rootRoute: '/',
-    searchIndexRoute: '/search-index.json',
+    searchIndexRoute: config.search?.mode === 'sharded' ? '/search-manifest.json' : '/search-index.json',
     locale: {
       locale: config.lang || 'en',
       htmlLang: config.lang || 'en',
@@ -368,7 +368,7 @@ export function renderPage({
   const alternateHead = renderAlternateLinks(alternateLinks, localizedConfig);
 
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(htmlLang)}" dir="${htmlDir}" data-base-path="${escapeHtml(basePath)}" data-search-index="${escapeHtml(searchIndexRoute)}" data-i18n-search-empty="${escapeHtml(messages.searchEmpty)}" data-i18n-search-no-results="${escapeHtml(messages.searchNoResults)}" data-i18n-copied="${escapeHtml(messages.copied)}" data-i18n-copy-error="${escapeHtml(messages.copyError)}" data-i18n-light="${escapeHtml(messages.light)}" data-i18n-dark="${escapeHtml(messages.dark)}">
+<html lang="${escapeHtml(htmlLang)}" dir="${htmlDir}" data-base-path="${escapeHtml(basePath)}" data-search-index="${escapeHtml(searchIndexRoute)}" data-i18n-search-empty="${escapeHtml(messages.searchEmpty)}" data-i18n-search-no-results="${escapeHtml(messages.searchNoResults)}" data-i18n-search-loading="${escapeHtml(messages.searchLoading)}" data-i18n-search-error="${escapeHtml(messages.searchError)}" data-i18n-copied="${escapeHtml(messages.copied)}" data-i18n-copy-error="${escapeHtml(messages.copyError)}" data-i18n-light="${escapeHtml(messages.light)}" data-i18n-dark="${escapeHtml(messages.dark)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -432,7 +432,7 @@ export function renderPage({
     <div id="nd-search-results" class="nd-search-dialog__results" role="listbox" aria-live="polite"></div>
   </dialog>
 
-  <script defer src="${escapeHtml(siteJsSrc)}"></script>
+  <script type="module" src="${escapeHtml(siteJsSrc)}"></script>
   ${componentsScript}
   ${customScripts}
   ${devMode ? renderDevReloadScript(basePath) : ''}

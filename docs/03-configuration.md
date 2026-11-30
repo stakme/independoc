@@ -41,6 +41,7 @@ description: nulldepdoc.config.json、Frontmatter、_category.json の全設定�
 | `lang` | `string` | `"en"` | `<html lang="...">` 属性値 |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 内部リンク・アンカー・`nav` リンク切れ検知時の挙動 |
 | `includeDrafts` | `boolean` | `false` | `draft: true` のページを出力対象に含めるかどうか |
+| `search.mode` | `"simple" \| "sharded"` | `"simple"` | 静的全文検索インデックスの配信方式 |
 | `nav` | `Array<{ label, href }>` | `[]` | 上部ナビゲーションバーのリンク一覧 |
 | `footer` | `string` | `""` | 記事下部に表示するフッター文字列 |
 | `customCss` | `string` | `""` | 追加読み込むカスタム CSS のパス（`static/` 配下など） |
@@ -110,6 +111,21 @@ sidebar_hidden: false
 
 Frontmatter の `tags` を持つページがある場合、記事内タグバッジ・`/tags/`・`/tags/<slug>/` が静的生成されます。タグは `slugify()` で正規化されるため日本語タグにも対応し、大小文字違いで同一スラッグになるタグは同一グループに統合されます。検索モーダルでは通常キーワードに加えて `tag:<keyword>` で絞り込めます。
 
+## 静的全文検索
+
+```json
+{
+  "search": { "mode": "sharded" }
+}
+```
+
+- **`simple`（既定）** — 検索を開くと、現在の言語・バージョンの `search-index.json` を1回取得します。文書量が小さく、1回の取得で済ませたいサイトに向いています。
+- **`sharded`** — 検索を開くと `search-manifest.json` だけを取得します。入力後に必要な索引を取得し、順位を決めてから最大12件の表示用データを取得します。同じ検索ダイアログを使う間は取得済みのデータを再利用します。検索用ファイルは各言語・バージョンの配下に生成されるため、ビルド出力全体を配信してください。
+
+実文書8ページでは、初回の識別子検索で約38 kB（`simple`）と約135 kB（`sharded`）を転送しました。日英混在の合成1万ページでは、珍しい識別子で約8.0 MB・1 GETと約87 kB・8 GETでした。頻出語では分割後も約695 kB・16 GET、1文字では約138 kB・14 GETを要し、サイト全体の生成サイズは約69 MBから約123 MBに増えました。
+
+小規模サイトは `simple` を使い、初回転送量が負担になるサイトでは、よく使う語で両方式の転送量・GET数とホスティングの容量を比較して選べます。分割の目安は非圧縮64 KiBです。頻出する1組だけで目安を超える場合は、その組が1ファイルになります。計測はリポジトリルートの `node scripts/benchmark-search.js` で再実行できます。
+
 ## SEO / AI エージェント向け出力
 
 ```json
@@ -171,7 +187,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 - `defaultLocale` は既定では `/` 配下、他ロケールは `/<locale>/` 配下に出力されます。
 - `prefixDefaultLocale: true` では全ロケールが `/<locale>/` 配下になり、ルートに言語判定付きリダイレクトページを生成します。
 - `fallbackToDefault: true` では、非デフォルトロケールに無い同相対パス文書をデフォルトロケールから生成し、未翻訳バナーと `data-fallback-locale` を付けます。
-- 検索インデックスはロケールごとに分離され（例：`/search-index.json`, `/en/search-index.json`）、言語切替 UI と `hreflang` メタが自動出力されます。
+- 検索インデックスはロケールごとに分離されます（例：`/search-index.json` と `/en/search-index.json`、分割モードでは `search-manifest.json`）。言語切替 UI と `hreflang` メタが自動出力されます。
 - ロケールコードは `../` や `/` を含められません。UI 文言は `localeConfigs.<locale>.messages` で上書きできます。
 
 ## ドキュメントバージョニング
