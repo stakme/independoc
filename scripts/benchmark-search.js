@@ -63,8 +63,7 @@ async function sizes(dir) {
   return { total, index, maxIndex, largestPosting, oversizedPostings };
 }
 
-async function measureQuery(serverUrl, mode, query) {
-  const parsed = parseSearchQuery(query);
+async function measureQuery(serverUrl, mode, query, incremental) {
   const filename = mode === 'simple' ? 'search-index.json' : 'search-manifest.json';
   let bytes = 0;
   let gets = 0;
@@ -78,7 +77,8 @@ async function measureQuery(serverUrl, mode, query) {
   function since(start) {
     return { bytes: bytes - start.bytes, gets: gets - start.gets, ms: performance.now() - start.time };
   }
-  async function search() {
+  async function search(text) {
+    const parsed = parseSearchQuery(text);
     const ranked = await engine.rank(parsed);
     if (ranked.length) renderSearchResults(await engine.readDocuments(ranked), parsed, (route) => route);
     return ranked.length;
@@ -86,10 +86,15 @@ async function measureQuery(serverUrl, mode, query) {
   const initial = mark();
   await engine.load();
   const open = since(initial);
-  const hits = await search();
+  if (incremental) {
+    for (let length = 1; length < query.length; length++) {
+      await search(query.slice(0, length));
+    }
+  }
+  const hits = await search(query);
   const cold = since(initial);
   const retry = mark();
-  assert.equal(await search(), hits);
+  assert.equal(await search(query), hits);
   return { open, cold, warm: since(retry), hits };
 }
 
@@ -102,6 +107,7 @@ function median(values) {
 async function measureCorpus(label, cwd, output, queries) {
   const builds = { simple: [], sharded: [] };
   const samples = { simple: {}, sharded: {} };
+  const scenarios = [...Object.entries(queries), ['rareTyped', queries.rare, true]];
   const server = http.createServer(async (req, res) => {
     if (!searchRequest.test(req.url)) {
       res.writeHead(404).end();
@@ -131,8 +137,8 @@ async function measureCorpus(label, cwd, output, queries) {
         } });
         builds[mode].push(performance.now() - started);
         pageCount = site.pageCount;
-        for (const [name, query] of Object.entries(queries)) {
-          (samples[mode][name] ??= []).push(await measureQuery(url, mode, query));
+        for (const [name, query, incremental] of scenarios) {
+          (samples[mode][name] ??= []).push(await measureQuery(url, mode, query, incremental));
         }
       }
     }
@@ -157,7 +163,7 @@ async function measureCorpus(label, cwd, output, queries) {
         queries,
       };
     }
-    for (const name of Object.keys(queries)) {
+    for (const [name] of scenarios) {
       assert.equal(results.simple.queries[name].hits, results.sharded.queries[name].hits);
     }
     console.log(JSON.stringify({ corpus: label, pageCount, ...results }));
