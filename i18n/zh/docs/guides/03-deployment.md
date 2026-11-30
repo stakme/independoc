@@ -30,7 +30,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/gui
 
 ### 2. 工作流说明（`.github/workflows/pages.yml`）
 
-工作流将 `actions/configure-pages` 输出的 `base_path` 直接传给 `--base`，因此无论是项目子路径页面（`https://<user>.github.io/<repo>/`）还是自定义域名（`/`）都无需修改配置。同时通过 `fetch-depth: 0` 拉取完整 Git 历史，确保 `showLastUpdated: true` 能获取每个文件真实的最近提交日期。
+工作流将 `actions/configure-pages` 输出的 `base_path` 传给 `--base`，并将 `origin` 传给 `--site-url`，因此无论使用项目子路径页面（`https://<user>.github.io/<repo>/`）还是自定义域名，canonical、sitemap 与 `llms.txt` 中的绝对 URL 都会指向实际公开主机。同时通过 `fetch-depth: 0` 拉取完整 Git 历史，确保 `showLastUpdated: true` 能获取每个文件真实的最近提交日期。
 
 ```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
 name: Deploy Docs to GitHub Pages
@@ -65,7 +65,14 @@ jobs:
       - name: Build static docs
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: node ./bin/nulldepdoc.js build --base "${PAGES_BASE_PATH:-/}" --strict-links
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: |
+          BASE_PATH="${PAGES_BASE_PATH:-/}"
+          SITE_URL_ARGS=()
+          if [ -n "${PAGES_ORIGIN}" ]; then
+            SITE_URL_ARGS+=(--site-url "${PAGES_ORIGIN}")
+          fi
+          node ./bin/nulldepdoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -83,13 +90,15 @@ jobs:
 
 ## 其他静态托管平台
 
+如果需要让 canonical、sitemap 或 `llms.txt` 中的绝对 URL 指向实际公开主机，请在构建时传入部署源地址，例如 `--site-url https://docs.example.com`。
+
 <nd-tabs group-id="hosting">
-  <nd-tab label="Cloudflare Pages / Netlify">
+  <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
     - **Build command**：`node ./bin/nulldepdoc.js build --strict-links`
     - **Output directory**：`dist`
     - **Node.js version**：`22` 或更高版本（无需依赖安装命令）
   </nd-tab>
-  <nd-tab label="内网 Nginx / Apache / S3">
+  <nd-tab label="内网 Nginx / Apache / S3" value="self-hosted">
     将 `dist/` 直接部署到网站根目录或子路径即可。由于所有页面均生成为 `<route>/index.html` 的目录索引结构，无需 SPA 重写规则。若部署在 Amazon S3，请开启静态网站托管并将默认索引文档设为 `index.html`，通过网站终端节点访问。
 
     ```bash

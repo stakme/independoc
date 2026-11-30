@@ -30,7 +30,7 @@ tags: [markdown, web-components, syntax-highlighting]
 `<nd-tabs>` と `<nd-tab>` の中には通常の Markdown（コードブロック・箇条書き・リンク等）をそのままネストできます。`group-id` を指定すると、同じグループ名のタブ選択がページ内・ページ間で `localStorage` に同期されます。
 
 <nd-tabs group-id="lang">
-  <nd-tab label="JavaScript">
+  <nd-tab label="JavaScript" value="javascript">
     ```js title="build.mjs" showLineNumbers
     import { buildSite } from 'nulldepdoc';
 
@@ -41,7 +41,7 @@ tags: [markdown, web-components, syntax-highlighting]
     console.log(`Built ${result.pageCount} pages in ${result.durationMs}ms`);
     ```
   </nd-tab>
-  <nd-tab label="JSON 設定">
+  <nd-tab label="JSON 設定" value="json">
     ```json title="nulldepdoc.config.json" showLineNumbers
     {
       "title": "Team Docs",
@@ -52,7 +52,7 @@ tags: [markdown, web-components, syntax-highlighting]
     }
     ```
   </nd-tab>
-  <nd-tab label="CLI">
+  <nd-tab label="CLI" value="cli">
     ```bash
     node ./bin/nulldepdoc.js check
     node ./bin/nulldepdoc.js build --base /team-docs/

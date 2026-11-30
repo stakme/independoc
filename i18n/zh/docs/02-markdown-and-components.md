@@ -31,7 +31,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-
 在 `<nd-tabs>` 和 `<nd-tab>` 内部可以直接嵌套标准 Markdown（代码块、列表、链接等）。指定 `group-id` 后，相同分组的选项卡切换状态会通过 `localStorage` 在页内及跨页自动同步。
 
 <nd-tabs group-id="lang">
-  <nd-tab label="JavaScript">
+  <nd-tab label="JavaScript" value="javascript">
     ```js title="build.mjs" showLineNumbers
     import { buildSite } from 'nulldepdoc';
 
@@ -42,7 +42,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-
     console.log(`Built ${result.pageCount} pages in ${result.durationMs}ms`);
     ```
   </nd-tab>
-  <nd-tab label="JSON 配置">
+  <nd-tab label="JSON 配置" value="json">
     ```json title="nulldepdoc.config.json" showLineNumbers
     {
       "title": "Team Docs",
@@ -53,7 +53,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-
     }
     ```
   </nd-tab>
-  <nd-tab label="CLI">
+  <nd-tab label="CLI" value="cli">
     ```bash
     node ./bin/nulldepdoc.js check
     node ./bin/nulldepdoc.js build --base /team-docs/

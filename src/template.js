@@ -447,13 +447,15 @@ export function renderTagsIndexPage({ config, context, sidebar, tags, devMode = 
     .join('\n');
   const base = (config.tags?.baseRoute || '/tags/').replace(/^\/+|\/+$/g, '');
   const route = joinRoutePrefix(context.routePrefix, `/${base}/`);
+  const tagsLabel = context.locale?.messages?.tags || 'Tags';
   return renderPage({
     page: {
       route,
       logicalRoute: `/${base}/`,
-      title: 'Tags',
+      title: tagsLabel,
       description: 'All documentation tags',
-      html: `<h1>Tags</h1><ul class="nd-tag-list">\n${rows}\n</ul>`,
+      html: `<h1>${escapeHtml(tagsLabel)}</h1><ul class="nd-tag-list">\n${rows}\n</ul>`,
+      breadcrumbs: [{ label: tagsLabel }],
       headings: [],
       customElements: [],
       isGenerated: true,
@@ -474,13 +476,20 @@ export function renderTagPage({ config, context, sidebar, tag, devMode = false, 
   const rows = tag.pages
     .map((page) => `<li><a href="${escapeHtml(withBasePath(page.route, config.basePath))}">${escapeHtml(page.title)}</a>${page.description ? `<p>${escapeHtml(page.description)}</p>` : ''}</li>`)
     .join('\n');
+  const base = (config.tags?.baseRoute || '/tags/').replace(/^\/+|\/+$/g, '');
+  const tagsIndexRoute = joinRoutePrefix(context.routePrefix, `/${base}/`);
+  const tagsLabel = context.locale?.messages?.tags || 'Tags';
   return renderPage({
     page: {
       route: tag.route,
       logicalRoute: tag.logicalRoute || tag.route,
-      title: `Tag: ${tag.label}`,
+      title: `${tagsLabel}: ${tag.label}`,
       description: `Documentation tagged ${tag.label}`,
-      html: `<h1>Tag: ${escapeHtml(tag.label)}</h1><ul class="nd-tag-page-list">\n${rows}\n</ul>`,
+      html: `<h1>${escapeHtml(tagsLabel)}: ${escapeHtml(tag.label)}</h1><ul class="nd-tag-page-list">\n${rows}\n</ul>`,
+      breadcrumbs: [
+        { label: tagsLabel, route: tagsIndexRoute },
+        { label: tag.label },
+      ],
       headings: [],
       customElements: [],
       isGenerated: true,

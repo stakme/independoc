@@ -46,7 +46,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 ## Core Workflow
 
 <nd-tabs group-id="workflow">
-  <nd-tab label="Scaffold (init)">
+  <nd-tab label="Scaffold (init)" value="init">
     Generate a minimal docs starter directory in seconds.
 
     ```bash
@@ -56,7 +56,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 
     This creates `nulldepdoc.config.json`, `docs/index.md`, and `docs/01-getting-started.md`. To preview or build this repository's own official site, run `npm run serve` or `npm run build` from the repository root.
   </nd-tab>
-  <nd-tab label="Local Preview (serve)">
+  <nd-tab label="Local Preview (serve)" value="serve">
     Start a local development server with file watching and SSE (Server-Sent Events) live reload.
 
     ```bash
@@ -66,7 +66,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 
     By default it binds to `127.0.0.1` and validates the `Host` header to protect against DNS rebinding.
   </nd-tab>
-  <nd-tab label="Static Build (build)">
+  <nd-tab label="Static Build (build)" value="build">
     Compile Markdown under `docs/` (plus `i18n/` and `versioned_docs/` when configured) and assets in `static/` into `dist/`.
 
     ```bash
@@ -76,7 +76,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 
     Output is staged into a temporary directory and swapped atomically so a failed build never corrupts an existing `dist/` directory.
   </nd-tab>
-  <nd-tab label="Link Check (check)">
+  <nd-tab label="Link Check (check)" value="check">
     Validate Markdown syntax, duplicate routes, internal links, heading anchors, and navbar links without writing output files.
 
     ```bash
@@ -88,7 +88,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 
 ## Directory Layout & URL Rules
 
-Files under `docs/` map directly to the sidebar hierarchy and clean trailing-slash URLs. For multi-language documentation, add `i18n/<locale>/docs/`.
+Files under `docs/` map directly to the sidebar hierarchy and clean trailing-slash URLs. For multi-language documentation, add `i18n/<locale>/docs/` and register the locale in `i18n.locales` and `i18n.localeConfigs`.
 
 <nd-file-tree>
 - docs/

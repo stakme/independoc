@@ -48,7 +48,6 @@
       "ja": {
         "label": "日本語",
         "htmlLang": "ja",
-        "docsDir": "docs",
         "title": "nulldepdoc",
         "tagline": "完全ゼロ依存で動く、Node.js 標準 API + Web Components 製の静的ドキュメントサイト生成基盤",
         "footer": "Built with nulldepdoc itself — 0 npm dependencies.",

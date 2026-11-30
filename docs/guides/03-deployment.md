@@ -29,7 +29,7 @@ GitHub Pages をプライベートリポジトリで公開するには GitHub Pr
 
 ### 2. ワークフローの仕組み（`.github/workflows/pages.yml`）
 
-`actions/configure-pages` の出力 `base_path` をそのまま `--base` に渡しているため、プロジェクトページ（`https://<user>.github.io/<repo>/`）でもカスタムドメイン（`/`）でも設定を書き換えずに動作します。また、`showLastUpdated: true` で各ファイルの Git 更新日を取得するため `fetch-depth: 0` を指定しています。
+`actions/configure-pages` の出力 `base_path` を `--base`、`origin` を `--site-url` に渡しているため、プロジェクトページ（`https://<user>.github.io/<repo>/`）でもカスタムドメインでも、canonical・sitemap・`llms.txt` の絶対 URL が公開ホストに合います。また、`showLastUpdated: true` で各ファイルの Git 更新日を取得するため `fetch-depth: 0` を指定しています。
 
 ```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
 name: Deploy Docs to GitHub Pages
@@ -64,7 +64,14 @@ jobs:
       - name: Build static docs
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: node ./bin/nulldepdoc.js build --base "${PAGES_BASE_PATH:-/}" --strict-links
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: |
+          BASE_PATH="${PAGES_BASE_PATH:-/}"
+          SITE_URL_ARGS=()
+          if [ -n "${PAGES_ORIGIN}" ]; then
+            SITE_URL_ARGS+=(--site-url "${PAGES_ORIGIN}")
+          fi
+          node ./bin/nulldepdoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -82,13 +89,15 @@ jobs:
 
 ## その他の静的ホスティング
 
+canonical・sitemap・`llms.txt` の絶対 URL を公開ホストに合わせる場合は、ビルド時に `--site-url https://docs.example.com` のように公開オリジンを渡してください。
+
 <nd-tabs group-id="hosting">
-  <nd-tab label="Cloudflare Pages / Netlify">
+  <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
     - **Build command**: `node ./bin/nulldepdoc.js build --strict-links`
     - **Output directory**: `dist`
     - **Node.js version**: `22` 以上（依存インストール設定は不要）
   </nd-tab>
-  <nd-tab label="社内 Nginx / Apache / S3">
+  <nd-tab label="社内 Nginx / Apache / S3" value="self-hosted">
     `dist/` をそのままドキュメントルートまたはサブパスへ配置します。全ページが `<route>/index.html` のクリーン URL 構造のため、SPA 用のリライト設定は不要です。S3 で公開する場合は、REST エンドポイントではなく静的ウェブサイトホスティングを有効化したウェブサイトエンドポイントを使用し、インデックスドキュメントに `index.html` を設定してください。
 
     ```bash

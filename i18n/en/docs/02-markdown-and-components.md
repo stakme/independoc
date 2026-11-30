@@ -31,7 +31,7 @@ Use `onBrokenLinks: "error"` (or `--strict-links`) to fail the build whenever an
 Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd-tabs>` and `<nd-tab>`. Adding `group-id` synchronizes tab selection across instances and pages via `localStorage`.
 
 <nd-tabs group-id="lang">
-  <nd-tab label="JavaScript">
+  <nd-tab label="JavaScript" value="javascript">
     ```js title="build.mjs" showLineNumbers
     import { buildSite } from 'nulldepdoc';
 
@@ -42,7 +42,7 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
     console.log(`Built ${result.pageCount} pages in ${result.durationMs}ms`);
     ```
   </nd-tab>
-  <nd-tab label="JSON Config">
+  <nd-tab label="JSON Config" value="json">
     ```json title="nulldepdoc.config.json" showLineNumbers
     {
       "title": "Team Docs",
@@ -53,7 +53,7 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
     }
     ```
   </nd-tab>
-  <nd-tab label="CLI">
+  <nd-tab label="CLI" value="cli">
     ```bash
     node ./bin/nulldepdoc.js check
     node ./bin/nulldepdoc.js build --base /team-docs/

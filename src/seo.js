@@ -30,7 +30,7 @@ export function resolveSeoImageUrl(config, imagePath) {
 export function buildSitemapXml(pages, config) {
   const urls = pages
     .map((page) => {
-      const loc = absoluteSiteUrl(config, page.route);
+      const loc = new URL(absoluteSiteUrl(config, page.route)).href;
       const lastmod = page.lastUpdated ? `<lastmod>${escapeXml(page.lastUpdated.slice(0, 10))}</lastmod>` : '';
       return `  <url><loc>${escapeXml(loc)}</loc>${lastmod}</url>`;
     })

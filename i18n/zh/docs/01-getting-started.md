@@ -46,7 +46,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 ## 核心工作流
 
 <nd-tabs group-id="workflow">
-  <nd-tab label="初始化（init）">
+  <nd-tab label="初始化（init）" value="init">
     几秒钟内生成最小化的文档项目脚手架。
 
     ```bash
@@ -56,7 +56,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 
     命令会创建 `nulldepdoc.config.json`、`docs/index.md` 和 `docs/01-getting-started.md`。若要预览或构建本仓库自身的官方文档，可在仓库根目录直接运行 `npm run serve` 或 `npm run build`。
   </nd-tab>
-  <nd-tab label="本地预览（serve）">
+  <nd-tab label="本地预览（serve）" value="serve">
     启动具备文件监听和 SSE（Server-Sent Events）自动刷新功能的本地预览服务器。
 
     ```bash
@@ -66,7 +66,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 
     默认仅绑定到 `127.0.0.1`，并启用 `Host` 请求头校验以防范 DNS 重绑定攻击。
   </nd-tab>
-  <nd-tab label="静态构建（build）">
+  <nd-tab label="静态构建（build）" value="build">
     将 `docs/`（以及配置后的 `i18n/` 与 `versioned_docs/`）中的 Markdown 与 `static/` 静态资源构建输出到 `dist/`。
 
     ```bash
@@ -76,7 +76,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 
     构建产物会先写入临时暂存目录，全部成功后再原子替换目标目录，避免构建失败破坏已有 `dist/`。
   </nd-tab>
-  <nd-tab label="链接检查（check）">
+  <nd-tab label="链接检查（check）" value="check">
     在不写入文件的情况下，统一检查 Markdown 语法、重复路由、内部链接、标题锚点与导航链接。
 
     ```bash
@@ -88,7 +88,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 
 ## 目录结构与 URL 规则
 
-`docs/` 下的目录和文件会自动映射为侧边栏层级和简洁 URL（以 `/` 结尾）。如需多语言文档，只需添加 `i18n/<locale>/docs/`。
+`docs/` 下的目录和文件会自动映射为侧边栏层级和简洁 URL（以 `/` 结尾）。如需多语言文档，请添加 `i18n/<locale>/docs/`，并在 `i18n.locales` 与 `i18n.localeConfigs` 中登记该语言。
 
 <nd-file-tree>
 - docs/

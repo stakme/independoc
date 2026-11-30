@@ -18,7 +18,7 @@ nulldepdoc <command> [options]
 
 | 命令 | 说明 |
 |---|---|
-| `build` | 生成静态文档站点（`HTML` / `CSS` / `JS` / `search-index.json` / `sitemap.xml` / `llms.txt` / `404.html`） |
+| `build` | 生成静态文档站点（`HTML` / `CSS` / `JS` / 搜索索引 / `sitemap.xml` / `llms.txt` / `404.html`） |
 | `serve` | 启动支持文件监听与 SSE 实时重载的本地预览服务器 |
 | `check` | 不输出文件，严格校验 Markdown、重复路由、内部链接、锚点与导航配置 |
 | `init [dir]` | 快速生成最小化的 `nulldepdoc.config.json` 与示例 `docs/` 目录 |
@@ -32,6 +32,7 @@ nulldepdoc <command> [options]
 | `-d, --docs <dir>` | `docs` | 源 Markdown 目录 |
 | `-o, --out <dir>` | `dist` | 输出静态站点目录 |
 | `-b, --base <path>` | `/` | 子路径部署前缀（例如 `/nulldepdoc/`） |
+| `--site-url <url>` | 配置值 | 用于 canonical、sitemap 与 llms URL 的绝对站点源地址 |
 | `-p, --port <number>` | `3000` | `serve` 监听端口 |
 | `--host <address>` | `127.0.0.1` | `serve` 绑定地址（支持 `::1` 等 IPv6） |
 | `--include-drafts` | `false` | 包含标记为 `draft: true` 的草稿页面 |

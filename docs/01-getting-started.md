@@ -45,7 +45,7 @@ tags: [getting-started, cli]
 ## 基本ワークフロー詳細
 
 <nd-tabs group-id="workflow">
-  <nd-tab label="新規作成（init）">
+  <nd-tab label="新規作成（init）" value="init">
     新しいドキュメントディレクトリの雛形を数秒で生成します。
 
     ```bash
@@ -55,7 +55,7 @@ tags: [getting-started, cli]
 
     `nulldepdoc.config.json`、`docs/index.md`、`docs/01-getting-started.md` が作成されます。リポジトリ自身の公式サイトを扱う場合は、ルートディレクトリで `npm run serve` や `npm run build` を実行してください。
   </nd-tab>
-  <nd-tab label="ローカルプレビュー（serve）">
+  <nd-tab label="ローカルプレビュー（serve）" value="serve">
     ファイル変更監視と SSE（Server-Sent Events）による自動リロード付きの開発サーバーを起動します。
 
     ```bash
@@ -65,7 +65,7 @@ tags: [getting-started, cli]
 
     既定では `127.0.0.1` にバインドし、DNS リバインディング対策として `Host` ヘッダー検証も有効です。
   </nd-tab>
-  <nd-tab label="静的ビルド（build）">
+  <nd-tab label="静的ビルド（build）" value="build">
     `docs/`（および `i18n/`・`versioned_docs/`）の Markdown と `static/` のアセットから `dist/` へ静的サイトを出力します。
 
     ```bash
@@ -75,7 +75,7 @@ tags: [getting-started, cli]
 
     ビルドは一時ステージングディレクトリで完結してから切り替わるため、失敗時に既存の `dist/` を壊しません。
   </nd-tab>
-  <nd-tab label="リンク検査（check）">
+  <nd-tab label="リンク検査（check）" value="check">
     ファイルを出力せずに Markdown 構文・重複ルート・内部リンク・見出しアンカー・ナビリンクを一括検証します。
 
     ```bash
@@ -87,7 +87,7 @@ tags: [getting-started, cli]
 
 ## ディレクトリ構成と URL ルール
 
-`docs/` 内のファイル配置がそのままサイドバー階層とクリーン URL（末尾 `/`）にマッピングされます。多言語化したい場合は `i18n/<locale>/docs/` を追加するだけです。
+`docs/` 内のファイル配置がそのままサイドバー階層とクリーン URL（末尾 `/`）にマッピングされます。多言語化したい場合は `i18n/<locale>/docs/` を追加し、そのロケールを `i18n.locales` と `i18n.localeConfigs` に登録します。
 
 <nd-file-tree>
 - docs/

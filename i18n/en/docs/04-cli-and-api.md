@@ -18,7 +18,7 @@ nulldepdoc <command> [options]
 
 | Command | Description |
 |---|---|
-| `build` | Generate static site (`HTML` / `CSS` / `JS` / `search-index.json` / `sitemap.xml` / `llms.txt` / `404.html`) |
+| `build` | Generate static site (`HTML` / `CSS` / `JS` / search index / `sitemap.xml` / `llms.txt` / `404.html`) |
 | `serve` | Start local preview server with file watching and SSE live reload |
 | `check` | Validate Markdown, duplicate routes, internal links, anchors, and `nav` without writing files |
 | `init [dir]` | Scaffold a minimal `nulldepdoc.config.json` and starter `docs/` directory |
@@ -32,6 +32,7 @@ nulldepdoc <command> [options]
 | `-d, --docs <dir>` | `docs` | Source Markdown directory |
 | `-o, --out <dir>` | `dist` | Output directory |
 | `-b, --base <path>` | `/` | Base URL path for sub-path deployment (e.g. `/nulldepdoc/`) |
+| `--site-url <url>` | config value | Absolute site origin used for canonical, sitemap, and llms URLs |
 | `-p, --port <number>` | `3000` | Dev server port |
 | `--host <address>` | `127.0.0.1` | Dev server bind host (supports IPv6 such as `::1`) |
 | `--include-drafts` | `false` | Include pages marked `draft: true` |

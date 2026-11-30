@@ -53,7 +53,7 @@ node ./bin/nulldepdoc.js init ./my-docs
 ## CLI コマンド
 
 ```text
-nulldepdoc build  [-c config] [-d docs] [-o dist] [-b /base/] [--strict-links]
+nulldepdoc build  [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links]
 nulldepdoc serve  [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
 nulldepdoc check  [-c config] [-d docs]
 nulldepdoc init   [dir]

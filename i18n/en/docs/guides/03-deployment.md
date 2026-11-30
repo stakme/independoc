@@ -30,7 +30,7 @@ GitHub Pages for private repositories requires a GitHub Pro, Team, or Enterprise
 
 ### 2. How the Workflow Works (`.github/workflows/pages.yml`)
 
-Passing `actions/configure-pages`'s `base_path` output directly to `--base` makes the same workflow work for both project pages (`https://<user>.github.io/<repo>/`) and custom domains (`/`). Setting `fetch-depth: 0` enables accurate per-file Git timestamps when `showLastUpdated: true` is enabled.
+Passing `actions/configure-pages`'s `base_path` output to `--base` and its `origin` output to `--site-url` keeps canonical, sitemap, and `llms.txt` absolute URLs aligned with project pages (`https://<user>.github.io/<repo>/`) and custom domains alike. Setting `fetch-depth: 0` enables accurate per-file Git timestamps when `showLastUpdated: true` is enabled.
 
 ```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
 name: Deploy Docs to GitHub Pages
@@ -65,7 +65,14 @@ jobs:
       - name: Build static docs
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: node ./bin/nulldepdoc.js build --base "${PAGES_BASE_PATH:-/}" --strict-links
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: |
+          BASE_PATH="${PAGES_BASE_PATH:-/}"
+          SITE_URL_ARGS=()
+          if [ -n "${PAGES_ORIGIN}" ]; then
+            SITE_URL_ARGS+=(--site-url "${PAGES_ORIGIN}")
+          fi
+          node ./bin/nulldepdoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -83,13 +90,15 @@ jobs:
 
 ## Other Static Hosts
 
+When canonical, sitemap, or `llms.txt` absolute URLs must match the public host, pass the deployment origin at build time, for example `--site-url https://docs.example.com`.
+
 <nd-tabs group-id="hosting">
-  <nd-tab label="Cloudflare Pages / Netlify">
+  <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
     - **Build command**: `node ./bin/nulldepdoc.js build --strict-links`
     - **Output directory**: `dist`
     - **Node.js version**: `22` or newer (no install command needed)
   </nd-tab>
-  <nd-tab label="Nginx / Apache / S3">
+  <nd-tab label="Nginx / Apache / S3" value="self-hosted">
     Serve `dist/` directly from your document root or sub-path. Because every route maps to `<route>/index.html`, no SPA rewrite rules are needed. On Amazon S3, enable Static Website Hosting with `index.html` as the index document and use the website endpoint.
 
     ```bash
