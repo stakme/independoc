@@ -27,6 +27,7 @@ Options:
   -d, --docs <dir>          Source Markdown directory (default: docs)
   -o, --out <dir>           Output static site directory (default: dist)
   -b, --base <path>         Base URL path for sub-path deployment (default: /)
+      --site-url <url>      Absolute site origin used for canonical, sitemap, and llms URLs
   -p, --port <number>       Dev server port (default: 3000)
       --host <address>      Dev server bind host (default: 127.0.0.1)
       --include-drafts      Include documents marked with draft: true
@@ -145,6 +146,7 @@ async function main() {
       docs: { type: 'string', short: 'd' },
       out: { type: 'string', short: 'o' },
       base: { type: 'string', short: 'b' },
+      'site-url': { type: 'string' },
       port: { type: 'string', short: 'p' },
       host: { type: 'string' },
       'include-drafts': { type: 'boolean', default: false },
@@ -169,6 +171,7 @@ async function main() {
     docsDir: values.docs,
     outDir: values.out,
     basePath: values.base,
+    siteUrl: values['site-url'],
     includeDrafts: values['include-drafts'] || undefined,
     onBrokenLinks: values['strict-links'] ? 'error' : undefined,
   };

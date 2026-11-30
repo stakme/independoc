@@ -2,6 +2,7 @@
 title: CLI と API
 sidebar_position: 4
 description: nulldepdoc CLI コマンド・オプション一覧と Node.js プログラマブル API
+tags: [cli, api, versioning]
 ---
 
 # CLI と API
@@ -16,10 +17,11 @@ nulldepdoc <command> [options]
 
 | コマンド | 説明 |
 |---|---|
-| `build` | 静的ドキュメントサイト（HTML / CSS / JS / 検索インデックス / `404.html`）を生成 |
+| `build` | 静的ドキュメントサイト（HTML / CSS / JS / 検索インデックス / `sitemap.xml` / `llms.txt` / `404.html`）を生成 |
 | `serve` | ファイル変更監視＋SSE ライブリロード付きのローカルプレビューサーバーを起動 |
 | `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を厳格検証 |
 | `init [dir]` | 最小構成の `nulldepdoc.config.json` とサンプル `docs/` をスキャフォールド |
+| `version <name>` | 現在の `docsDir` を `versioned_docs/<name>/` へスナップショット複製 |
 
 ### 主なオプション
 
@@ -29,6 +31,7 @@ nulldepdoc <command> [options]
 | `-d, --docs <dir>` | `docs` | 入力 Markdown ディレクトリ |
 | `-o, --out <dir>` | `dist` | 出力先ディレクトリ |
 | `-b, --base <path>` | `/` | サブパス公開用のベースパス（例：`/nulldepdoc/`） |
+| `--site-url <url>` | 設定値 | canonical・sitemap・llms URLに使う絶対オリジン |
 | `-p, --port <number>` | `3000` | `serve` の待受ポート |
 | `--host <address>` | `127.0.0.1` | `serve` のバインドホスト（`::1` 等の IPv6 対応） |
 | `--include-drafts` | `false` | `draft: true` のページを含める |
@@ -40,7 +43,7 @@ nulldepdoc <command> [options]
 
 独自のビルドスクリプトや CI ツールから直接呼び出せます。
 
-```js title="scripts/build-docs.mjs"
+```js title="scripts/build-docs.mjs" {4,8} showLineNumbers
 import { buildSite, startDevServer, renderMarkdown } from 'nulldepdoc';
 
 // 1. 静的ビルド
@@ -64,11 +67,13 @@ console.log({ headings, customElements, htmlLength: html.length });
 - `startDevServer(options)` — 開発プレビューサーバー起動（`{ server, url, port, close }` を返却）
 - `loadConfig(options)` / `normalizeBasePath(raw)` / `withBasePath(href, basePath)` — 設定・URL ヘルパー
 - `parseFrontmatter(source)` — Frontmatter 抽出
-- `renderMarkdown(markdown, options)` / `sanitizeUrl(url)` / `slugify(text)` — Markdown 変換
-- `highlightCode(code, lang)` — ビルド時シンタックスハイライト
+- `renderMarkdown(markdown, options)` / `sanitizeUrl(url)` / `slugify(text)` / `parseLineRanges(raw)` — Markdown 変換
+- `highlightCode(code, lang)` / `highlightCodeLines(code, lang)` — ビルド時シンタックスハイライト
 - `discoverDocs(docsDirAbs, options)` — 文書探索・サイドバー構築
 - `buildSearchIndex(pages, options)` / `htmlToPlainText(html)` — 検索インデックス生成
 - `checkLinks(params)` / `createLinkResolver(params)` — リンク・アンカー検証
+- `normalizeI18nConfig(config)` / `normalizeVersionsConfig(config)` / `createBuildContexts(config)` — 多言語・バージョニング設定解決
+- `buildSitemapXml(pages, config)` / `buildLlmsTxt(contextResults, config)` / `buildLlmsFullTxt(contextResults, config)` — SEO・LLM 向け出力
 
 ## バージョンスナップショット CLI
 

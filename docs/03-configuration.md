@@ -2,6 +2,7 @@
 title: 設定リファレンス
 sidebar_position: 3
 description: nulldepdoc.config.json、Frontmatter、_category.json の全設定項目
+tags: [configuration, i18n, seo, versioning]
 ---
 
 # 設定リファレンス
@@ -10,7 +11,7 @@ description: nulldepdoc.config.json、Frontmatter、_category.json の全設定�
 
 ## サイト設定ファイル（`nulldepdoc.config.json`）
 
-```json title="nulldepdoc.config.json"
+```json title="nulldepdoc.config.json" {9,11,12} showLineNumbers
 {
   "title": "nulldepdoc",
   "tagline": "完全ゼロ依存の静的ドキュメントサイト生成基盤",
@@ -21,7 +22,8 @@ description: nulldepdoc.config.json、Frontmatter、_category.json の全設定�
   "lang": "ja",
   "onBrokenLinks": "error",
   "customCss": "/site-custom.css",
-  "customScripts": ["/dep-compare.js"],
+  "customScripts": ["/hello-counter.js"],
+  "showLastUpdated": true,
   "nav": [
     { "label": "はじめに", "href": "/getting-started/" },
     { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
@@ -44,6 +46,7 @@ description: nulldepdoc.config.json、Frontmatter、_category.json の全設定�
 | `search.mode` | `"simple" \| "sharded"` | `"simple"` | 静的全文検索インデックスの配信方式 |
 | `nav` | `Array<{ label, href }>` | `[]` | 上部ナビゲーションバーのリンク一覧 |
 | `footer` | `string` | `""` | 記事下部に表示するフッター文字列 |
+| `bottomLink` | `{ label, href } \| null` | `null` | ページネーション下部に表示する任意リンク |
 | `customCss` | `string` | `""` | 追加読み込むカスタム CSS のパス（`static/` 配下など） |
 | `customScripts` | `string[]` | `[]` | 独自 Web Components 等を読み込む ESM スクリプトパス配列 |
 
@@ -51,7 +54,7 @@ description: nulldepdoc.config.json、Frontmatter、_category.json の全設定�
 
 Markdown ファイル先頭の `---` ブロックでページ単位のメタデータを指定できます（インラインコメント `# ...` 対応）。
 
-```yaml
+```yaml showLineNumbers
 ---
 title: ページタイトル
 sidebar_label: サイドバー用の短い名前
@@ -59,6 +62,8 @@ sidebar_position: 1
 description: 検索結果や meta description に表示される説明
 slug: /custom-url/
 tags: [guide, architecture]
+image: /og-image.svg
+custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/docs/example.md
 draft: false # true にすると本番ビルドから除外
 sidebar_hidden: false
 ---
@@ -75,7 +80,7 @@ sidebar_hidden: false
 ```json title="docs/guides/_category.json"
 {
   "label": "設計・運用ガイド",
-  "position": 4,
+  "position": 5,
   "collapsed": false
 }
 ```
@@ -109,7 +114,7 @@ sidebar_hidden: false
 }
 ```
 
-Frontmatter の `tags` を持つページがある場合、記事内タグバッジ・`/tags/`・`/tags/<slug>/` が静的生成されます。タグは `slugify()` で正規化されるため日本語タグにも対応し、大小文字違いで同一スラッグになるタグは同一グループに統合されます。検索モーダルでは通常キーワードに加えて `tag:<keyword>` で絞り込めます。
+Frontmatter の `tags` を持つページがある場合、記事内タグバッジ・`/tags/`・`/tags/<slug>/` が静的生成されます。タグは `slugify()` で正規化されるため日本語・中国語タグにも対応し、大小文字違いで同一スラッグになるタグは同一グループに統合されます。検索モーダルでは通常キーワードに加えて `tag:<keyword>` で絞り込めます。
 
 ## 静的全文検索
 
@@ -133,7 +138,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
   "siteUrl": "https://stakme.github.io",
   "basePath": "/nulldepdoc/",
   "seo": {
-    "ogImage": "/og-default.png",
+    "ogImage": "/og-image.svg",
     "twitterCard": "summary_large_image",
     "sitemap": true
   },
@@ -156,14 +161,16 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 
 ## 多言語対応（i18n）
 
-```json
+この公式サイト自体も日本語（`ja`）・英語（`en`）・中国語（`zh`）の 3 言語構成でビルドしています。
+
+```json {4,5} showLineNumbers
 {
   "lang": "ja",
   "i18n": {
     "defaultLocale": "ja",
-    "locales": ["ja", "en"],
+    "locales": ["ja", "en", "zh"],
     "prefixDefaultLocale": false,
-    "fallbackToDefault": true,
+    "fallbackToDefault": false,
     "localeConfigs": {
       "ja": {
         "label": "日本語",
@@ -178,6 +185,13 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
         "docsDir": "i18n/en/docs",
         "title": "nulldepdoc",
         "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
+      },
+      "zh": {
+        "label": "中文",
+        "htmlLang": "zh-CN",
+        "docsDir": "i18n/zh/docs",
+        "title": "nulldepdoc",
+        "nav": [{ "label": "快速开始", "href": "/getting-started/" }]
       }
     }
   }
@@ -212,7 +226,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 ```json
 {
   "bottomLink": {
-    "label": "GitHub リポジトリ",
+    "label": "GitHub — stakme/nulldepdoc",
     "href": "https://github.com/stakme/nulldepdoc"
   }
 }

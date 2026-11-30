@@ -84,7 +84,10 @@ describe('tags, SEO, and operational UX', () => {
       const result = await buildSite({ cwd: tmp, write: true });
       assert.equal(result.brokenLinks.length, 0);
       const out = path.join(tmp, 'dist');
-      assert.match(await fs.readFile(path.join(out, 'sitemap.xml'), 'utf8'), /https:\/\/example\.com\/docs\/guides\/intro\//);
+      const sitemapXml = await fs.readFile(path.join(out, 'sitemap.xml'), 'utf8');
+      assert.match(sitemapXml, /https:\/\/example\.com\/docs\/guides\/intro\//);
+      assert.match(sitemapXml, /https:\/\/example\.com\/docs\/tags\/%E6%97%A5%E6%9C%AC%E8%AA%9E\//);
+      assert.doesNotMatch(sitemapXml, /\/tags\/日本語\//);
       assert.match(await fs.readFile(path.join(out, 'llms.txt'), 'utf8'), /- \[Home\]\(https:\/\/example\.com\/docs\/\): Home desc/);
       assert.match(await fs.readFile(path.join(out, 'llms-full.txt'), 'utf8'), /# Intro/);
       const indexHtml = await fs.readFile(path.join(out, 'index.html'), 'utf8');
@@ -96,9 +99,27 @@ describe('tags, SEO, and operational UX', () => {
       const guideHtml = await fs.readFile(path.join(out, 'guides', 'intro', 'index.html'), 'utf8');
       assert.match(guideHtml, /nd-breadcrumbs/);
       assert.match(guideHtml, /Guides/);
-      await fs.access(path.join(out, 'tags', 'index.html'));
-      await fs.access(path.join(out, 'tags', 'guide', 'index.html'));
+      const tagIndexHtml = await fs.readFile(path.join(out, 'tags', 'index.html'), 'utf8');
+      assert.match(tagIndexHtml, /<a href="\/docs\/"><span>Home<\/span><\/a>/);
+      assert.match(tagIndexHtml, /<li aria-current="page"><span>Tags<\/span>/);
+      const tagDetailHtml = await fs.readFile(path.join(out, 'tags', 'guide', 'index.html'), 'utf8');
+      assert.match(tagDetailHtml, /<a href="\/docs\/tags\/"><span>Tags<\/span><\/a>/);
+      assert.match(tagDetailHtml, /<li aria-current="page"><span>guide<\/span>/);
       await fs.access(path.join(out, 'tags', '日本語', 'index.html'));
+    });
+  });
+
+  it('lets the CLI override the deployment origin for generated absolute URLs', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'nulldepdoc.config.json': JSON.stringify({ title: 'T', siteUrl: 'https://old.example.com', onBrokenLinks: 'error' }),
+      });
+      await execFileAsync(process.execPath, [CLI, 'build', '--site-url', 'https://docs.example.com', '--base', '/docs/'], { cwd: tmp });
+      const html = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
+      assert.match(html, /<link rel="canonical" href="https:\/\/docs\.example\.com\/docs\/">/);
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'sitemap.xml'), 'utf8'), /https:\/\/docs\.example\.com\/docs\//);
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'llms.txt'), 'utf8'), /https:\/\/docs\.example\.com\/docs\//);
     });
   });
 });
