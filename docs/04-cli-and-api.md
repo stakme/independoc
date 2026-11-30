@@ -16,7 +16,7 @@ nulldepdoc <command> [options]
 
 | コマンド | 説明 |
 |---|---|
-| `build` | 静的ドキュメントサイト（HTML / CSS / JS / `search-index.json` / `404.html`）を生成 |
+| `build` | 静的ドキュメントサイト（HTML / CSS / JS / 検索インデックス / `404.html`）を生成 |
 | `serve` | ファイル変更監視＋SSE ライブリロード付きのローカルプレビューサーバーを起動 |
 | `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を厳格検証 |
 | `init [dir]` | 最小構成の `nulldepdoc.config.json` とサンプル `docs/` をスキャフォールド |

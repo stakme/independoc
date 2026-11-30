@@ -1,11 +1,15 @@
 /* nulldepdoc minimal site runtime — theme toggle, mobile drawer, code copy, local search, scroll spy */
 
+import { createSearchEngine, parseSearchQuery, renderSearchResults } from './search.js';
+
 (() => {
   const root = document.documentElement;
   const basePath = root.dataset.basePath || '/';
   const messages = {
     searchEmpty: root.dataset.i18nSearchEmpty || 'Type keywords to search docs…',
     searchNoResults: root.dataset.i18nSearchNoResults || 'No matching documents found.',
+    searchLoading: root.dataset.i18nSearchLoading || 'Searching…',
+    searchError: root.dataset.i18nSearchError || 'Search could not load. Press Enter to retry.',
     copied: root.dataset.i18nCopied || 'Copied!',
     copyError: root.dataset.i18nCopyError || 'Error',
     light: root.dataset.i18nLight || 'Light',
@@ -141,124 +145,12 @@
   const searchInput = document.getElementById('nd-search-input');
   const searchResults = document.getElementById('nd-search-results');
 
-  let searchIndex = null;
-  let loadingIndex = null;
+  const indexRoute = root.dataset.searchIndex || '/search-index.json';
+  const engine = createSearchEngine(new URL(withBase(indexRoute), document.baseURI).href);
+  let searchRun = 0;
+  let searchFailed = false;
   let activeIndex = -1;
   let currentResultCount = 0;
-
-  async function ensureIndex() {
-    if (searchIndex) return searchIndex;
-    if (!loadingIndex) {
-      const indexRoute = root.dataset.searchIndex || '/search-index.json';
-      loadingIndex = fetch(withBase(indexRoute))
-        .then((res) => (res.ok ? res.json() : []))
-        .then((data) => {
-          searchIndex = Array.isArray(data) ? data : [];
-          return searchIndex;
-        })
-        .catch(() => []);
-    }
-    return loadingIndex;
-  }
-
-  function bigrams(str) {
-    const grams = [];
-    for (let i = 0; i < str.length - 1; i++) {
-      grams.push(str.slice(i, i + 2));
-    }
-    return grams;
-  }
-
-  function parseSearchQuery(query) {
-    const tagFilters = [];
-    const terms = [];
-    for (const token of query.trim().toLowerCase().split(/\s+/).filter(Boolean)) {
-      if (token.startsWith('tag:') && token.length > 4) tagFilters.push(token.slice(4));
-      else terms.push(token);
-    }
-    return { terms, tagFilters };
-  }
-
-  function scoreDoc(doc, terms, tagFilters = []) {
-    const titleLower = doc.t.toLowerCase();
-    const descLower = (doc.d || '').toLowerCase();
-    const bodyLower = (doc.b || '').toLowerCase();
-    const headingText = (doc.h || []).map((h) => h.t.toLowerCase()).join(' ');
-    const tags = (doc.tags || []).map((tag) => String(tag).toLowerCase());
-    const tagText = tags.join(' ');
-
-    for (const filter of tagFilters) {
-      if (!tags.some((tag) => tag.includes(filter))) return 0;
-    }
-
-    let score = tagFilters.length > 0 ? 8 * tagFilters.length : 0;
-    for (const term of terms) {
-      let termScore = 0;
-      if (titleLower.includes(term)) termScore += 12;
-      if (tagText.includes(term)) termScore += 8;
-      if (headingText.includes(term)) termScore += 7;
-      if (descLower.includes(term)) termScore += 4;
-      if (bodyLower.includes(term)) termScore += 2;
-
-      if (termScore === 0 && term.length >= 3 && /[^\x00-\x7F]/.test(term)) {
-        const grams = bigrams(term);
-        let hits = 0;
-        for (const g of grams) {
-          if (titleLower.includes(g) || headingText.includes(g) || bodyLower.includes(g) || tagText.includes(g)) {
-            hits++;
-          }
-        }
-        if (grams.length > 0 && hits / grams.length >= 0.6) {
-          termScore += Math.round((hits / grams.length) * 3);
-        }
-      }
-
-      if (termScore === 0) return 0;
-      score += termScore;
-    }
-    return score;
-  }
-
-  function findHeadingMatch(doc, terms) {
-    let best = null;
-    for (const heading of doc.h || []) {
-      const text = String(heading.t || '').toLowerCase();
-      if (terms.some((term) => text.includes(term))) {
-        best = heading;
-        break;
-      }
-    }
-    return best;
-  }
-
-  function makeSnippet(text, terms) {
-    const lower = text.toLowerCase();
-    let idx = -1;
-    for (const term of terms) {
-      const pos = lower.indexOf(term);
-      if (pos >= 0 && (idx === -1 || pos < idx)) idx = pos;
-    }
-    const start = idx > 40 ? idx - 40 : 0;
-    const end = Math.min(text.length, start + 140);
-    return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
-  }
-
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-
-  function highlightMatches(text, terms) {
-    let html = escapeHtml(text);
-    for (const term of terms) {
-      if (!term) continue;
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      html = html.replace(new RegExp(escaped, 'gi'), (m) => `<mark>${m}</mark>`);
-    }
-    return html;
-  }
 
   function toHref(route) {
     const hashIndex = route.indexOf('#');
@@ -283,50 +175,42 @@
     if (activeIndex < 0) searchInput?.removeAttribute('aria-activedescendant');
   }
 
-  async function runSearch(query) {
+  function showSearchMessage(message) {
+    const status = document.createElement('div');
+    status.className = 'nd-search-empty';
+    status.textContent = message;
+    searchResults.replaceChildren(status);
+    setActiveResult(-1);
+  }
+
+  async function runSearch(query, preload = false) {
     if (!searchResults) return;
-    const { terms, tagFilters } = parseSearchQuery(query);
-    if (terms.length === 0 && tagFilters.length === 0) {
-      searchResults.innerHTML = `<div class="nd-search-empty">${escapeHtml(messages.searchEmpty)}</div>`;
-      setActiveResult(-1);
-      return;
+    const run = ++searchRun;
+    searchFailed = false;
+    const parsed = parseSearchQuery(query);
+    const empty = parsed.terms.length === 0 && parsed.tagFilters.length === 0;
+    showSearchMessage(empty ? messages.searchEmpty : messages.searchLoading);
+    try {
+      if (empty) {
+        if (preload) await engine.load();
+        return;
+      }
+      const ranked = await engine.rank(parsed);
+      // A superseded input does not need its result documents.
+      if (run !== searchRun || !searchDialog.open) return;
+      if (ranked.length === 0) {
+        showSearchMessage(messages.searchNoResults);
+        return;
+      }
+      const docs = await engine.readDocuments(ranked);
+      if (run !== searchRun || !searchDialog.open) return;
+      searchResults.innerHTML = renderSearchResults(docs, parsed, toHref);
+      setActiveResult(0);
+    } catch {
+      if (run !== searchRun || !searchDialog.open) return;
+      searchFailed = true;
+      showSearchMessage(messages.searchError);
     }
-
-    const index = await ensureIndex();
-    const ranked = index
-      .map((doc) => ({ doc, score: scoreDoc(doc, terms, tagFilters) }))
-      .filter((entry) => entry.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 12);
-
-    if (ranked.length === 0) {
-      searchResults.innerHTML = `<div class="nd-search-empty">${escapeHtml(messages.searchNoResults)}</div>`;
-      setActiveResult(-1);
-      return;
-    }
-
-    const highlightTerms = [...terms, ...tagFilters];
-    searchResults.innerHTML = ranked
-      .map(({ doc }, index) => {
-        const heading = findHeadingMatch(doc, terms);
-        const targetRoute = heading ? `${doc.r}#${heading.id}` : doc.r;
-        const snippet = makeSnippet(doc.d || doc.b || '', terms);
-        const tags = (doc.tags || [])
-          .filter((tag) => tagFilters.length === 0 || tagFilters.some((filter) => String(tag).toLowerCase().includes(filter)))
-          .slice(0, 4)
-          .map((tag) => `<span class="nd-search-item__tag">${escapeHtml(tag)}</span>`)
-          .join('');
-        return (
-          `<a class="nd-search-item" id="nd-search-option-${index}" role="option" aria-selected="false" href="${escapeHtml(toHref(targetRoute))}">` +
-          `<div class="nd-search-item__title">${highlightMatches(doc.t, highlightTerms)}</div>` +
-          (heading ? `<div class="nd-search-item__heading"># ${highlightMatches(heading.t, highlightTerms)}</div>` : '') +
-          `<div class="nd-search-item__snippet">${highlightMatches(snippet, highlightTerms)}</div>` +
-          (tags ? `<div class="nd-search-item__tags">${tags}</div>` : '') +
-          `</a>`
-        );
-      })
-      .join('');
-    setActiveResult(0);
   }
 
   function openSearch() {
@@ -334,9 +218,8 @@
     if (!searchDialog.open) {
       searchDialog.showModal();
     }
-    ensureIndex();
     searchInput?.focus();
-    runSearch(searchInput?.value || '');
+    runSearch(searchInput?.value || '', true);
   }
 
   if (searchOpenBtn && searchDialog) {
@@ -354,6 +237,11 @@
         e.preventDefault();
         setActiveResult(activeIndex <= 0 ? currentResultCount - 1 : activeIndex - 1);
       } else if (e.key === 'Enter') {
+        if (searchFailed) {
+          e.preventDefault();
+          runSearch(searchInput.value, true);
+          return;
+        }
         const selected = searchResults?.querySelector('.nd-search-item[aria-selected="true"]');
         if (selected) {
           e.preventDefault();

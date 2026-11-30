@@ -34,6 +34,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     enabled: true,
     baseRoute: '/tags/',
   },
+  search: { mode: 'simple' },
   i18n: null,
   versions: null,
 });
@@ -158,6 +159,14 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
     };
   }
   merged.tags.baseRoute = normalizeBasePath(merged.tags.baseRoute || '/tags/');
+
+  if (!merged.search || typeof merged.search !== 'object' || Array.isArray(merged.search)) {
+    throw new Error('Invalid config search: expected an object with an optional mode.');
+  }
+  merged.search = { ...DEFAULT_CONFIG.search, ...merged.search };
+  if (!['simple', 'sharded'].includes(merged.search.mode)) {
+    throw new Error('Invalid config search.mode: expected "simple" or "sharded".');
+  }
 
   if (merged.editBaseUrl) {
     const editUrl = String(merged.editBaseUrl);
