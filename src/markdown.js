@@ -203,7 +203,8 @@ function parseBlocks(lines, ctx) {
       const type = admonMatch[2].toLowerCase();
       const customTitle = (admonMatch[3] ?? admonMatch[4] ?? '').trim();
       const admonitionMessageKey = `admonition${type[0].toUpperCase()}${type.slice(1)}`;
-      const title = customTitle || ctx.messages?.[admonitionMessageKey] || ADMONITION_LABELS[type] || type;
+      const defaultTitle = ctx.messages?.[admonitionMessageKey] || ADMONITION_LABELS[type] || type;
+      const titleHtml = customTitle ? parseInline(customTitle, ctx) : escapeHtml(defaultTitle);
       const closeRe = new RegExp(`^ {0,3}:{${colonsLen},}\\s*$`);
       const bodyLines = [];
       let depth = 1;
@@ -281,7 +282,7 @@ function parseBlocks(lines, ctx) {
       const innerHtml = parseBlocks(bodyLines, ctx);
       out.push(
         `<aside class="nd-callout nd-callout--${type}" data-type="${type}">` +
-          `<div class="nd-callout__title">${parseInline(title, ctx)}</div>` +
+          `<div class="nd-callout__title">${titleHtml}</div>` +
           `<div class="nd-callout__body">${innerHtml}</div>` +
           `</aside>`,
       );

@@ -163,6 +163,12 @@ describe('i18n', () => {
     });
     assert.match(custom.html, /nd-callout__title">カスタムヒント</);
     assert.match(custom.html, /aria-label="カスタムコードコピー"/);
+
+    const escaped = renderMarkdown(':::note\n本文\n:::', {
+      messages: resolveMessages('ja', { admonitionNote: '注意: <textarea>' }),
+    });
+    assert.match(escaped.html, /nd-callout__title">注意: &lt;textarea&gt;</);
+    assert.doesNotMatch(escaped.html, /<textarea/);
   });
 
   it('uses complete built-in ja/zh UI messages without mixed-language aria labels', async () => {
