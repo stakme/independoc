@@ -275,6 +275,27 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('does not overwrite fallback category ordering without translated category metadata', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# ホーム',
+        'docs/guides/_category.json': '{"label":"設計・運用ガイド","position":4,"collapsed":true}',
+        'docs/guides/01-a.md': '# A',
+        'i18n/en/docs/index.md': '# Home',
+        'i18n/en/docs/guides/01-a.md': '# A EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
+      const category = enData.sidebar.find((node) => node.type === 'category' && node.dirRel === 'guides');
+      assert.equal(category.position, 4);
+      assert.equal(category.collapsed, true);
+    });
+  });
+
   it('derives context-aware edit links and keeps fallback pages pointed at source files', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {

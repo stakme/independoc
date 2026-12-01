@@ -768,9 +768,8 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
           ...(ownCategory
             ? {
                 label: ownCategory.label,
-                collapsed: ownCategory.collapsed,
-                position: ownCategory.position,
-                sortKey: ownCategory.sortKey,
+                ...(ownCategory.hasCollapsedMeta ? { collapsed: ownCategory.collapsed } : {}),
+                ...(ownCategory.hasPositionMeta ? { position: ownCategory.position } : {}),
               }
             : {}),
           items,

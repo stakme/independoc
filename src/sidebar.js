@@ -143,6 +143,8 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false, routePre
           href: indexChild ? indexChild.route : null,
           collapsed: Boolean(categoryMeta.collapsed ?? false),
           position: categoryMeta.position ?? prefixOrder,
+          hasCollapsedMeta: Object.hasOwn(categoryMeta, 'collapsed'),
+          hasPositionMeta: Object.hasOwn(categoryMeta, 'position'),
           isIndex: false,
           sortKey: entry.name,
           dirRel: relFromDocs,
