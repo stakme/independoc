@@ -767,7 +767,7 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
         const indexDoc = indexRel ? docsByRel.get(indexRel) : null;
         if (indexDoc) representedRels.add(indexRel);
         const ownCategory = findOwnCategoryByDirRel(ownSidebar, node.dirRel);
-        if (indexDoc && ownCategory?.href && ownCategory.href !== indexDoc.route) {
+        if (indexDoc?.fallbackFrom && ownCategory?.href && ownCategory.href !== indexDoc.route) {
           indexDoc.excludeFromNav = true;
         }
         cloned.push({
