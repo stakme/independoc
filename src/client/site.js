@@ -35,7 +35,9 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
   function updateThemeButton() {
     if (!themeBtn) return;
     const isDark = currentTheme() === 'dark';
-    themeBtn.textContent = isDark ? messages.light : messages.dark;
+    const label = themeBtn.querySelector('.nd-control-label');
+    if (label) label.textContent = isDark ? messages.light : messages.dark;
+    else themeBtn.textContent = isDark ? messages.light : messages.dark;
     themeBtn.setAttribute('aria-label', isDark ? messages.switchToLightMode : messages.switchToDarkMode);
   }
   if (themeBtn) {
