@@ -306,7 +306,7 @@ export function computeNavMap(docs, sidebar) {
   }
   flatten(sidebar);
   for (const doc of docs) {
-    if (!seen.has(doc.route)) {
+    if (!seen.has(doc.route) && !doc.excludeFromNav) {
       seen.add(doc.route);
       flatOrder.push(doc);
     }
