@@ -196,7 +196,11 @@ export async function buildSite(options = {}) {
 
   const config = await loadConfig({ cwd, configPath, overrides });
   const { contexts, i18n, versioning } = createBuildContexts(config);
-  config.allDocsDirAbs = [...new Set(contexts.map((ctx) => ctx.docsDirAbs))];
+  config.allDocsDirAbs = [...new Set([
+    ...contexts.map((ctx) => ctx.docsDirAbs),
+    ...i18n.locales.map((locale) => locale.docsDirAbs),
+    ...(versioning.enabled ? versioning.versions.map((version) => version.docsDirAbs) : []),
+  ].filter(Boolean))];
   config.watchDocsDirsAbs = config.allDocsDirAbs;
   if (write) {
     await assertSafeOutDir(config);
@@ -224,7 +228,7 @@ export async function buildSite(options = {}) {
       const fallbackDocs = [];
       for (const defaultDoc of defaultData.docs) {
         if (ownDocRels.has(defaultDoc.relFromDocs)) continue;
-        fallbackDocs.push(cloneDocForContext(defaultDoc, context));
+        fallbackDocs.push(cloneDocForContext(defaultDoc, context, defaultData.context));
         usedFallback = true;
       }
       const fallbackAssets = [];
@@ -471,17 +475,20 @@ export async function buildSite(options = {}) {
     }
   }
 
-  const defaultContextData = contextData[0];
+  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault && ctx.version.isLatest) || contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
+  const defaultContextData = contextData.find((data) => data.context === defaultLocaleContext) || contextData[0];
+  const notFoundLogicalPage = { logicalRoute: '/' };
   const html404 = render404Page({
     config,
     sidebar: defaultContextData.sidebar,
     devMode,
     context: defaultContextData.context,
     contexts,
+    languageTargets: i18n.enabled ? buildTargets(defaultContextData, notFoundLogicalPage, 'language') : [],
+    versionTargets: versioning.enabled ? buildTargets(defaultContextData, notFoundLogicalPage, 'version') : [],
   });
 
   const needsRootRedirect = i18n.enabled && i18n.prefixDefaultLocale;
-  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault && ctx.version.isLatest) || contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
   const rootRedirectHtml = needsRootRedirect
     ? renderRootRedirect(config, contexts, defaultLocaleContext)
     : null;
@@ -697,7 +704,7 @@ export async function buildSite(options = {}) {
   };
 }
 
-function cloneDocForContext(doc, context) {
+function cloneDocForContext(doc, context, sourceContext) {
   const route = joinRoutePrefix(context.routePrefix, doc.logicalRoute || doc.route);
   return {
     ...doc,
@@ -707,6 +714,7 @@ function cloneDocForContext(doc, context) {
     locale: context.locale.locale,
     version: context.version.key,
     fallbackFrom: doc.locale || 'default',
+    sourceEditBaseUrl: sourceContext?.editBaseUrl || '',
     breadcrumbs: [{ label: doc.sidebarLabel, route }],
   };
 }
@@ -727,11 +735,11 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
   const ownRelByRoute = new Map(allDocs.map((doc) => [doc.route, doc.relFromDocs]));
   const representedRels = new Set();
 
-  function findOwnCategoryByHref(nodes, href) {
+  function findOwnCategoryByDirRel(nodes, dirRel) {
     for (const node of nodes || []) {
       if (node.type !== 'category') continue;
-      if (node.href === href) return node;
-      const nested = findOwnCategoryByHref(node.items || [], href);
+      if (node.dirRel === dirRel) return node;
+      const nested = findOwnCategoryByDirRel(node.items || [], dirRel);
       if (nested) return nested;
     }
     return null;
@@ -744,14 +752,36 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
         const rel = node.doc?.relFromDocs;
         const doc = docsByRel.get(rel);
         if (!doc) continue;
-        cloned.push({ ...node, label: doc.sidebarLabel, route: doc.route, doc });
+        cloned.push({
+          ...node,
+          label: doc.sidebarLabel,
+          route: doc.route,
+          isIndex: doc.isIndex,
+          position: doc.position,
+          sortKey: doc.sortKey,
+          doc,
+        });
       } else if (node.type === 'category') {
         const items = cloneNodes(node.items || []);
         const indexRel = node.href ? defaultByRoute.get(node.href)?.relFromDocs : null;
         const indexDoc = indexRel ? docsByRel.get(indexRel) : null;
         if (indexDoc) representedRels.add(indexRel);
-        const ownCategory = indexDoc ? findOwnCategoryByHref(ownSidebar, indexDoc.route) : null;
-        cloned.push({ ...node, ...(ownCategory ? { label: ownCategory.label, collapsed: ownCategory.collapsed, position: ownCategory.position } : {}), items, href: indexDoc?.route || null });
+        const ownCategory = findOwnCategoryByDirRel(ownSidebar, node.dirRel);
+        if (indexDoc?.fallbackFrom && ownCategory?.href && ownCategory.href !== indexDoc.route) {
+          indexDoc.excludeFromNav = true;
+        }
+        cloned.push({
+          ...node,
+          ...(ownCategory
+            ? {
+                label: ownCategory.label,
+                ...(ownCategory.hasCollapsedMeta ? { collapsed: ownCategory.collapsed } : {}),
+                ...(ownCategory.hasPositionMeta ? { position: ownCategory.position } : {}),
+              }
+            : {}),
+          items,
+          href: ownCategory?.href || indexDoc?.route || null,
+        });
       }
     }
     return cloned;
@@ -778,6 +808,22 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
     }
     return result;
   }
+  function integrateOwnNodes(targetNodes, ownNodes) {
+    for (const node of ownNodes) {
+      if (node.type === 'doc') {
+        targetNodes.push(node);
+        continue;
+      }
+      if (node.type !== 'category') continue;
+      const existing = targetNodes.find((candidate) => candidate.type === 'category' && candidate.dirRel === node.dirRel);
+      if (!existing) {
+        targetNodes.push(node);
+        continue;
+      }
+      if (!existing.href && node.href) existing.href = node.href;
+      integrateOwnNodes(existing.items, node.items || []);
+    }
+  }
   function sortNodes(nodes) {
     return [...nodes]
       .sort((a, b) => {
@@ -791,7 +837,8 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
       })
       .map((node) => node.type === 'category' ? { ...node, items: sortNodes(node.items || []) } : node);
   }
-  return sortNodes([...merged, ...ownOnlyNodes(ownSidebar)]);
+  integrateOwnNodes(merged, ownOnlyNodes(ownSidebar));
+  return sortNodes(merged);
 }
 
 function collectTagGroups(pages, config, context) {

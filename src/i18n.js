@@ -86,6 +86,24 @@ export function assertSafeSegment(value, label) {
   return text;
 }
 
+export function validateEditBaseUrl(value, label = 'editBaseUrl') {
+  if (value === undefined || value === null || value === '') return '';
+  const text = String(value);
+  if (!/^https?:\/\//i.test(text)) {
+    throw new Error(`${label} must be an absolute http(s) URL.`);
+  }
+  return text;
+}
+
+function normalizeVersionEditBaseUrls(raw, label) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result = {};
+  for (const [versionKey, value] of Object.entries(raw)) {
+    result[versionKey] = validateEditBaseUrl(value, `${label}.${versionKey}`);
+  }
+  return result;
+}
+
 export function normalizeRoutePrefix(prefix) {
   const clean = String(prefix || '/').replace(/\/+/g, '/').replace(/^\/+|\/+$/g, '');
   return clean ? `/${clean}/` : '/';
@@ -131,6 +149,9 @@ export function normalizeI18nConfig(config) {
           footer: config.footer,
           nav: config.nav || [],
           messages: resolveMessages(config.lang || 'en'),
+          editBaseUrl: '',
+          versionEditBaseUrls: {},
+          versionDocsDirs: {},
         },
       ],
     };
@@ -169,6 +190,11 @@ export function normalizeI18nConfig(config) {
       footer: lc.footer ?? config.footer,
       nav: Array.isArray(lc.nav) ? lc.nav : config.nav || [],
       messages: resolveMessages(htmlLang, lc.messages),
+      editBaseUrl: validateEditBaseUrl(lc.editBaseUrl, `i18n.localeConfigs.${locale}.editBaseUrl`),
+      versionEditBaseUrls: normalizeVersionEditBaseUrls(lc.versionEditBaseUrls, `i18n.localeConfigs.${locale}.versionEditBaseUrls`),
+      versionDocsDirs: lc.versionDocsDirs && typeof lc.versionDocsDirs === 'object' && !Array.isArray(lc.versionDocsDirs)
+        ? { ...lc.versionDocsDirs }
+        : {},
     });
   }
 

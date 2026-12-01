@@ -143,8 +143,11 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false, routePre
           href: indexChild ? indexChild.route : null,
           collapsed: Boolean(categoryMeta.collapsed ?? false),
           position: categoryMeta.position ?? prefixOrder,
+          hasCollapsedMeta: Object.hasOwn(categoryMeta, 'collapsed'),
+          hasPositionMeta: Object.hasOwn(categoryMeta, 'position'),
           isIndex: false,
           sortKey: entry.name,
+          dirRel: relFromDocs,
           items: nonIndexChildren,
         });
         continue;
@@ -303,7 +306,7 @@ export function computeNavMap(docs, sidebar) {
   }
   flatten(sidebar);
   for (const doc of docs) {
-    if (!seen.has(doc.route)) {
+    if (!seen.has(doc.route) && !doc.excludeFromNav) {
       seen.add(doc.route);
       flatOrder.push(doc);
     }

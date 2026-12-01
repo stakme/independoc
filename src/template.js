@@ -197,15 +197,16 @@ function renderFallbackBanner(page, messages) {
   return `<aside class="nd-callout nd-callout--info nd-fallback-banner" data-fallback-locale="${escapeHtml(page.fallbackFrom)}"><div class="nd-callout__body"><p>${escapeHtml(messages.untranslatedFallback)}</p></div></aside>`;
 }
 
-function renderPageMeta(page, config, messages) {
+function renderPageMeta(page, config, messages, context) {
   const parts = [];
   const customEditUrl = page.frontmatter?.custom_edit_url;
+  const editBaseUrl = page.sourceEditBaseUrl ?? context?.editBaseUrl ?? config.editBaseUrl;
   const editUrl = customEditUrl === null || customEditUrl === false
     ? null
     : typeof customEditUrl === 'string' && customEditUrl.trim()
       ? sanitizeUrl(customEditUrl)
-      : config.editBaseUrl && page.relFromDocs
-        ? sanitizeUrl(`${String(config.editBaseUrl).replace(/\/+$/, '')}/${page.relFromDocs.split('/').map(encodeURIComponent).join('/')}`)
+      : editBaseUrl && page.relFromDocs
+        ? sanitizeUrl(`${String(editBaseUrl).replace(/\/+$/, '')}/${page.relFromDocs.split('/').map(encodeURIComponent).join('/')}`)
         : null;
   if (editUrl) {
     parts.push(`<a class="nd-edit-link" href="${escapeHtml(editUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(messages.editThisPage)}</a>`);
@@ -338,7 +339,7 @@ export function renderPage({
   const articleBody = hasH1 ? page.html : `<h1>${escapeHtml(page.title)}</h1>\n${page.html}`;
   const breadcrumbsHtml = renderBreadcrumbs(page, ctx, basePath, messages, localizedConfig.breadcrumbs !== false);
   const tagsHtml = renderTags(page, localizedConfig, ctx, basePath);
-  const pageMetaHtml = renderPageMeta(page, localizedConfig, messages);
+  const pageMetaHtml = renderPageMeta(page, localizedConfig, messages, ctx);
   const fallbackBannerHtml = renderFallbackBanner(page, messages);
   const versionBannerHtml = renderVersionBanner(page, ctx, messages, basePath);
 

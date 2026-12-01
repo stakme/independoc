@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { normalizeI18nConfig } from './i18n.js';
 import { normalizeVersionsConfig } from './versioning.js';
@@ -7,6 +8,60 @@ function combinePrefixes(localePrefix, versionPath) {
   const versionPart = String(versionPath || '').replace(/^\/+|\/+$/g, '');
   const joined = [localePart, versionPart].filter(Boolean).join('/');
   return joined ? `/${joined}/` : '/';
+}
+
+function toPosixRelDir(value) {
+  return String(value || '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\/+/, '')
+    .replace(/\/+$/g, '');
+}
+
+function encodeRelDir(value) {
+  return toPosixRelDir(value)
+    .split('/')
+    .filter(Boolean)
+    .map(encodeURIComponent)
+    .join('/');
+}
+
+function resolveLocalizedVersionDocsDir(config, locale, version, { singleVersion = false } = {}) {
+  const explicit = locale.versionDocsDirs?.[version.key];
+  if (explicit) return toPosixRelDir(explicit);
+  if (!locale.hasCustomDocsDir) {
+    return path.posix.join('i18n', locale.locale, toPosixRelDir(version.docsDirRel));
+  }
+  if (toPosixRelDir(version.docsDirRel) === toPosixRelDir(config.docsDir)) {
+    return toPosixRelDir(locale.docsDirRel);
+  }
+  const localeParent = path.posix.dirname(toPosixRelDir(locale.docsDirRel));
+  const versionDocsDir = toPosixRelDir(version.docsDirRel);
+  const siblingDocsDir = localeParent === '.' ? versionDocsDir : path.posix.join(localeParent, versionDocsDir);
+  const standardDocsDir = path.posix.join('i18n', locale.locale, versionDocsDir);
+  const siblingAbs = path.resolve(config.cwd, siblingDocsDir);
+  const defaultVersionAbs = path.resolve(config.cwd, versionDocsDir);
+  if (existsSync(path.resolve(config.cwd, standardDocsDir))) return standardDocsDir;
+  if (siblingAbs !== defaultVersionAbs && existsSync(siblingAbs)) return siblingDocsDir;
+  return singleVersion ? toPosixRelDir(locale.docsDirRel) : standardDocsDir;
+}
+
+function deriveEditBaseUrl(config, docsDirRel) {
+  if (!config.editBaseUrl) return '';
+  const trimmed = String(config.editBaseUrl).replace(/\/+$/g, '');
+  const defaultSuffix = `/${encodeRelDir(config.docsDir)}`;
+  if (!trimmed.endsWith(defaultSuffix)) {
+    return config.editBaseUrl;
+  }
+  const root = trimmed.slice(0, trimmed.length - defaultSuffix.length);
+  return `${root}/${encodeRelDir(docsDirRel)}/`;
+}
+
+function resolveContextEditBaseUrl(config, i18n, versioning, locale, version, docsDirRel) {
+  const versionSpecificLocaleBase = locale.versionEditBaseUrls?.[version.key];
+  if (versionSpecificLocaleBase) return versionSpecificLocaleBase;
+  if (!versioning.enabled && locale.editBaseUrl) return locale.editBaseUrl;
+  if ((!i18n.enabled || locale.isDefault) && version.editBaseUrl) return version.editBaseUrl;
+  return deriveEditBaseUrl(config, docsDirRel);
 }
 
 /**
@@ -27,13 +82,15 @@ export function createBuildContexts(config) {
       let docsDirAbs;
       if (versioning.enabled) {
         docsDirRel = version.docsDirRel;
-        docsDirAbs = version.docsDirAbs;
-        if (i18n.enabled && !locale.isDefault) {
-          docsDirRel = locale.hasCustomDocsDir
-            ? locale.docsDirRel
-            : path.posix.join('i18n', locale.locale, version.docsDirRel.split(path.sep).join('/'));
-          docsDirAbs = path.resolve(config.cwd, docsDirRel);
+        const explicitLocaleDocsDir = locale.versionDocsDirs?.[version.key];
+        if (explicitLocaleDocsDir) {
+          docsDirRel = toPosixRelDir(explicitLocaleDocsDir);
+        } else if (i18n.enabled && !locale.isDefault) {
+          docsDirRel = resolveLocalizedVersionDocsDir(config, locale, version, {
+            singleVersion: versioning.versions.length === 1,
+          });
         }
+        docsDirAbs = path.resolve(config.cwd, docsDirRel);
       } else {
         docsDirRel = locale.docsDirRel;
         docsDirAbs = locale.docsDirAbs;
@@ -51,6 +108,7 @@ export function createBuildContexts(config) {
         docsDirAbs,
         searchIndexRoute,
         searchIndexOutRel: searchIndexRoute.slice(1),
+        editBaseUrl: resolveContextEditBaseUrl(config, i18n, versioning, locale, version, docsDirRel),
       });
     }
   }
