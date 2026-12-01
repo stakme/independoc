@@ -979,7 +979,7 @@ nd-details,
   #nd-theme-toggle .nd-control-label {
     display: none;
   }
-  .nd-switcher > summary {
+  .nd-navbar .nd-switcher > summary {
     max-width: 68px;
     overflow: hidden;
     white-space: nowrap;
