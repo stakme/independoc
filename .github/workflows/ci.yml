@@ -38,3 +38,13 @@ jobs:
         run: node ./bin/independoc.js build --strict-links
       - name: Build static docs (GitHub Pages sub-path)
         run: node ./bin/independoc.js build --base /independoc/ --strict-links
+      - name: Capture responsive screenshots
+        if: matrix.node-version == 22
+        run: npm run screenshots
+      - name: Upload responsive screenshots
+        if: matrix.node-version == 22
+        uses: actions/upload-artifact@v7
+        with:
+          name: responsive-screenshots
+          path: screenshots/
+          retention-days: 14

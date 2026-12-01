@@ -258,6 +258,12 @@ body {
   display: none;
 }
 
+.nd-icon-glyph {
+  display: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+
 /* Layout Grid */
 .nd-shell {
   display: grid;
@@ -939,8 +945,46 @@ nd-details,
     opacity: 0;
     pointer-events: none;
   }
+  .nd-navbar {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .nd-navbar__left,
+  .nd-navbar__right {
+    gap: 5px;
+  }
+  .nd-brand {
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .nd-menu-btn,
+  .nd-search-btn,
+  #nd-theme-toggle {
+    width: 36px;
+    flex: 0 0 36px;
+    justify-content: center;
+    padding: 0;
+  }
   .nd-menu-btn {
     display: inline-flex;
+  }
+  .nd-menu-btn .nd-icon-glyph,
+  .nd-search-btn .nd-icon-glyph,
+  #nd-theme-toggle .nd-icon-glyph {
+    display: inline;
+  }
+  .nd-menu-btn .nd-control-label,
+  .nd-search-btn .nd-control-label,
+  .nd-search-btn kbd,
+  #nd-theme-toggle .nd-control-label {
+    display: none;
+  }
+  .nd-navbar .nd-switcher > summary {
+    max-width: 68px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    padding: 0 7px;
   }
   #nd-nav-drawer:focus-visible ~ .nd-navbar .nd-menu-btn {
     outline: 2px solid var(--nd-accent);
@@ -1363,10 +1407,5 @@ nd-file-tree strong {
   nd-card-grid[cols="3"],
   nd-card-grid[cols="4"] {
     grid-template-columns: 1fr;
-  }
-  .nd-switcher > summary {
-    max-width: 110px;
-    overflow: hidden;
-    white-space: nowrap;
   }
 }

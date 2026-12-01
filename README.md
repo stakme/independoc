@@ -42,7 +42,12 @@ npm run check
 
 # テスト実行（Node.js 組み込みテストランナー）
 npm test
+
+# レスポンシブスクリーンショット撮影（Chrome / Chromium が必要）
+npm run screenshots
 ```
+
+スクリーンショットは `screenshots/` に出力され、`screenshots/index.html` で一覧できます。CI でも Node 22 ジョブの artifact（`responsive-screenshots`）として保存されます。
 
 新しいドキュメントプロジェクトの雛形を作る場合：
 

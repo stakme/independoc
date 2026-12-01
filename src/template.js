@@ -386,7 +386,7 @@ export function renderPage({
   <input type="checkbox" id="nd-nav-drawer" class="nd-nav-checkbox" aria-label="${escapeHtml(messages.toggleSidebar)}">
   <header class="nd-navbar">
     <div class="nd-navbar__left">
-      <label for="nd-nav-drawer" id="nd-menu-toggle" class="nd-icon-btn nd-menu-btn" aria-controls="nd-sidebar">${escapeHtml(messages.menu)}</label>
+      <label for="nd-nav-drawer" id="nd-menu-toggle" class="nd-icon-btn nd-menu-btn" aria-controls="nd-sidebar"><span class="nd-icon-glyph" aria-hidden="true">☰</span><span class="nd-control-label">${escapeHtml(messages.menu)}</span></label>
       <a class="nd-brand" href="${escapeHtml(withBasePath(ctx.routePrefix, basePath))}">${escapeHtml(localizedConfig.title)}</a>
       ${renderNavLinks(localizedConfig.nav, basePath, ctx, allContexts)}
     </div>
@@ -394,10 +394,11 @@ export function renderPage({
       ${languageSwitcher}
       ${versionSwitcher}
       <button type="button" id="nd-search-open" class="nd-search-btn" aria-label="${escapeHtml(messages.searchDocumentation)}">
-        <span>${escapeHtml(messages.search)}</span>
+        <span class="nd-icon-glyph" aria-hidden="true">⌕</span>
+        <span class="nd-control-label">${escapeHtml(messages.search)}</span>
         <kbd>⌘K</kbd>
       </button>
-      <button type="button" id="nd-theme-toggle" class="nd-icon-btn" aria-label="${escapeHtml(messages.theme)}">${escapeHtml(messages.theme)}</button>
+      <button type="button" id="nd-theme-toggle" class="nd-icon-btn" aria-label="${escapeHtml(messages.theme)}"><span class="nd-icon-glyph" aria-hidden="true">◐</span><span class="nd-control-label">${escapeHtml(messages.theme)}</span></button>
     </div>
   </header>
 
