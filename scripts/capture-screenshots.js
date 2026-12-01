@@ -68,6 +68,7 @@ function parseArgs(argv) {
   }
   return {
     outDir: out.outDir,
+    basePath: out.basePath,
     routes: out.routes.length ? out.routes : DEFAULT_ROUTES,
     viewports: out.viewports.length ? out.viewports : DEFAULT_VIEWPORTS,
   };
@@ -91,14 +92,20 @@ function normalizedBasePrefix(basePath) {
 function stripBasePath(pathname, basePath) {
   const prefix = normalizedBasePrefix(basePath);
   if (!prefix) return pathname;
-  if (pathname === prefix) return '/';
-  if (pathname.startsWith(`${prefix}/`)) return pathname.slice(prefix.length);
+  let decodedPrefix = prefix;
+  try {
+    decodedPrefix = decodeURIComponent(prefix);
+  } catch {
+    // Keep the configured prefix when it contains a literal percent sign.
+  }
+  if (pathname === decodedPrefix) return '/';
+  if (pathname.startsWith(`${decodedPrefix}/`)) return pathname.slice(decodedPrefix.length);
   return pathname;
 }
 
 function routeWithBasePath(route, basePath) {
   const prefix = normalizedBasePrefix(basePath);
-  if (!prefix || route === prefix || route.startsWith(`${prefix}/`)) return route;
+  if (!prefix) return route;
   return `${prefix}${route.startsWith('/') ? route : `/${route}`}`;
 }
 
