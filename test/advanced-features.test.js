@@ -420,6 +420,26 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('does not treat the default versioned docs directory as a root-level custom translation', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'versioned_docs/v1/index.md': '# V1 JA',
+        'docs-en/index.md': '# V1 EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: {
+            defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: false,
+            localeConfigs: { en: { docsDir: 'docs-en' } },
+          },
+          versions: { latest: 'v1', items: [{ name: 'v1' }] },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.contexts.find((ctx) => ctx.key === 'en:v1').docsDirRel, 'docs-en');
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /V1 EN/);
+    });
+  });
+
   it('separates custom localized docs directories by version and renders switchers on 404 pages', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {

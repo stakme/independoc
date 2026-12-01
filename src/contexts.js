@@ -35,7 +35,10 @@ function resolveLocalizedVersionDocsDir(config, locale, version, { singleVersion
     return toPosixRelDir(locale.docsDirRel);
   }
   const localeParent = path.posix.dirname(toPosixRelDir(locale.docsDirRel));
-  const versionedLocaleDocsDir = path.posix.join(localeParent === '.' ? '' : localeParent, toPosixRelDir(version.docsDirRel));
+  const localeContainer = localeParent !== '.' && localeParent.split('/').at(-1) === locale.locale
+    ? localeParent
+    : path.posix.join('i18n', locale.locale);
+  const versionedLocaleDocsDir = path.posix.join(localeContainer, toPosixRelDir(version.docsDirRel));
   if (!singleVersion) return versionedLocaleDocsDir;
   return existsSync(path.resolve(config.cwd, versionedLocaleDocsDir))
     ? versionedLocaleDocsDir
