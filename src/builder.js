@@ -777,7 +777,7 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
               }
             : {}),
           items,
-          href: indexDoc?.route || null,
+          href: ownCategory?.href || indexDoc?.route || null,
         });
       }
     }

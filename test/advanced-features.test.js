@@ -319,6 +319,29 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('prefers a translated category index over a fallback index with a different route', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# ホーム',
+        'docs/guides/index.md': '# ガイドホーム',
+        'docs/guides/01-a.md': '# A',
+        'i18n/en/docs/index.md': '# Home',
+        'i18n/en/docs/guides/README.md': '---\nslug: overview-en\n---\n# Guide Home EN',
+        'i18n/en/docs/guides/01-a.md': '# A EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
+      const category = enData.sidebar.find((node) => node.type === 'category' && node.dirRel === 'guides');
+      assert.equal(category.href, '/en/guides/overview-en/');
+      const html = await fs.readFile(path.join(tmp, 'dist', 'en', 'guides', 'overview-en', 'index.html'), 'utf8');
+      assert.match(html, /Guide Home EN/);
+    });
+  });
+
   it('derives context-aware edit links and keeps fallback pages pointed at source files', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
