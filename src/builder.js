@@ -196,7 +196,11 @@ export async function buildSite(options = {}) {
 
   const config = await loadConfig({ cwd, configPath, overrides });
   const { contexts, i18n, versioning } = createBuildContexts(config);
-  config.allDocsDirAbs = [...new Set(contexts.map((ctx) => ctx.docsDirAbs))];
+  config.allDocsDirAbs = [...new Set([
+    ...contexts.map((ctx) => ctx.docsDirAbs),
+    ...i18n.locales.map((locale) => locale.docsDirAbs),
+    ...(versioning.enabled ? versioning.versions.map((version) => version.docsDirAbs) : []),
+  ].filter(Boolean))];
   config.watchDocsDirsAbs = config.allDocsDirAbs;
   if (write) {
     await assertSafeOutDir(config);

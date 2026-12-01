@@ -369,6 +369,10 @@ describe('combined localization, versioning, and navigation UX', () => {
       assert.equal(result.contexts.find((ctx) => ctx.key === 'ja:v1').docsDirRel, 'versioned_docs/ja-v1');
       assert.equal(result.contexts.find((ctx) => ctx.key === 'en:v1').docsDirRel, 'i18n/en/docs');
       assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /V1 EN/);
+      await assert.rejects(
+        () => buildSite({ cwd: tmp, write: true, overrides: { outDir: 'versioned_docs/v1' } }),
+        /overlaps or contains docsDir/,
+      );
     });
   });
 
