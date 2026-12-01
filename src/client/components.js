@@ -1,6 +1,6 @@
-/* nulldepdoc built-in Web Components — zero dependencies, standard Custom Elements */
+/* independoc built-in Web Components — zero dependencies, standard Custom Elements */
 
-const TAB_SYNC_EVENT = 'nulldepdoc:tab-sync';
+const TAB_SYNC_EVENT = 'independoc:tab-sync';
 
 class NdTabs extends HTMLElement {
   connectedCallback() {

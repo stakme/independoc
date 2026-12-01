@@ -9,10 +9,10 @@ import { buildSite } from '../src/builder.js';
 import { renderMarkdown, parseLineRanges } from '../src/markdown.js';
 
 const execFileAsync = promisify(execFile);
-const CLI = path.resolve('bin/nulldepdoc.js');
+const CLI = path.resolve('bin/independoc.js');
 
 async function withTempDir(fn) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-features-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-features-'));
   try {
     return await fn(dir);
   } finally {
@@ -75,7 +75,7 @@ describe('tags, SEO, and operational UX', () => {
         'docs/index.md': '---\ntags: [Guide, 日本語]\ndescription: Home desc\n---\n# Home\n\n[Guide](./guides/01-intro.md)',
         'docs/guides/_category.json': '{"label":"Guides"}',
         'docs/guides/01-intro.md': '---\ntags: [guide]\n---\n# Intro\n\n## Section',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', siteUrl: 'https://example.com', basePath: '/docs/', onBrokenLinks: 'error',
           editBaseUrl: 'https://github.com/example/repo/edit/main/docs/', showLastUpdated: true,
           seo: { ogImage: '/og.png' },
@@ -113,7 +113,7 @@ describe('tags, SEO, and operational UX', () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
         'docs/index.md': '# Home',
-        'nulldepdoc.config.json': JSON.stringify({ title: 'T', siteUrl: 'https://old.example.com', onBrokenLinks: 'error' }),
+        'independoc.config.json': JSON.stringify({ title: 'T', siteUrl: 'https://old.example.com', onBrokenLinks: 'error' }),
       });
       await execFileAsync(process.execPath, [CLI, 'build', '--site-url', 'https://docs.example.com', '--base', '/docs/'], { cwd: tmp });
       const html = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
@@ -131,7 +131,7 @@ describe('i18n', () => {
         'docs/index.md': '# ホーム\n\n[ガイド](./guide.md)',
         'docs/guide.md': '# ガイド',
         'i18n/en/docs/index.md': '# Home\n\n[Guide](./guide.md)',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', basePath: '/sub/', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true, localeConfigs: { en: { label: 'English' } } },
         }),
@@ -169,7 +169,7 @@ describe('versioning', () => {
         'versioned_docs/v2/index.md': '# V2 Home\n\n[Guide](./guide.md)',
         'versioned_docs/v2/guide.md': '# V2 Guide',
         'versioned_docs/v1/index.md': '# V1 Home',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', onBrokenLinks: 'error',
           versions: {
             current: { label: 'Next', path: 'next' }, latest: 'v2',
@@ -212,7 +212,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'i18n/en/docs/index.md': '# Next EN',
         'versioned_docs/v1/index.md': '# V1 JA',
         'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], prefixDefaultLocale: true },
           versions: { current: { label: 'Next', path: 'next' }, items: [{ name: 'v1', label: 'v1' }] },
@@ -236,7 +236,7 @@ describe('combined localization, versioning, and navigation UX', () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
         'docs/index.md': '# Home',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T',
           nav: [{ label: 'GitHub', href: 'https://github.com/example/repo' }],
           bottomLink: { label: 'Project repository', href: 'https://github.com/example/repo' },
@@ -260,7 +260,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'i18n/en/docs/guides/_category.json': '{"label":"Guides","position":1,"collapsed":true}',
         'i18n/en/docs/guides/01-a.md': '---\nsidebar_position: 2\n---\n# A EN',
         'i18n/en/docs/guides/02-b.md': '---\nsidebar_position: 1\n---\n# B EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
         }),
@@ -283,7 +283,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'docs/guides/01-a.md': '# A',
         'i18n/en/docs/index.md': '# Home',
         'i18n/en/docs/guides/01-a.md': '# A EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
         }),
@@ -306,7 +306,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'i18n/en/docs/index.md': '# Home',
         'i18n/en/docs/guides/01-a.md': '# A EN',
         'i18n/en/docs/guides/03-c.md': '# C EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
         }),
@@ -329,7 +329,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'i18n/en/docs/guides/README.md': '---\nslug: overview-en\nsidebar_position: 1\n---\n# Guide Home EN',
         'i18n/en/docs/guides/index.md': '---\nslug: index-en\nsidebar_position: 2\n---\n# Index EN',
         'i18n/en/docs/guides/01-a.md': '# A EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
         }),
@@ -353,7 +353,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'docs/guides/01-a.md': '# A',
         'i18n/en/docs/index.md': '# Home',
         'i18n/en/docs/guides/README.md': '---\nslug: overview-en\n---\n# Guide Home EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
         }),
@@ -374,7 +374,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'versioned_docs/v1/index.md': '# V1 JA',
         'versioned_docs/v1/guide.md': '# V1 Guide JA',
         'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           editBaseUrl: 'https://github.com/example/repo/edit/main/docs/',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
@@ -401,7 +401,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'docs/index.md': '# JA Home',
         'docs/guide.md': '# JA Guide',
         'i18n/en/docs/index.md': '# EN Home',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: {
             defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true,
@@ -422,7 +422,7 @@ describe('combined localization, versioning, and navigation UX', () => {
       await writeDocs(tmp, {
         'versioned_docs/ja-v1/index.md': '# V1 JA',
         'i18n/en/docs/index.md': '# V1 EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: {
             defaultLocale: 'ja', locales: ['ja', 'en'],
@@ -451,7 +451,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'versioned_docs/v1/index.md': '# V1 JA',
         'i18n/en/docs/index.md': '# Development EN',
         'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: {
             defaultLocale: 'ja', locales: ['ja', 'en'],
@@ -471,7 +471,7 @@ describe('combined localization, versioning, and navigation UX', () => {
       await writeDocs(tmp, {
         'versioned_docs/v1/index.md': '# V1 JA',
         'docs-en/index.md': '# V1 EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: {
             defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: false,
@@ -494,7 +494,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'translations/versioned_docs/v1/index.md': '# V1 EN',
         'translations/fr/index.md': '# Development FR',
         'i18n/fr/versioned_docs/v1/index.md': '# V1 FR',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: { defaultLocale: 'ja', locales: ['ja', 'en', 'fr'], localeConfigs: { en: { docsDir: 'translations/en' }, fr: { docsDir: 'translations/fr' } } },
           versions: { latest: 'v1', items: [{ name: 'v1' }] },
@@ -515,7 +515,7 @@ describe('combined localization, versioning, and navigation UX', () => {
         'i18n/en/docs/index.md': '# Next EN',
         'versioned_docs/v1/index.md': '# V1 JA',
         'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
           i18n: {
             defaultLocale: 'ja', locales: ['ja', 'en'],

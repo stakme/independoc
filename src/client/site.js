@@ -1,4 +1,4 @@
-/* nulldepdoc minimal site runtime — theme toggle, mobile drawer, code copy, local search, scroll spy */
+/* independoc minimal site runtime — theme toggle, mobile drawer, code copy, local search, scroll spy */
 
 import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSearchResults } from './search.js';
 

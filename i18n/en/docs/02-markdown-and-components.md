@@ -3,12 +3,12 @@ title: Markdown & Web Components
 sidebar_position: 2
 description: Supported Markdown syntax and built-in Web Components without React or MDX
 tags: [markdown, web-components, syntax-highlighting]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/02-markdown-and-components.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/02-markdown-and-components.md
 ---
 
 # Markdown & Web Components
 
-`nulldepdoc` supports CommonMark core syntax, GFM extensions, Docusaurus-style Admonitions, and standard browser **Web Components (Custom Elements)** directly inside Markdown.
+`independoc` supports CommonMark core syntax, GFM extensions, Docusaurus-style Admonitions, and standard browser **Web Components (Custom Elements)** directly inside Markdown.
 
 ## Admonitions (Callouts)
 
@@ -33,7 +33,7 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
 <nd-tabs group-id="lang">
   <nd-tab label="JavaScript" value="javascript">
     ```js title="build.mjs" showLineNumbers
-    import { buildSite } from 'nulldepdoc';
+    import { buildSite } from 'independoc';
 
     const result = await buildSite({
       cwd: process.cwd(),
@@ -43,7 +43,7 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
     ```
   </nd-tab>
   <nd-tab label="JSON Config" value="json">
-    ```json title="nulldepdoc.config.json" showLineNumbers
+    ```json title="independoc.config.json" showLineNumbers
     {
       "title": "Team Docs",
       "docsDir": "docs",
@@ -55,8 +55,8 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
   </nd-tab>
   <nd-tab label="CLI" value="cli">
     ```bash
-    node ./bin/nulldepdoc.js check
-    node ./bin/nulldepdoc.js build --base /team-docs/
+    node ./bin/independoc.js check
+    node ./bin/independoc.js build --base /team-docs/
     ```
   </nd-tab>
 </nd-tabs>
@@ -99,7 +99,7 @@ export function greet(name) {
 
 ### Live Example: `diff` Code Block
 
-```diff title="nulldepdoc.config.json"
+```diff title="independoc.config.json"
 @@ -5,3 +5,4 @@
    "lang": "en",
 -  "onBrokenLinks": "warn"
@@ -116,7 +116,7 @@ Responsive cards for landing pages and feature overviews. `href` resolves relati
     Launch a zero-dependency documentation site in minutes.
   </nd-card>
   <nd-card title="Configuration Reference" href="./03-configuration.md">
-    Full reference for `nulldepdoc.config.json` and Frontmatter.
+    Full reference for `independoc.config.json` and Frontmatter.
   </nd-card>
 </nd-card-grid>
 
@@ -129,7 +129,7 @@ Renders an ordered list as a numbered step-by-step timeline using pure CSS (no c
 1. Clone the repository.
 
    ```bash
-   git clone https://github.com/stakme/nulldepdoc.git
+   git clone https://github.com/stakme/independoc.git
    ```
 
 2. Start the preview server.
@@ -150,7 +150,7 @@ Renders nested Markdown lists as a monospace directory tree while remaining read
   - guides/
     - `_category.json`
     - 01-zero-dependency-design.md
-- nulldepdoc.config.json
+- independoc.config.json
 </nd-file-tree>
 
 ## GFM Tables & Task Lists

@@ -240,11 +240,11 @@ export async function startDevServer(options = {}) {
       buildResult = next;
       syncWatchers(buildResult.config);
       console.log(
-        `[nulldepdoc] Rebuilt ${buildResult.pageCount} pages in ${buildResult.durationMs}ms (${changedPath})`,
+        `[independoc] Rebuilt ${buildResult.pageCount} pages in ${buildResult.durationMs}ms (${changedPath})`,
       );
       broadcastReload();
     } catch (err) {
-      console.error(`[nulldepdoc] Rebuild failed: ${err.message}`);
+      console.error(`[independoc] Rebuild failed: ${err.message}`);
     } finally {
       building = false;
       if (pendingChangedPath !== null && !closed) {
@@ -295,7 +295,7 @@ export async function startDevServer(options = {}) {
       const urlObj = new URL(req.url || '/', 'http://localhost');
       const basePath = buildResult.config.basePath;
       const outDirAbs = buildResult.config.outDirAbs;
-      const sseEndpoint = basePath === '/' ? '/__nulldepdoc_sse' : `${basePath}__nulldepdoc_sse`;
+      const sseEndpoint = basePath === '/' ? '/__independoc_sse' : `${basePath}__independoc_sse`;
 
       if (urlObj.pathname === sseEndpoint) {
         res.writeHead(200, {
@@ -364,7 +364,7 @@ export async function startDevServer(options = {}) {
       res.end(content);
     } catch (err) {
       // Log detailed error server-side without exposing local filesystem paths to HTTP clients
-      console.error(`[nulldepdoc] Request error: ${err.message}`);
+      console.error(`[independoc] Request error: ${err.message}`);
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Internal Server Error');
     }

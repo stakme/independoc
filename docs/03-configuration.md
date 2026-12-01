@@ -1,19 +1,19 @@
 ---
 title: 設定リファレンス
 sidebar_position: 3
-description: nulldepdoc.config.json、Frontmatter、_category.json の全設定項目
+description: independoc.config.json、Frontmatter、_category.json の全設定項目
 tags: [configuration, i18n, seo, versioning]
 ---
 
 # 設定リファレンス
 
-プロジェクトルートに `nulldepdoc.config.json`（または ESM 形式の `nulldepdoc.config.mjs` / `nulldepdoc.config.js`）を配置すると自動で読み込まれます。
+プロジェクトルートに `independoc.config.json`（または ESM 形式の `independoc.config.mjs` / `independoc.config.js`）を配置すると自動で読み込まれます。
 
-## サイト設定ファイル（`nulldepdoc.config.json`）
+## サイト設定ファイル（`independoc.config.json`）
 
-```json title="nulldepdoc.config.json" {9,11,12} showLineNumbers
+```json title="independoc.config.json" {9,11,12} showLineNumbers
 {
-  "title": "nulldepdoc",
+  "title": "independoc",
   "tagline": "完全ゼロ依存の静的ドキュメントサイト生成基盤",
   "docsDir": "docs",
   "staticDir": "static",
@@ -26,9 +26,9 @@ tags: [configuration, i18n, seo, versioning]
   "showLastUpdated": true,
   "nav": [
     { "label": "はじめに", "href": "/getting-started/" },
-    { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+    { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "Built with nulldepdoc — 0 npm dependencies."
+  "footer": "Built with independoc — 0 npm dependencies."
 }
 ```
 
@@ -39,7 +39,7 @@ tags: [configuration, i18n, seo, versioning]
 | `docsDir` | `string` | `"docs"` | Markdown 文書のルートディレクトリ |
 | `staticDir` | `string` | `"static"` | そのまま `outDir` へコピーされる静的アセットディレクトリ |
 | `outDir` | `string` | `"dist"` | 静的サイト出力先（原本やルートと重なるパスは安全のため拒否） |
-| `basePath` | `string` | `"/"` | サブパス公開用のベースパス（例：`"/nulldepdoc/"`） |
+| `basePath` | `string` | `"/"` | サブパス公開用のベースパス（例：`"/independoc/"`） |
 | `lang` | `string` | `"en"` | `<html lang="...">` 属性値 |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 内部リンク・アンカー・`nav` リンク切れ検知時の挙動 |
 | `includeDrafts` | `boolean` | `false` | `draft: true` のページを出力対象に含めるかどうか |
@@ -63,7 +63,7 @@ description: 検索結果や meta description に表示される説明
 slug: /custom-url/
 tags: [guide, architecture]
 image: /og-image.svg
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/docs/example.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/docs/example.md
 draft: false # true にすると本番ビルドから除外
 sidebar_hidden: false
 ---
@@ -90,7 +90,7 @@ sidebar_hidden: false
 ```json
 {
   "breadcrumbs": true,
-  "editBaseUrl": "https://github.com/stakme/nulldepdoc/edit/main/docs/",
+  "editBaseUrl": "https://github.com/stakme/independoc/edit/main/docs/",
   "showLastUpdated": true
 }
 ```
@@ -136,7 +136,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 ```json
 {
   "siteUrl": "https://stakme.github.io",
-  "basePath": "/nulldepdoc/",
+  "basePath": "/independoc/",
   "seo": {
     "ogImage": "/og-image.svg",
     "twitterCard": "summary_large_image",
@@ -176,21 +176,21 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
         "label": "日本語",
         "htmlLang": "ja",
         "docsDir": "docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "はじめに", "href": "/getting-started/" }]
       },
       "en": {
         "label": "English",
         "htmlLang": "en",
         "docsDir": "i18n/en/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
       },
       "zh": {
         "label": "中文",
         "htmlLang": "zh-CN",
         "docsDir": "i18n/zh/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "快速开始", "href": "/getting-started/" }]
       }
     }
@@ -226,8 +226,8 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 ```json
 {
   "bottomLink": {
-    "label": "GitHub — stakme/nulldepdoc",
-    "href": "https://github.com/stakme/nulldepdoc"
+    "label": "GitHub — stakme/independoc",
+    "href": "https://github.com/stakme/independoc"
   }
 }
 ```

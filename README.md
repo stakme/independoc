@@ -1,4 +1,4 @@
-# nulldepdoc
+# independoc
 
 **完全ゼロ依存（`dependencies: 0`, `devDependencies: 0`）** で動作する、Docusaurus ライクな静的ドキュメントサイトジェネレータです。
 
@@ -16,8 +16,8 @@ Node.js 標準 API（22 / 24 LTS）と Web 標準（HTML5 / モダン CSS / Web 
   - ビルド時シンタックスハイライト（クライアント JS 0）＋コピーボタン
   - ビルド時静的インデックス生成によるローカル全文検索（ネイティブ `<dialog>`、`⌘K` / `Ctrl+K`、日本語 2-gram 対応）
   - ライト／ダークテーマ切替、レスポンシブ 3 カラムレイアウト
-  - 内部リンク＆見出しアンカー切れ検証（`nulldepdoc check`）
-  - `node:http` + `fs.watch` + SSE によるライブリロード付き開発サーバー（`nulldepdoc serve`）
+  - 内部リンク＆見出しアンカー切れ検証（`independoc check`）
+  - `node:http` + `fs.watch` + SSE によるライブリロード付き開発サーバー（`independoc serve`）
   - 多言語対応（i18n）・複数バージョン切替・タグページ・SEO/OGP/sitemap・`llms.txt` / `llms-full.txt`
   - コード行ハイライト・行番号・diff 表示、パンくず・Edit this page・最終更新日・ToC スクロール連動
   - `<nd-card-grid>` / `<nd-card>` / `<nd-steps>` / `<nd-file-tree>` などの組み込み Web Components
@@ -47,17 +47,17 @@ npm test
 新しいドキュメントプロジェクトの雛形を作る場合：
 
 ```bash
-node ./bin/nulldepdoc.js init ./my-docs
+node ./bin/independoc.js init ./my-docs
 ```
 
 ## CLI コマンド
 
 ```text
-nulldepdoc build  [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links]
-nulldepdoc serve  [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
-nulldepdoc check  [-c config] [-d docs]
-nulldepdoc init   [dir]
-nulldepdoc version <name>
+independoc build  [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links]
+independoc serve  [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
+independoc check  [-c config] [-d docs]
+independoc init   [dir]
+independoc version <name>
 ```
 
 ## Markdown 内での Web Components 利用例
@@ -70,18 +70,18 @@ Docusaurus 風の Admonition はビルド時に静的 HTML へ変換されます
 <nd-tabs group-id="os">
   <nd-tab label="macOS / Linux">
     ```bash
-    node ./bin/nulldepdoc.js build
+    node ./bin/independoc.js build
     ```
   </nd-tab>
   <nd-tab label="Windows">
     ```bash
-    node bin/nulldepdoc.js build
+    node bin/independoc.js build
     ```
   </nd-tab>
 </nd-tabs>
 ```
 
-詳細は `docs/` 内のドキュメント（`npm run serve` で閲覧可能）および [Issue #2](https://github.com/stakme/nulldepdoc/issues/2) を参照してください。
+詳細は `docs/` 内のドキュメント（`npm run serve` で閲覧可能）および [Issue #2](https://github.com/stakme/independoc/issues/2) を参照してください。
 
 ## License
 

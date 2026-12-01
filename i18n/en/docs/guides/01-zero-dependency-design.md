@@ -3,16 +3,16 @@ title: Zero-Dependency Design Philosophy
 sidebar_position: 1
 description: Architectural principles and security safeguards behind Pure Node.js + Web Components with zero external dependencies
 tags: [architecture, zero-dependency]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/guides/01-zero-dependency-design.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/01-zero-dependency-design.md
 ---
 
 # Zero-Dependency Design Philosophy
 
-`nulldepdoc` is designed for teams and projects that want to maintain technical documentation long term without external npm dependency churn or supply-chain exposure.
+`independoc` is designed for teams and projects that want to maintain technical documentation long term without external npm dependency churn or supply-chain exposure.
 
 ## 1. True Zero Dependencies Across All Three Layers
 
-Rather than hiding dependencies behind pre-bundled scripts or external CDNs, `nulldepdoc` keeps external package dependencies at **0** across every layer:
+Rather than hiding dependencies behind pre-bundled scripts or external CDNs, `independoc` keeps external package dependencies at **0** across every layer:
 
 - **Build time**: Only Node.js 22+ standard modules (`node:fs`, `node:path`, `node:util`, `node:child_process`). No `npm install` required.
 - **Development & testing**: `node:http` + `fs.watch` + SSE dev server and automated tests using `node --test`. `devDependencies` is also **0**.

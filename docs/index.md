@@ -1,10 +1,10 @@
 ---
-title: nulldepdoc
+title: independoc
 description: 完全ゼロ依存で動作する Node.js 標準 API + Web Components 製の静的ドキュメントサイト生成基盤
 tags: [overview, zero-dependency]
 ---
 
-# nulldepdoc
+# independoc
 
 <div class="site-hero">
   <span class="site-hero__eyebrow">0 npm dependencies · Node.js 22+ · Web Standards</span>
@@ -19,13 +19,13 @@ tags: [overview, zero-dependency]
   </div>
 </div>
 
-:::tip[このサイト自体が nulldepdoc でビルドされています]
-現在閲覧している公式ドキュメントサイト自体が、外部パッケージ 0 件の `nulldepdoc` で生成されています。右上の言語スイッチャー（日本語 / English / 中文）、`⌘K`（または `Ctrl+K`）による `tag:` 対応ローカル全文検索、ダークモード切替、パンくずリスト、[タグ一覧](/tags/)、[llms.txt](/llms.txt) を実際に試せます。
+:::tip[このサイト自体が independoc でビルドされています]
+現在閲覧している公式ドキュメントサイト自体が、外部パッケージ 0 件の `independoc` で生成されています。右上の言語スイッチャー（日本語 / English / 中文）、`⌘K`（または `Ctrl+K`）による `tag:` 対応ローカル全文検索、ダークモード切替、パンくずリスト、[タグ一覧](/tags/)、[llms.txt](/llms.txt) を実際に試せます。
 :::
 
 ## なぜゼロ依存なのか
 
-`nulldepdoc` は **`dependencies: 0`・`devDependencies: 0`** の完全ゼロ依存で構成されています。`npm install` を実行せずにリポジトリを clone するだけですぐにビルド・プレビュー・テストができ、依存パッケージの更新作業やサプライチェーンリスクを最小限に抑えたまま、技術ドキュメントを長期運用できます。
+`independoc` は **`dependencies: 0`・`devDependencies: 0`** の完全ゼロ依存で構成されています。`npm install` を実行せずにリポジトリを clone するだけですぐにビルド・プレビュー・テストができ、依存パッケージの更新作業やサプライチェーンリスクを最小限に抑えたまま、技術ドキュメントを長期運用できます。
 
 ## 主な特徴
 
@@ -50,7 +50,7 @@ tags: [overview, zero-dependency]
     Admonitions・タブ・カード・ステップ・ファイルツリー・コード行ハイライトの書き方。
   </nd-card>
   <nd-card title="3. 設定リファレンス" href="./03-configuration.md">
-    `nulldepdoc.config.json`・多言語（i18n）・タグ・SEO・バージョニング・Frontmatter 一覧。
+    `independoc.config.json`・多言語（i18n）・タグ・SEO・バージョニング・Frontmatter 一覧。
   </nd-card>
   <nd-card title="4. CLI と API" href="./04-cli-and-api.md">
     全コマンドオプション・バージョンスナップショット・Node.js プログラマブル API の利用方法。

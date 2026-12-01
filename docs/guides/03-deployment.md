@@ -7,7 +7,7 @@ tags: [deployment, github-pages, seo]
 
 # GitHub Pages・静的ホスティングへのデプロイ
 
-`nulldepdoc build` の生成物（`dist/`）は純粋な静的ファイル（HTML / CSS / JS / JSON / XML / TXT）のみです。サーバーサイドの Node.js 実行環境は不要で、あらゆる静的ホスティングにそのまま配置できます。
+`independoc build` の生成物（`dist/`）は純粋な静的ファイル（HTML / CSS / JS / JSON / XML / TXT）のみです。サーバーサイドの Node.js 実行環境は不要で、あらゆる静的ホスティングにそのまま配置できます。
 
 ## GitHub Pages（GitHub Actions）で自動公開する
 
@@ -71,7 +71,7 @@ jobs:
           if [ -n "${PAGES_ORIGIN}" ]; then
             SITE_URL_ARGS+=(--site-url "${PAGES_ORIGIN}")
           fi
-          node ./bin/nulldepdoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
+          node ./bin/independoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -93,7 +93,7 @@ canonical・sitemap・`llms.txt` の絶対 URL を公開ホストに合わせる
 
 <nd-tabs group-id="hosting">
   <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
-    - **Build command**: `node ./bin/nulldepdoc.js build --strict-links`
+    - **Build command**: `node ./bin/independoc.js build --strict-links`
     - **Output directory**: `dist`
     - **Node.js version**: `22` 以上（依存インストール設定は不要）
   </nd-tab>
@@ -102,7 +102,7 @@ canonical・sitemap・`llms.txt` の絶対 URL を公開ホストに合わせる
 
     ```bash
     # 例：社内ポータルの /docs/ 配下へ配置する場合
-    node ./bin/nulldepdoc.js build --base /docs/ --strict-links
+    node ./bin/independoc.js build --base /docs/ --strict-links
     ```
   </nd-tab>
 </nd-tabs>

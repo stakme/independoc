@@ -1,7 +1,7 @@
 ---
 title: クイックスタート
 sidebar_position: 1
-description: nulldepdoc を使って依存ゼロのドキュメントサイトを立ち上げる最短手順
+description: independoc を使って依存ゼロのドキュメントサイトを立ち上げる最短手順
 tags: [getting-started, cli]
 ---
 
@@ -23,21 +23,21 @@ tags: [getting-started, cli]
 2. 新しいドキュメントプロジェクトの雛形を作成します。
 
    ```bash
-   node ./bin/nulldepdoc.js init ./my-docs
+   node ./bin/independoc.js init ./my-docs
    cd my-docs
    ```
 
 3. 開発サーバーを起動し、ブラウザでプレビューします。
 
    ```bash
-   node ../bin/nulldepdoc.js serve --port 3000
+   node ../bin/independoc.js serve --port 3000
    ```
 
 4. リンク切れを検証して静的サイトをビルドします。
 
    ```bash
-   node ../bin/nulldepdoc.js check
-   node ../bin/nulldepdoc.js build --strict-links
+   node ../bin/independoc.js check
+   node ../bin/independoc.js build --strict-links
    ```
 
 </nd-steps>
@@ -49,18 +49,18 @@ tags: [getting-started, cli]
     新しいドキュメントディレクトリの雛形を数秒で生成します。
 
     ```bash
-    node ./bin/nulldepdoc.js init ./my-docs
+    node ./bin/independoc.js init ./my-docs
     cd my-docs
     ```
 
-    `nulldepdoc.config.json`、`docs/index.md`、`docs/01-getting-started.md` が作成されます。リポジトリ自身の公式サイトを扱う場合は、ルートディレクトリで `npm run serve` や `npm run build` を実行してください。
+    `independoc.config.json`、`docs/index.md`、`docs/01-getting-started.md` が作成されます。リポジトリ自身の公式サイトを扱う場合は、ルートディレクトリで `npm run serve` や `npm run build` を実行してください。
   </nd-tab>
   <nd-tab label="ローカルプレビュー（serve）" value="serve">
     ファイル変更監視と SSE（Server-Sent Events）による自動リロード付きの開発サーバーを起動します。
 
     ```bash
     # my-docs ディレクトリ内で実行する場合
-    node ../bin/nulldepdoc.js serve --port 3000
+    node ../bin/independoc.js serve --port 3000
     ```
 
     既定では `127.0.0.1` にバインドし、DNS リバインディング対策として `Host` ヘッダー検証も有効です。
@@ -70,7 +70,7 @@ tags: [getting-started, cli]
 
     ```bash
     # my-docs ディレクトリ内で実行する場合
-    node ../bin/nulldepdoc.js build --strict-links
+    node ../bin/independoc.js build --strict-links
     ```
 
     ビルドは一時ステージングディレクトリで完結してから切り替わるため、失敗時に既存の `dist/` を壊しません。
@@ -80,7 +80,7 @@ tags: [getting-started, cli]
 
     ```bash
     # my-docs ディレクトリ内で実行する場合
-    node ../bin/nulldepdoc.js check
+    node ../bin/independoc.js check
     ```
   </nd-tab>
 </nd-tabs>
@@ -105,7 +105,7 @@ tags: [getting-started, cli]
   - zh/
     - docs/ → `/zh/...`
 - static/ そのままコピーされる静的アセット
-- **nulldepdoc.config.json** サイト設定
+- **independoc.config.json** サイト設定
 </nd-file-tree>
 
 - **先頭連番の自動除去**：`01-getting-started.md` の `01-` は並び順として使われ、URL からは自動的に取り除かれます。

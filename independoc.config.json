@@ -1,5 +1,5 @@
 {
-  "title": "nulldepdoc",
+  "title": "independoc",
   "tagline": "完全ゼロ依存で動く、Node.js 標準 API + Web Components 製の静的ドキュメントサイト生成基盤",
   "docsDir": "docs",
   "staticDir": "static",
@@ -10,7 +10,7 @@
   "customCss": "/site-custom.css",
   "customScripts": ["/hello-counter.js"],
   "breadcrumbs": true,
-  "editBaseUrl": "https://github.com/stakme/nulldepdoc/edit/main/docs/",
+  "editBaseUrl": "https://github.com/stakme/independoc/edit/main/docs/",
   "showLastUpdated": true,
   "siteUrl": "https://stakme.github.io",
   "seo": {
@@ -27,8 +27,8 @@
     "baseRoute": "/tags/"
   },
   "bottomLink": {
-    "label": "GitHub — stakme/nulldepdoc",
-    "href": "https://github.com/stakme/nulldepdoc"
+    "label": "GitHub — stakme/independoc",
+    "href": "https://github.com/stakme/independoc"
   },
   "nav": [
     { "label": "はじめに", "href": "/getting-started/" },
@@ -36,9 +36,9 @@
     { "label": "設定", "href": "/configuration/" },
     { "label": "タグ", "href": "/tags/" },
     { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
-    { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+    { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "Built with nulldepdoc itself — 0 npm dependencies.",
+  "footer": "Built with independoc itself — 0 npm dependencies.",
   "i18n": {
     "defaultLocale": "ja",
     "locales": ["ja", "en", "zh"],
@@ -48,48 +48,48 @@
       "ja": {
         "label": "日本語",
         "htmlLang": "ja",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "tagline": "完全ゼロ依存で動く、Node.js 標準 API + Web Components 製の静的ドキュメントサイト生成基盤",
-        "footer": "Built with nulldepdoc itself — 0 npm dependencies.",
+        "footer": "Built with independoc itself — 0 npm dependencies.",
         "nav": [
           { "label": "はじめに", "href": "/getting-started/" },
           { "label": "記法・コンポーネント", "href": "/markdown-and-components/" },
           { "label": "設定", "href": "/configuration/" },
           { "label": "タグ", "href": "/tags/" },
           { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
-          { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+          { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
         ]
       },
       "en": {
         "label": "English",
         "htmlLang": "en",
         "docsDir": "i18n/en/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "tagline": "Zero-dependency static documentation site generator powered by Node.js standard APIs and Web Components.",
-        "footer": "Built with nulldepdoc itself — 0 npm dependencies.",
+        "footer": "Built with independoc itself — 0 npm dependencies.",
         "nav": [
           { "label": "Getting Started", "href": "/getting-started/" },
           { "label": "Markdown & Components", "href": "/markdown-and-components/" },
           { "label": "Configuration", "href": "/configuration/" },
           { "label": "Tags", "href": "/tags/" },
           { "label": "Guides", "href": "/guides/zero-dependency-design/" },
-          { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+          { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
         ]
       },
       "zh": {
         "label": "中文",
         "htmlLang": "zh-CN",
         "docsDir": "i18n/zh/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "tagline": "完全零依赖的静态文档站点生成器，基于 Node.js 标准 API 与 Web Components 构建。",
-        "footer": "由 nulldepdoc 自身构建 — 0 个 npm 依赖。",
+        "footer": "由 independoc 自身构建 — 0 个 npm 依赖。",
         "nav": [
           { "label": "快速开始", "href": "/getting-started/" },
           { "label": "语法与组件", "href": "/markdown-and-components/" },
           { "label": "配置", "href": "/configuration/" },
           { "label": "标签", "href": "/tags/" },
           { "label": "指南", "href": "/guides/zero-dependency-design/" },
-          { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+          { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
         ],
         "messages": {
           "skipToContent": "跳转到正文",

@@ -3,12 +3,12 @@ title: 部署到 GitHub Pages 与静态托管平台
 sidebar_position: 3
 description: 无需 npm install 的 GitHub Actions 自动部署流程及其他静态托管配置
 tags: [部署, github-pages, seo]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/guides/03-deployment.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/03-deployment.md
 ---
 
 # 部署到 GitHub Pages 与静态托管平台
 
-`nulldepdoc build` 的输出目录（`dist/`）仅包含纯静态文件（`HTML` / `CSS` / `JS` / `JSON` / `XML` / `TXT`），无需服务端 Node.js 运行环境，可直接部署到任意静态托管服务。
+`independoc build` 的输出目录（`dist/`）仅包含纯静态文件（`HTML` / `CSS` / `JS` / `JSON` / `XML` / `TXT`），无需服务端 Node.js 运行环境，可直接部署到任意静态托管服务。
 
 ## 使用 GitHub Actions 自动发布到 GitHub Pages
 
@@ -72,7 +72,7 @@ jobs:
           if [ -n "${PAGES_ORIGIN}" ]; then
             SITE_URL_ARGS+=(--site-url "${PAGES_ORIGIN}")
           fi
-          node ./bin/nulldepdoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
+          node ./bin/independoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -94,7 +94,7 @@ jobs:
 
 <nd-tabs group-id="hosting">
   <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
-    - **Build command**：`node ./bin/nulldepdoc.js build --strict-links`
+    - **Build command**：`node ./bin/independoc.js build --strict-links`
     - **Output directory**：`dist`
     - **Node.js version**：`22` 或更高版本（无需依赖安装命令）
   </nd-tab>
@@ -103,7 +103,7 @@ jobs:
 
     ```bash
     # 示例：部署到内网门户的 /docs/ 子路径下
-    node ./bin/nulldepdoc.js build --base /docs/ --strict-links
+    node ./bin/independoc.js build --base /docs/ --strict-links
     ```
   </nd-tab>
 </nd-tabs>

@@ -1,5 +1,5 @@
 {
-  "name": "nulldepdoc",
+  "name": "independoc",
   "version": "0.1.0",
   "description": "Zero-dependency Docusaurus-like static documentation site generator powered by Node.js standard APIs and Web Components.",
   "type": "module",
@@ -8,15 +8,15 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "nulldepdoc": "./bin/nulldepdoc.js"
+    "independoc": "./bin/independoc.js"
   },
   "exports": {
     ".": "./src/index.js"
   },
   "scripts": {
-    "build": "node ./bin/nulldepdoc.js build",
-    "serve": "node ./bin/nulldepdoc.js serve",
-    "check": "node ./bin/nulldepdoc.js check",
+    "build": "node ./bin/independoc.js build",
+    "serve": "node ./bin/independoc.js serve",
+    "check": "node ./bin/independoc.js check",
     "test": "node --test test/*.test.js"
   },
   "keywords": [

@@ -10,10 +10,10 @@ import { validateVersionName } from '../src/versioning.js';
 const pkgUrl = new URL('../package.json', import.meta.url);
 const pkg = JSON.parse(await fs.readFile(pkgUrl, 'utf8'));
 
-const HELP_TEXT = `nulldepdoc v${pkg.version} — Zero-dependency documentation site generator
+const HELP_TEXT = `independoc v${pkg.version} — Zero-dependency documentation site generator
 
 Usage:
-  nulldepdoc <command> [options]
+  independoc <command> [options]
 
 Commands:
   build             Generate static documentation site
@@ -23,7 +23,7 @@ Commands:
   version <name>    Copy current docs to versioned_docs/<name> as a version snapshot
 
 Options:
-  -c, --config <path>       Path to config file (default: nulldepdoc.config.json)
+  -c, --config <path>       Path to config file (default: independoc.config.json)
   -d, --docs <dir>          Source Markdown directory (default: docs)
   -o, --out <dir>           Output static site directory (default: dist)
   -b, --base <path>         Base URL path for sub-path deployment (default: /)
@@ -41,7 +41,7 @@ async function scaffoldProject(targetDir) {
   const docsDir = path.join(dir, 'docs');
   await fs.mkdir(docsDir, { recursive: true });
 
-  const configPath = path.join(dir, 'nulldepdoc.config.json');
+  const configPath = path.join(dir, 'independoc.config.json');
   const indexMdPath = path.join(docsDir, 'index.md');
   const guideMdPath = path.join(docsDir, '01-getting-started.md');
 
@@ -65,12 +65,12 @@ async function scaffoldProject(targetDir) {
       path: indexMdPath,
       content: `---
 title: Welcome
-description: Zero-dependency documentation powered by nulldepdoc
+description: Zero-dependency documentation powered by independoc
 ---
 
 # Welcome
 
-This documentation site is built with **nulldepdoc** — zero npm dependencies.
+This documentation site is built with **independoc** — zero npm dependencies.
 
 :::tip[Ready to write]
 Edit \`docs/index.md\` or add new Markdown files under \`docs/\`.
@@ -79,12 +79,12 @@ Edit \`docs/index.md\` or add new Markdown files under \`docs/\`.
 <nd-tabs group-id="pkg">
   <nd-tab label="Build">
     \`\`\`bash
-    nulldepdoc build
+    independoc build
     \`\`\`
   </nd-tab>
   <nd-tab label="Preview">
     \`\`\`bash
-    nulldepdoc serve
+    independoc serve
     \`\`\`
   </nd-tab>
 </nd-tabs>
@@ -102,8 +102,8 @@ sidebar_position: 1
 # Getting Started
 
 1. Write Markdown in \`docs/\`.
-2. Run \`nulldepdoc serve\` to preview locally with live reload.
-3. Run \`nulldepdoc build\` and deploy \`dist/\` to any static host.
+2. Run \`independoc serve\` to preview locally with live reload.
+3. Run \`independoc build\` and deploy \`dist/\` to any static host.
 `,
     },
   ];
@@ -117,7 +117,7 @@ sidebar_position: 1
       console.log(`  create ${path.relative(process.cwd(), file.path)}`);
     }
   }
-  console.log('\nDone! Run `nulldepdoc serve` to preview your docs.');
+  console.log('\nDone! Run `independoc serve` to preview your docs.');
 }
 
 async function createVersionSnapshot(name, values, overrides) {
@@ -134,7 +134,7 @@ async function createVersionSnapshot(name, values, overrides) {
   await fs.mkdir(path.dirname(targetDir), { recursive: true });
   await fs.cp(sourceDir, targetDir, { recursive: true });
   console.log(`Created version snapshot: ${path.relative(process.cwd(), targetDir)}`);
-  console.log('Register it in nulldepdoc.config.json, for example:');
+  console.log('Register it in independoc.config.json, for example:');
   console.log(JSON.stringify({ name: versionName, label: versionName, docsDir: `versioned_docs/${versionName}` }, null, 2));
 }
 
@@ -222,7 +222,7 @@ async function main() {
       watch: true,
     });
     console.log(
-      `nulldepdoc dev server running at ${dev.url} (${dev.buildResult.pageCount} pages built in ${dev.buildResult.durationMs}ms)`,
+      `independoc dev server running at ${dev.url} (${dev.buildResult.pageCount} pages built in ${dev.buildResult.durationMs}ms)`,
     );
     console.log('Watching for changes… Press Ctrl+C to stop.');
 

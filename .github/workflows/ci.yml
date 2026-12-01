@@ -35,6 +35,6 @@ jobs:
       - name: Check internal links & anchors
         run: npm run check
       - name: Build static docs (root basePath)
-        run: node ./bin/nulldepdoc.js build --strict-links
+        run: node ./bin/independoc.js build --strict-links
       - name: Build static docs (GitHub Pages sub-path)
-        run: node ./bin/nulldepdoc.js build --base /nulldepdoc/ --strict-links
+        run: node ./bin/independoc.js build --base /independoc/ --strict-links

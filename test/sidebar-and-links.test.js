@@ -9,7 +9,7 @@ import { createLinkResolver, checkLinks } from '../src/link-checker.js';
 import { render404Page } from '../src/template.js';
 
 async function withTempDir(fn) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-test-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-test-'));
   try {
     return await fn(dir);
   } finally {

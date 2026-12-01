@@ -1,20 +1,20 @@
 ---
 title: 配置参考
 sidebar_position: 3
-description: nulldepdoc.config.json、Frontmatter 与 _category.json 的完整配置项说明
+description: independoc.config.json、Frontmatter 与 _category.json 的完整配置项说明
 tags: [配置, 多语言, seo, 版本管理]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/03-configuration.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-configuration.md
 ---
 
 # 配置参考
 
-在项目根目录放置 `nulldepdoc.config.json`（或 ESM 格式的 `nulldepdoc.config.mjs` / `nulldepdoc.config.js`），`nulldepdoc` 将自动读取配置。
+在项目根目录放置 `independoc.config.json`（或 ESM 格式的 `independoc.config.mjs` / `independoc.config.js`），`independoc` 将自动读取配置。
 
-## 站点配置文件（`nulldepdoc.config.json`）
+## 站点配置文件（`independoc.config.json`）
 
-```json title="nulldepdoc.config.json" {9,11,12} showLineNumbers
+```json title="independoc.config.json" {9,11,12} showLineNumbers
 {
-  "title": "nulldepdoc",
+  "title": "independoc",
   "tagline": "完全零依赖的静态文档站点生成器",
   "docsDir": "docs",
   "staticDir": "static",
@@ -27,9 +27,9 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/03-
   "showLastUpdated": true,
   "nav": [
     { "label": "快速开始", "href": "/getting-started/" },
-    { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+    { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "由 nulldepdoc 自身构建 — 0 个 npm 依赖。"
+  "footer": "由 independoc 自身构建 — 0 个 npm 依赖。"
 }
 ```
 
@@ -40,7 +40,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/03-
 | `docsDir` | `string` | `"docs"` | Markdown 文档根目录 |
 | `staticDir` | `string` | `"static"` | 原样复制到 `outDir` 的静态资源目录 |
 | `outDir` | `string` | `"dist"` | 静态输出目录（与源码或项目根目录重叠的路径会被安全拒绝） |
-| `basePath` | `string` | `"/"` | 子路径部署前缀（例如 `"/nulldepdoc/"`） |
+| `basePath` | `string` | `"/"` | 子路径部署前缀（例如 `"/independoc/"`） |
 | `lang` | `string` | `"en"` | `<html lang="...">` 属性值 |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 检测到损坏链接、锚点或导航链接时的处理策略 |
 | `includeDrafts` | `boolean` | `false` | 是否包含 `draft: true` 的草稿文档 |
@@ -63,7 +63,7 @@ description: 显示在搜索结果和 meta description 中的摘要
 slug: /custom-url/
 tags: [指南, 架构]
 image: /og-image.svg
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/docs/example.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/docs/example.md
 draft: false # 设为 true 时从正式构建中排除
 sidebar_hidden: false
 ---
@@ -90,7 +90,7 @@ sidebar_hidden: false
 ```json
 {
   "breadcrumbs": true,
-  "editBaseUrl": "https://github.com/stakme/nulldepdoc/edit/main/docs/",
+  "editBaseUrl": "https://github.com/stakme/independoc/edit/main/docs/",
   "showLastUpdated": true
 }
 ```
@@ -121,7 +121,7 @@ sidebar_hidden: false
 ```json
 {
   "siteUrl": "https://stakme.github.io",
-  "basePath": "/nulldepdoc/",
+  "basePath": "/independoc/",
   "seo": {
     "ogImage": "/og-image.svg",
     "twitterCard": "summary_large_image",
@@ -161,21 +161,21 @@ sidebar_hidden: false
         "label": "日本語",
         "htmlLang": "ja",
         "docsDir": "docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "はじめに", "href": "/getting-started/" }]
       },
       "en": {
         "label": "English",
         "htmlLang": "en",
         "docsDir": "i18n/en/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
       },
       "zh": {
         "label": "中文",
         "htmlLang": "zh-CN",
         "docsDir": "i18n/zh/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "快速开始", "href": "/getting-started/" }]
       }
     }
@@ -211,8 +211,8 @@ sidebar_hidden: false
 ```json
 {
   "bottomLink": {
-    "label": "GitHub — stakme/nulldepdoc",
-    "href": "https://github.com/stakme/nulldepdoc"
+    "label": "GitHub — stakme/independoc",
+    "href": "https://github.com/stakme/independoc"
   }
 }
 ```

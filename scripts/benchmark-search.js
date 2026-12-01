@@ -173,7 +173,7 @@ async function measureCorpus(label, cwd, output, queries) {
   }
 }
 
-const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-bench-'));
+const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-bench-'));
 try {
   console.log(JSON.stringify({ node: process.version, os: os.release(), platform: os.platform(), cpu: os.cpus()[0].model, repetitions }));
   const output = path.join(scratch, 'output');

@@ -596,7 +596,7 @@ export async function buildSite(options = {}) {
   if (write) {
     const parentDir = path.dirname(config.outDirAbs);
     await fs.mkdir(parentDir, { recursive: true });
-    const stageDir = await fs.mkdtemp(path.join(parentDir, '.nulldepdoc-stage-'));
+    const stageDir = await fs.mkdtemp(path.join(parentDir, '.independoc-stage-'));
     let backupDir = null;
 
     try {

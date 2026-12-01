@@ -1,9 +1,9 @@
 ---
 title: 快速开始
 sidebar_position: 1
-description: 使用 nulldepdoc 快速搭建零依赖文档站点的最短步骤
+description: 使用 independoc 快速搭建零依赖文档站点的最短步骤
 tags: [快速开始, cli]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-getting-started.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/01-getting-started.md
 ---
 
 # 快速开始
@@ -24,21 +24,21 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 2. 初始化新的文档项目模板。
 
    ```bash
-   node ./bin/nulldepdoc.js init ./my-docs
+   node ./bin/independoc.js init ./my-docs
    cd my-docs
    ```
 
 3. 启动带实时重载的本地开发服务器。
 
    ```bash
-   node ../bin/nulldepdoc.js serve --port 3000
+   node ../bin/independoc.js serve --port 3000
    ```
 
 4. 校验内部链接并构建静态站点。
 
    ```bash
-   node ../bin/nulldepdoc.js check
-   node ../bin/nulldepdoc.js build --strict-links
+   node ../bin/independoc.js check
+   node ../bin/independoc.js build --strict-links
    ```
 
 </nd-steps>
@@ -50,18 +50,18 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
     几秒钟内生成最小化的文档项目脚手架。
 
     ```bash
-    node ./bin/nulldepdoc.js init ./my-docs
+    node ./bin/independoc.js init ./my-docs
     cd my-docs
     ```
 
-    命令会创建 `nulldepdoc.config.json`、`docs/index.md` 和 `docs/01-getting-started.md`。若要预览或构建本仓库自身的官方文档，可在仓库根目录直接运行 `npm run serve` 或 `npm run build`。
+    命令会创建 `independoc.config.json`、`docs/index.md` 和 `docs/01-getting-started.md`。若要预览或构建本仓库自身的官方文档，可在仓库根目录直接运行 `npm run serve` 或 `npm run build`。
   </nd-tab>
   <nd-tab label="本地预览（serve）" value="serve">
     启动具备文件监听和 SSE（Server-Sent Events）自动刷新功能的本地预览服务器。
 
     ```bash
     # 在 my-docs 目录中执行
-    node ../bin/nulldepdoc.js serve --port 3000
+    node ../bin/independoc.js serve --port 3000
     ```
 
     默认仅绑定到 `127.0.0.1`，并启用 `Host` 请求头校验以防范 DNS 重绑定攻击。
@@ -71,7 +71,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 
     ```bash
     # 在 my-docs 目录中执行
-    node ../bin/nulldepdoc.js build --strict-links
+    node ../bin/independoc.js build --strict-links
     ```
 
     构建产物会先写入临时暂存目录，全部成功后再原子替换目标目录，避免构建失败破坏已有 `dist/`。
@@ -81,7 +81,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
 
     ```bash
     # 在 my-docs 目录中执行
-    node ../bin/nulldepdoc.js check
+    node ../bin/independoc.js check
     ```
   </nd-tab>
 </nd-tabs>
@@ -106,7 +106,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/01-
   - zh/
     - docs/ → `/zh/...`
 - static/ 原样复制的静态资源
-- **nulldepdoc.config.json** 站点配置文件
+- **independoc.config.json** 站点配置文件
 </nd-file-tree>
 
 - **自动移除数字前缀**：`01-getting-started.md` 中的 `01-` 用于排序，并会自动从最终 URL 中移除。

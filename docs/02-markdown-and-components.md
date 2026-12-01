@@ -7,7 +7,7 @@ tags: [markdown, web-components, syntax-highlighting]
 
 # Markdown と Web Components
 
-`nulldepdoc` は CommonMark コア・GFM 拡張・Docusaurus 風 Admonitions に加え、ブラウザ標準の **Web Components（Custom Elements）** を Markdown 内に直接記述できます。
+`independoc` は CommonMark コア・GFM 拡張・Docusaurus 風 Admonitions に加え、ブラウザ標準の **Web Components（Custom Elements）** を Markdown 内に直接記述できます。
 
 ## Admonitions（コールアウト）
 
@@ -32,7 +32,7 @@ tags: [markdown, web-components, syntax-highlighting]
 <nd-tabs group-id="lang">
   <nd-tab label="JavaScript" value="javascript">
     ```js title="build.mjs" showLineNumbers
-    import { buildSite } from 'nulldepdoc';
+    import { buildSite } from 'independoc';
 
     const result = await buildSite({
       cwd: process.cwd(),
@@ -42,7 +42,7 @@ tags: [markdown, web-components, syntax-highlighting]
     ```
   </nd-tab>
   <nd-tab label="JSON 設定" value="json">
-    ```json title="nulldepdoc.config.json" showLineNumbers
+    ```json title="independoc.config.json" showLineNumbers
     {
       "title": "Team Docs",
       "docsDir": "docs",
@@ -54,8 +54,8 @@ tags: [markdown, web-components, syntax-highlighting]
   </nd-tab>
   <nd-tab label="CLI" value="cli">
     ```bash
-    node ./bin/nulldepdoc.js check
-    node ./bin/nulldepdoc.js build --base /team-docs/
+    node ./bin/independoc.js check
+    node ./bin/independoc.js build --base /team-docs/
     ```
   </nd-tab>
 </nd-tabs>
@@ -98,7 +98,7 @@ export function greet(name) {
 
 ### ライブ表示例：`diff` コードブロック
 
-```diff title="nulldepdoc.config.json"
+```diff title="independoc.config.json"
 @@ -5,3 +5,4 @@
    "lang": "ja",
 -  "onBrokenLinks": "warn"
@@ -115,7 +115,7 @@ export function greet(name) {
     ゼロ依存ドキュメントサイトを最短手順で構築します。
   </nd-card>
   <nd-card title="設定リファレンス" href="./03-configuration.md">
-    `nulldepdoc.config.json` と Frontmatter の一覧です。
+    `independoc.config.json` と Frontmatter の一覧です。
   </nd-card>
 </nd-card-grid>
 
@@ -128,7 +128,7 @@ export function greet(name) {
 1. リポジトリを clone します。
 
    ```bash
-   git clone https://github.com/stakme/nulldepdoc.git
+   git clone https://github.com/stakme/independoc.git
    ```
 
 2. 開発サーバーを起動します。
@@ -149,7 +149,7 @@ export function greet(name) {
   - guides/
     - `_category.json`
     - 01-zero-dependency-design.md
-- nulldepdoc.config.json
+- independoc.config.json
 </nd-file-tree>
 
 ## GFM テーブルとタスクリスト
