@@ -172,7 +172,9 @@ function renderTags(page, config, context, basePath, messages) {
   return `<div class="nd-tags" aria-label="${escapeHtml(messages.tags)}">${links.join('')}</div>`;
 }
 
-function renderSwitcher({ className, label, currentLabel, targets }) {
+const LANGUAGE_ICON = '<svg class="nd-switcher__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"></circle><path d="M1.75 8h12.5M8 1.75c1.65 1.55 2.45 3.65 2.45 6.25S9.65 12.7 8 14.25C6.35 12.7 5.55 10.6 5.55 8S6.35 3.3 8 1.75Z"></path></svg>';
+
+function renderSwitcher({ className, label, currentLabel, targets, iconHtml = '' }) {
   if (!targets || targets.length === 0) return '';
   const items = targets
     .map((target) => {
@@ -180,7 +182,7 @@ function renderSwitcher({ className, label, currentLabel, targets }) {
       return `<a href="${escapeHtml(target.href)}"${current}>${escapeHtml(target.label)}</a>`;
     })
     .join('');
-  return `<details class="nd-switcher ${escapeHtml(className)}"><summary><span class="nd-sr-only">${escapeHtml(label)}: </span>${escapeHtml(currentLabel)}</summary><div class="nd-switcher__menu">${items}</div></details>`;
+  return `<details class="nd-switcher ${escapeHtml(className)}"><summary>${iconHtml}<span class="nd-sr-only">${escapeHtml(label)}: </span><span class="nd-switcher__current">${escapeHtml(currentLabel)}</span></summary><div class="nd-switcher__menu">${items}</div></details>`;
 }
 
 function renderVersionBanner(page, context, messages, basePath) {
@@ -346,6 +348,7 @@ export function renderPage({
   const languageSwitcher = renderSwitcher({
     className: 'nd-lang-switcher',
     label: messages.language,
+    iconHtml: LANGUAGE_ICON,
     currentLabel: ctx.locale?.label || ctx.locale?.locale || '',
     targets: languageTargets.map((target) => ({
       ...target,
