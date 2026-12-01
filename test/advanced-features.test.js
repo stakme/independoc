@@ -305,6 +305,30 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('keeps single-release custom translations and honors default-locale versionDocsDirs', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'versioned_docs/ja-v1/index.md': '# V1 JA',
+        'i18n/en/docs/index.md': '# V1 EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: {
+            defaultLocale: 'ja', locales: ['ja', 'en'],
+            localeConfigs: {
+              ja: { versionDocsDirs: { v1: 'versioned_docs/ja-v1' } },
+              en: { docsDir: 'i18n/en/docs' },
+            },
+          },
+          versions: { latest: 'v1', items: [{ name: 'v1', docsDir: 'versioned_docs/v1' }] },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.contexts.find((ctx) => ctx.key === 'ja:v1').docsDirRel, 'versioned_docs/ja-v1');
+      assert.equal(result.contexts.find((ctx) => ctx.key === 'en:v1').docsDirRel, 'i18n/en/docs');
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /V1 EN/);
+    });
+  });
+
   it('separates custom localized docs directories by version and renders switchers on 404 pages', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {

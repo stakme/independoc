@@ -24,13 +24,13 @@ function encodeRelDir(value) {
     .join('/');
 }
 
-function resolveLocalizedVersionDocsDir(config, locale, version) {
+function resolveLocalizedVersionDocsDir(config, locale, version, { singleVersion = false } = {}) {
   const explicit = locale.versionDocsDirs?.[version.key];
   if (explicit) return toPosixRelDir(explicit);
   if (!locale.hasCustomDocsDir) {
     return path.posix.join('i18n', locale.locale, toPosixRelDir(version.docsDirRel));
   }
-  if (toPosixRelDir(version.docsDirRel) === toPosixRelDir(config.docsDir)) {
+  if (singleVersion || toPosixRelDir(version.docsDirRel) === toPosixRelDir(config.docsDir)) {
     return toPosixRelDir(locale.docsDirRel);
   }
   const localeParent = path.posix.dirname(toPosixRelDir(locale.docsDirRel));
@@ -74,8 +74,13 @@ export function createBuildContexts(config) {
       let docsDirAbs;
       if (versioning.enabled) {
         docsDirRel = version.docsDirRel;
-        if (i18n.enabled && !locale.isDefault) {
-          docsDirRel = resolveLocalizedVersionDocsDir(config, locale, version);
+        const explicitLocaleDocsDir = locale.versionDocsDirs?.[version.key];
+        if (explicitLocaleDocsDir) {
+          docsDirRel = toPosixRelDir(explicitLocaleDocsDir);
+        } else if (i18n.enabled && !locale.isDefault) {
+          docsDirRel = resolveLocalizedVersionDocsDir(config, locale, version, {
+            singleVersion: versioning.versions.length === 1,
+          });
         }
         docsDirAbs = path.resolve(config.cwd, docsDirRel);
       } else {
