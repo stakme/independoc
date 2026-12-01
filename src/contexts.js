@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { normalizeI18nConfig } from './i18n.js';
 import { normalizeVersionsConfig } from './versioning.js';
@@ -30,11 +31,15 @@ function resolveLocalizedVersionDocsDir(config, locale, version, { singleVersion
   if (!locale.hasCustomDocsDir) {
     return path.posix.join('i18n', locale.locale, toPosixRelDir(version.docsDirRel));
   }
-  if (singleVersion || toPosixRelDir(version.docsDirRel) === toPosixRelDir(config.docsDir)) {
+  if (toPosixRelDir(version.docsDirRel) === toPosixRelDir(config.docsDir)) {
     return toPosixRelDir(locale.docsDirRel);
   }
   const localeParent = path.posix.dirname(toPosixRelDir(locale.docsDirRel));
-  return path.posix.join(localeParent === '.' ? '' : localeParent, toPosixRelDir(version.docsDirRel));
+  const versionedLocaleDocsDir = path.posix.join(localeParent === '.' ? '' : localeParent, toPosixRelDir(version.docsDirRel));
+  if (!singleVersion) return versionedLocaleDocsDir;
+  return existsSync(path.resolve(config.cwd, versionedLocaleDocsDir))
+    ? versionedLocaleDocsDir
+    : toPosixRelDir(locale.docsDirRel);
 }
 
 function deriveEditBaseUrl(config, docsDirRel) {
