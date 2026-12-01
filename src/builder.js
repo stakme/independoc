@@ -471,7 +471,8 @@ export async function buildSite(options = {}) {
     }
   }
 
-  const defaultContextData = contextData[0];
+  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault && ctx.version.isLatest) || contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
+  const defaultContextData = contextData.find((data) => data.context === defaultLocaleContext) || contextData[0];
   const notFoundLogicalPage = { logicalRoute: '/' };
   const html404 = render404Page({
     config,
@@ -484,7 +485,6 @@ export async function buildSite(options = {}) {
   });
 
   const needsRootRedirect = i18n.enabled && i18n.prefixDefaultLocale;
-  const defaultLocaleContext = contexts.find((ctx) => ctx.locale.isDefault && ctx.version.isLatest) || contexts.find((ctx) => ctx.locale.isDefault) || contexts[0];
   const rootRedirectHtml = needsRootRedirect
     ? renderRootRedirect(config, contexts, defaultLocaleContext)
     : null;

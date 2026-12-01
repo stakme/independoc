@@ -399,6 +399,8 @@ describe('combined localization, versioning, and navigation UX', () => {
       const html404 = await fs.readFile(path.join(out, '404.html'), 'utf8');
       assert.match(html404, /nd-lang-switcher/);
       assert.match(html404, /nd-version-switcher/);
+      assert.match(html404, /href="\/en\/"/);
+      assert.doesNotMatch(html404, /href="\/en\/next\/"/);
     });
   });
 });
