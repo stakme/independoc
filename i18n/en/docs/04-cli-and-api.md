@@ -1,19 +1,19 @@
 ---
 title: CLI & API
 sidebar_position: 4
-description: nulldepdoc CLI commands, flags, and Node.js ESM programmatic API
+description: independoc CLI commands, flags, and Node.js ESM programmatic API
 tags: [cli, api, versioning]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/04-cli-and-api.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/04-cli-and-api.md
 ---
 
 # CLI & API
 
-`nulldepdoc` can be invoked either from the command line or programmatically as a Node.js ESM module.
+`independoc` can be invoked either from the command line or programmatically as a Node.js ESM module.
 
 ## CLI Commands
 
 ```bash
-nulldepdoc <command> [options]
+independoc <command> [options]
 ```
 
 | Command | Description |
@@ -21,17 +21,17 @@ nulldepdoc <command> [options]
 | `build` | Generate static site (`HTML` / `CSS` / `JS` / search index / `sitemap.xml` / `llms.txt` / `404.html`) |
 | `serve` | Start local preview server with file watching and SSE live reload |
 | `check` | Validate Markdown, duplicate routes, internal links, anchors, and `nav` without writing files |
-| `init [dir]` | Scaffold a minimal `nulldepdoc.config.json` and starter `docs/` directory |
+| `init [dir]` | Scaffold a minimal `independoc.config.json` and starter `docs/` directory |
 | `version <name>` | Snapshot the current `docsDir` into `versioned_docs/<name>/` |
 
 ### Common Options
 
 | Option | Default | Description |
 |---|---|---|
-| `-c, --config <path>` | `nulldepdoc.config.json` | Path to config file |
+| `-c, --config <path>` | `independoc.config.json` | Path to config file |
 | `-d, --docs <dir>` | `docs` | Source Markdown directory |
 | `-o, --out <dir>` | `dist` | Output directory |
-| `-b, --base <path>` | `/` | Base URL path for sub-path deployment (e.g. `/nulldepdoc/`) |
+| `-b, --base <path>` | `/` | Base URL path for sub-path deployment (e.g. `/independoc/`) |
 | `--site-url <url>` | config value | Absolute site origin used for canonical, sitemap, and llms URLs |
 | `-p, --port <number>` | `3000` | Dev server port |
 | `--host <address>` | `127.0.0.1` | Dev server bind host (supports IPv6 such as `::1`) |
@@ -42,16 +42,16 @@ nulldepdoc <command> [options]
 
 ## Programmatic API (ESM)
 
-Invoke `nulldepdoc` directly from custom build scripts or CI tasks.
+Invoke `independoc` directly from custom build scripts or CI tasks.
 
 ```js title="scripts/build-docs.mjs" {4,8} showLineNumbers
-import { buildSite, startDevServer, renderMarkdown } from 'nulldepdoc';
+import { buildSite, startDevServer, renderMarkdown } from 'independoc';
 
 // 1. Static build
 const result = await buildSite({
   cwd: process.cwd(),
   overrides: {
-    basePath: '/nulldepdoc/',
+    basePath: '/independoc/',
     onBrokenLinks: 'error',
   },
 });
@@ -79,7 +79,7 @@ console.log({ headings, customElements, htmlLength: html.length });
 ## Version Snapshot CLI
 
 ```bash
-nulldepdoc version v1
+independoc version v1
 ```
 
-Recursively copies the current `docsDir` into `versioned_docs/<name>/` and prints an example JSON snippet to register the version in `nulldepdoc.config.json`. Existing snapshot directories and unsafe names (such as `../foo`) are rejected without overwriting existing files.
+Recursively copies the current `docsDir` into `versioned_docs/<name>/` and prints an example JSON snippet to register the version in `independoc.config.json`. Existing snapshot directories and unsafe names (such as `../foo`) are rejected without overwriting existing files.

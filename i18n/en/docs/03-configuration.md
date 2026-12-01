@@ -1,20 +1,20 @@
 ---
 title: Configuration Reference
 sidebar_position: 3
-description: Complete reference for nulldepdoc.config.json, Frontmatter, and _category.json
+description: Complete reference for independoc.config.json, Frontmatter, and _category.json
 tags: [configuration, i18n, seo, versioning]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/03-configuration.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/03-configuration.md
 ---
 
 # Configuration Reference
 
-Place `nulldepdoc.config.json` (or ESM `nulldepdoc.config.mjs` / `nulldepdoc.config.js`) in your project root and `nulldepdoc` loads it automatically.
+Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.config.js`) in your project root and `independoc` loads it automatically.
 
-## Site Configuration (`nulldepdoc.config.json`)
+## Site Configuration (`independoc.config.json`)
 
-```json title="nulldepdoc.config.json" {9,11,12} showLineNumbers
+```json title="independoc.config.json" {9,11,12} showLineNumbers
 {
-  "title": "nulldepdoc",
+  "title": "independoc",
   "tagline": "Zero-dependency static documentation site generator",
   "docsDir": "docs",
   "staticDir": "static",
@@ -27,9 +27,9 @@ Place `nulldepdoc.config.json` (or ESM `nulldepdoc.config.mjs` / `nulldepdoc.con
   "showLastUpdated": true,
   "nav": [
     { "label": "Getting Started", "href": "/getting-started/" },
-    { "label": "GitHub", "href": "https://github.com/stakme/nulldepdoc" }
+    { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "Built with nulldepdoc — 0 npm dependencies."
+  "footer": "Built with independoc — 0 npm dependencies."
 }
 ```
 
@@ -40,7 +40,7 @@ Place `nulldepdoc.config.json` (or ESM `nulldepdoc.config.mjs` / `nulldepdoc.con
 | `docsDir` | `string` | `"docs"` | Root directory for Markdown documents |
 | `staticDir` | `string` | `"static"` | Static asset directory copied verbatim into `outDir` |
 | `outDir` | `string` | `"dist"` | Output directory (paths overlapping source/root are rejected for safety) |
-| `basePath` | `string` | `"/"` | Base URL prefix for sub-path hosting (e.g. `"/nulldepdoc/"`) |
+| `basePath` | `string` | `"/"` | Base URL prefix for sub-path hosting (e.g. `"/independoc/"`) |
 | `lang` | `string` | `"en"` | `<html lang="...">` attribute value |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | Behavior when broken internal links, anchors, or nav links are detected |
 | `includeDrafts` | `boolean` | `false` | Include documents with `draft: true` |
@@ -63,7 +63,7 @@ description: Summary shown in search results and meta description
 slug: /custom-url/
 tags: [guide, architecture]
 image: /og-image.svg
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/docs/example.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/docs/example.md
 draft: false # Exclude from production build when true
 sidebar_hidden: false
 ---
@@ -90,7 +90,7 @@ Place `_category.json` inside a subdirectory of `docs/` to customize how that ca
 ```json
 {
   "breadcrumbs": true,
-  "editBaseUrl": "https://github.com/stakme/nulldepdoc/edit/main/docs/",
+  "editBaseUrl": "https://github.com/stakme/independoc/edit/main/docs/",
   "showLastUpdated": true
 }
 ```
@@ -121,7 +121,7 @@ When pages declare Frontmatter `tags`, tag badges plus `/tags/` and `/tags/<slug
 ```json
 {
   "siteUrl": "https://stakme.github.io",
-  "basePath": "/nulldepdoc/",
+  "basePath": "/independoc/",
   "seo": {
     "ogImage": "/og-image.svg",
     "twitterCard": "summary_large_image",
@@ -161,21 +161,21 @@ This official site itself is built in three languages: Japanese (`ja`), English 
         "label": "日本語",
         "htmlLang": "ja",
         "docsDir": "docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "はじめに", "href": "/getting-started/" }]
       },
       "en": {
         "label": "English",
         "htmlLang": "en",
         "docsDir": "i18n/en/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
       },
       "zh": {
         "label": "中文",
         "htmlLang": "zh-CN",
         "docsDir": "i18n/zh/docs",
-        "title": "nulldepdoc",
+        "title": "independoc",
         "nav": [{ "label": "快速开始", "href": "/getting-started/" }]
       }
     }
@@ -211,8 +211,8 @@ The `latest` version is emitted at `/`, while `current` and older versions are e
 ```json
 {
   "bottomLink": {
-    "label": "GitHub — stakme/nulldepdoc",
-    "href": "https://github.com/stakme/nulldepdoc"
+    "label": "GitHub — stakme/independoc",
+    "href": "https://github.com/stakme/independoc"
   }
 }
 ```

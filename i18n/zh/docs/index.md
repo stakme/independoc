@@ -1,11 +1,11 @@
 ---
-title: nulldepdoc
+title: independoc
 description: 完全零依赖的静态文档站点生成器，基于 Node.js 标准 API 与 Web Components 构建
 tags: [概览, 零依赖]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/index.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/index.md
 ---
 
-# nulldepdoc
+# independoc
 
 <div class="site-hero">
   <span class="site-hero__eyebrow">0 npm dependencies · Node.js 22+ · Web Standards</span>
@@ -20,13 +20,13 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/ind
   </div>
 </div>
 
-:::tip[本站本身即由 nulldepdoc 构建]
-您当前浏览的官方文档站点正是使用外部依赖为 0 的 `nulldepdoc` 构建而成。您可以在右上角体验多语言切换（日本語 / English / 中文），按 `⌘K`（或 `Ctrl+K`）体验支持 `tag:` 筛选与中文 2-gram 的本地全文搜索，切换深色模式，或访问 [标签页](/tags/) 与 [llms.txt](/llms.txt)。
+:::tip[本站本身即由 independoc 构建]
+您当前浏览的官方文档站点正是使用外部依赖为 0 的 `independoc` 构建而成。您可以在右上角体验多语言切换（日本語 / English / 中文），按 `⌘K`（或 `Ctrl+K`）体验支持 `tag:` 筛选与中文 2-gram 的本地全文搜索，切换深色模式，或访问 [标签页](/tags/) 与 [llms.txt](/llms.txt)。
 :::
 
 ## 为什么选择零依赖？
 
-`nulldepdoc` 坚持 **`dependencies: 0` 与 `devDependencies: 0`** 的完全零依赖设计。克隆仓库后无需执行 `npm install` 即可直接构建、预览和运行测试，在长期维护技术文档时将依赖升级负担与供应链风险降到最低。
+`independoc` 坚持 **`dependencies: 0` 与 `devDependencies: 0`** 的完全零依赖设计。克隆仓库后无需执行 `npm install` 即可直接构建、预览和运行测试，在长期维护技术文档时将依赖升级负担与供应链风险降到最低。
 
 ## 核心特性
 
@@ -51,7 +51,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/ind
     掌握提示框、选项卡、卡片、步骤列表、文件树及代码块行装饰写法。
   </nd-card>
   <nd-card title="3. 配置参考" href="./03-configuration.md">
-    完整介绍 `nulldepdoc.config.json`、多语言、标签、SEO、版本管理与 Frontmatter。
+    完整介绍 `independoc.config.json`、多语言、标签、SEO、版本管理与 Frontmatter。
   </nd-card>
   <nd-card title="4. CLI 与 API" href="./04-cli-and-api.md">
     查看所有命令行选项、版本快照命令以及 Node.js ESM 编程 API。

@@ -1,18 +1,18 @@
 ---
 title: CLI と API
 sidebar_position: 4
-description: nulldepdoc CLI コマンド・オプション一覧と Node.js プログラマブル API
+description: independoc CLI コマンド・オプション一覧と Node.js プログラマブル API
 tags: [cli, api, versioning]
 ---
 
 # CLI と API
 
-`nulldepdoc` はコマンドラインツールとしても、Node.js（ESM）のプログラマブル API としても利用できます。
+`independoc` はコマンドラインツールとしても、Node.js（ESM）のプログラマブル API としても利用できます。
 
 ## CLI コマンド一覧
 
 ```bash
-nulldepdoc <command> [options]
+independoc <command> [options]
 ```
 
 | コマンド | 説明 |
@@ -20,17 +20,17 @@ nulldepdoc <command> [options]
 | `build` | 静的ドキュメントサイト（HTML / CSS / JS / 検索インデックス / `sitemap.xml` / `llms.txt` / `404.html`）を生成 |
 | `serve` | ファイル変更監視＋SSE ライブリロード付きのローカルプレビューサーバーを起動 |
 | `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を厳格検証 |
-| `init [dir]` | 最小構成の `nulldepdoc.config.json` とサンプル `docs/` をスキャフォールド |
+| `init [dir]` | 最小構成の `independoc.config.json` とサンプル `docs/` をスキャフォールド |
 | `version <name>` | 現在の `docsDir` を `versioned_docs/<name>/` へスナップショット複製 |
 
 ### 主なオプション
 
 | オプション | 既定値 | 説明 |
 |---|---|---|
-| `-c, --config <path>` | `nulldepdoc.config.json` | 設定ファイルのパス |
+| `-c, --config <path>` | `independoc.config.json` | 設定ファイルのパス |
 | `-d, --docs <dir>` | `docs` | 入力 Markdown ディレクトリ |
 | `-o, --out <dir>` | `dist` | 出力先ディレクトリ |
-| `-b, --base <path>` | `/` | サブパス公開用のベースパス（例：`/nulldepdoc/`） |
+| `-b, --base <path>` | `/` | サブパス公開用のベースパス（例：`/independoc/`） |
 | `--site-url <url>` | 設定値 | canonical・sitemap・llms URLに使う絶対オリジン |
 | `-p, --port <number>` | `3000` | `serve` の待受ポート |
 | `--host <address>` | `127.0.0.1` | `serve` のバインドホスト（`::1` 等の IPv6 対応） |
@@ -44,13 +44,13 @@ nulldepdoc <command> [options]
 独自のビルドスクリプトや CI ツールから直接呼び出せます。
 
 ```js title="scripts/build-docs.mjs" {4,8} showLineNumbers
-import { buildSite, startDevServer, renderMarkdown } from 'nulldepdoc';
+import { buildSite, startDevServer, renderMarkdown } from 'independoc';
 
 // 1. 静的ビルド
 const result = await buildSite({
   cwd: process.cwd(),
   overrides: {
-    basePath: '/nulldepdoc/',
+    basePath: '/independoc/',
     onBrokenLinks: 'error',
   },
 });
@@ -78,7 +78,7 @@ console.log({ headings, customElements, htmlLength: html.length });
 ## バージョンスナップショット CLI
 
 ```bash
-nulldepdoc version v1
+independoc version v1
 ```
 
 現在の `docsDir` を `versioned_docs/<name>/` へ再帰コピーし、設定ファイルへ登録する JSON 例を表示します。同名ディレクトリが既にある場合と、`../foo` のような不正なバージョン名は安全に拒否します。既存ファイルは上書きしません。

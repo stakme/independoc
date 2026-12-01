@@ -12,7 +12,7 @@ import { buildSearchIndex } from '../src/search.js';
 import { buildShardedSearchAssets } from '../src/sharded-search.js';
 
 const runCli = promisify(execFile);
-const cli = fileURLToPath(new URL('../bin/nulldepdoc.js', import.meta.url));
+const cli = fileURLToPath(new URL('../bin/independoc.js', import.meta.url));
 const origin = 'https://docs.example';
 const indexUrl = `${origin}/search-manifest.json`;
 const simpleUrl = `${origin}/search-index.json`;
@@ -303,14 +303,14 @@ test('retry revalidates and reranks after the deployment removes an old document
 });
 
 test('CLI builds both search modes and resolves relative assets for each locale and version', async (t) => {
-  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-search-'));
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-search-'));
   t.after(() => fs.rm(cwd, { recursive: true, force: true }));
   const out = path.join(cwd, 'dist');
   const config = {
     i18n: { defaultLocale: 'ja', locales: ['ja', 'en'] },
     versions: { current: { path: 'next' }, items: [{ name: 'v1' }] },
   };
-  const configFile = path.join(cwd, 'nulldepdoc.config.json');
+  const configFile = path.join(cwd, 'independoc.config.json');
   for (const [dir, heading] of [
     ['docs', '次期仕様'], ['versioned_docs/v1', '初期仕様'],
     ['i18n/en/docs', 'Upcoming'], ['i18n/en/versioned_docs/v1', 'Initial'],

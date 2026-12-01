@@ -1,9 +1,9 @@
 ---
 title: Quick Start
 sidebar_position: 1
-description: Fastest way to launch a zero-dependency documentation site with nulldepdoc
+description: Fastest way to launch a zero-dependency documentation site with independoc
 tags: [getting-started, cli]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/01-getting-started.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/01-getting-started.md
 ---
 
 # Quick Start
@@ -24,21 +24,21 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 2. Scaffold a new documentation project.
 
    ```bash
-   node ./bin/nulldepdoc.js init ./my-docs
+   node ./bin/independoc.js init ./my-docs
    cd my-docs
    ```
 
 3. Start the local dev server with live reload.
 
    ```bash
-   node ../bin/nulldepdoc.js serve --port 3000
+   node ../bin/independoc.js serve --port 3000
    ```
 
 4. Check internal links and build the static site.
 
    ```bash
-   node ../bin/nulldepdoc.js check
-   node ../bin/nulldepdoc.js build --strict-links
+   node ../bin/independoc.js check
+   node ../bin/independoc.js build --strict-links
    ```
 
 </nd-steps>
@@ -50,18 +50,18 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
     Generate a minimal docs starter directory in seconds.
 
     ```bash
-    node ./bin/nulldepdoc.js init ./my-docs
+    node ./bin/independoc.js init ./my-docs
     cd my-docs
     ```
 
-    This creates `nulldepdoc.config.json`, `docs/index.md`, and `docs/01-getting-started.md`. To preview or build this repository's own official site, run `npm run serve` or `npm run build` from the repository root.
+    This creates `independoc.config.json`, `docs/index.md`, and `docs/01-getting-started.md`. To preview or build this repository's own official site, run `npm run serve` or `npm run build` from the repository root.
   </nd-tab>
   <nd-tab label="Local Preview (serve)" value="serve">
     Start a local development server with file watching and SSE (Server-Sent Events) live reload.
 
     ```bash
     # Run inside my-docs
-    node ../bin/nulldepdoc.js serve --port 3000
+    node ../bin/independoc.js serve --port 3000
     ```
 
     By default it binds to `127.0.0.1` and validates the `Host` header to protect against DNS rebinding.
@@ -71,7 +71,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 
     ```bash
     # Run inside my-docs
-    node ../bin/nulldepdoc.js build --strict-links
+    node ../bin/independoc.js build --strict-links
     ```
 
     Output is staged into a temporary directory and swapped atomically so a failed build never corrupts an existing `dist/` directory.
@@ -81,7 +81,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 
     ```bash
     # Run inside my-docs
-    node ../bin/nulldepdoc.js check
+    node ../bin/independoc.js check
     ```
   </nd-tab>
 </nd-tabs>
@@ -106,7 +106,7 @@ Files under `docs/` map directly to the sidebar hierarchy and clean trailing-sla
   - zh/
     - docs/ → `/zh/...`
 - static/ Static assets copied as-is
-- **nulldepdoc.config.json** Site configuration
+- **independoc.config.json** Site configuration
 </nd-file-tree>
 
 - **Automatic numeric prefix stripping**: Prefixes like `01-` in `01-getting-started.md` control ordering and are stripped from final URLs.

@@ -11,7 +11,7 @@ import { startDevServer, formatHostForUrl, isAllowedHostHeader } from '../src/se
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 async function withTempDir(fn) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nulldepdoc-e2e-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-e2e-'));
   try {
     return await fn(dir);
   } finally {
@@ -220,7 +220,7 @@ describe('buildSite & startDevServer end-to-end', () => {
       assert.ok(indexHtml.indexOf('nd-skip-link') < indexHtml.indexOf('nd-nav-drawer'));
       assert.match(indexHtml, /href="\/sub\/assets\/theme\.css"/);
       assert.match(indexHtml, /href="\/sub\/tabs\/"/);
-      assert.doesNotMatch(indexHtml, /__nulldepdoc_sse/);
+      assert.doesNotMatch(indexHtml, /__independoc_sse/);
 
       // Page with <nd-tabs> DOES load components.js
       assert.match(tabsHtml, /src="\/sub\/assets\/components\.js"/);
@@ -249,7 +249,7 @@ describe('buildSite & startDevServer end-to-end', () => {
         assert.equal(res.status, 200);
         const body = await res.text();
         assert.match(body, /Initial version/);
-        assert.match(body, /__nulldepdoc_sse/);
+        assert.match(body, /__independoc_sse/);
 
         // 2. Category directory without index.md returns 404 (not 500 with local paths)
         const catRes = await fetch(`${dev.url}guides/`);
@@ -280,7 +280,7 @@ describe('buildSite & startDevServer end-to-end', () => {
 
         // 5. Real SSE live-reload integration test: connect, edit file, receive `event: reload`
         const ac = new AbortController();
-        const sseRes = await fetch(`${dev.url}__nulldepdoc_sse`, { signal: ac.signal });
+        const sseRes = await fetch(`${dev.url}__independoc_sse`, { signal: ac.signal });
         assert.equal(sseRes.status, 200);
         assert.match(sseRes.headers.get('content-type') || '', /text\/event-stream/);
 
@@ -338,7 +338,7 @@ describe('buildSite & startDevServer end-to-end', () => {
 
       try {
         const ac = new AbortController();
-        const sseRes = await fetch(`${dev.url}__nulldepdoc_sse`, { signal: ac.signal });
+        const sseRes = await fetch(`${dev.url}__independoc_sse`, { signal: ac.signal });
         const reader = sseRes.body.getReader();
         const decoder = new TextDecoder();
         await reader.read();

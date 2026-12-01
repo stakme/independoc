@@ -3,12 +3,12 @@ title: Markdown 与 Web Components
 sidebar_position: 2
 description: 支持的 Markdown 语法以及无需 React / MDX 即可使用的内置 Web Components
 tags: [markdown, web-components, 代码高亮]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-markdown-and-components.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-markdown-and-components.md
 ---
 
 # Markdown 与 Web Components
 
-`nulldepdoc` 支持 CommonMark 核心语法、GFM 扩展、Docusaurus 风格提示框（Admonitions），并允许在 Markdown 中直接使用浏览器标准的 **Web Components（Custom Elements）**。
+`independoc` 支持 CommonMark 核心语法、GFM 扩展、Docusaurus 风格提示框（Admonitions），并允许在 Markdown 中直接使用浏览器标准的 **Web Components（Custom Elements）**。
 
 ## 提示框（Admonitions）
 
@@ -33,7 +33,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-
 <nd-tabs group-id="lang">
   <nd-tab label="JavaScript" value="javascript">
     ```js title="build.mjs" showLineNumbers
-    import { buildSite } from 'nulldepdoc';
+    import { buildSite } from 'independoc';
 
     const result = await buildSite({
       cwd: process.cwd(),
@@ -43,7 +43,7 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-
     ```
   </nd-tab>
   <nd-tab label="JSON 配置" value="json">
-    ```json title="nulldepdoc.config.json" showLineNumbers
+    ```json title="independoc.config.json" showLineNumbers
     {
       "title": "Team Docs",
       "docsDir": "docs",
@@ -55,8 +55,8 @@ custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/02-
   </nd-tab>
   <nd-tab label="CLI" value="cli">
     ```bash
-    node ./bin/nulldepdoc.js check
-    node ./bin/nulldepdoc.js build --base /team-docs/
+    node ./bin/independoc.js check
+    node ./bin/independoc.js build --base /team-docs/
     ```
   </nd-tab>
 </nd-tabs>
@@ -99,7 +99,7 @@ export function greet(name) {
 
 ### 实际效果：`diff` 代码块
 
-```diff title="nulldepdoc.config.json"
+```diff title="independoc.config.json"
 @@ -5,3 +5,4 @@
    "lang": "zh-CN",
 -  "onBrokenLinks": "warn"
@@ -116,7 +116,7 @@ export function greet(name) {
     几分钟内启动您的零依赖文档站点。
   </nd-card>
   <nd-card title="配置参考" href="./03-configuration.md">
-    查看 `nulldepdoc.config.json` 与 Frontmatter 全部选项。
+    查看 `independoc.config.json` 与 Frontmatter 全部选项。
   </nd-card>
 </nd-card-grid>
 
@@ -129,7 +129,7 @@ export function greet(name) {
 1. 克隆代码仓库。
 
    ```bash
-   git clone https://github.com/stakme/nulldepdoc.git
+   git clone https://github.com/stakme/independoc.git
    ```
 
 2. 启动本地开发服务器。
@@ -150,7 +150,7 @@ export function greet(name) {
   - guides/
     - `_category.json`
     - 01-zero-dependency-design.md
-- nulldepdoc.config.json
+- independoc.config.json
 </nd-file-tree>
 
 ## GFM 表格与任务列表

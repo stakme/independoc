@@ -3,12 +3,12 @@ title: Custom Web Components Guide
 sidebar_position: 2
 description: How to embed interactive team-specific components in Markdown without React or bundlers
 tags: [web-components, guide]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/guides/02-custom-components.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/02-custom-components.md
 ---
 
 # Custom Web Components Guide
 
-With `nulldepdoc`, you can embed interactive team-specific UI components directly inside Markdown without adding React or any JavaScript bundler.
+With `independoc`, you can embed interactive team-specific UI components directly inside Markdown without adding React or any JavaScript bundler.
 
 ## Add a Component in 3 Steps
 
@@ -67,9 +67,9 @@ With `nulldepdoc`, you can embed interactive team-specific UI components directl
    }
    ```
 
-2. **Register it in `nulldepdoc.config.json`**
+2. **Register it in `independoc.config.json`**
 
-   ```json title="nulldepdoc.config.json" {2}
+   ```json title="independoc.config.json" {2}
    {
      "customScripts": ["/hello-counter.js"]
    }

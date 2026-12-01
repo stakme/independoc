@@ -3,12 +3,12 @@ title: Deploy to GitHub Pages & Static Hosts
 sidebar_position: 3
 description: Automated GitHub Pages deployment with GitHub Actions without npm install, plus other static hosts
 tags: [deployment, github-pages, seo]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/en/docs/guides/03-deployment.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/03-deployment.md
 ---
 
 # Deploy to GitHub Pages & Static Hosts
 
-`nulldepdoc build` outputs pure static files (`HTML` / `CSS` / `JS` / `JSON` / `XML` / `TXT`) into `dist/`. No server-side Node.js runtime is needed — deploy directly to any static host.
+`independoc build` outputs pure static files (`HTML` / `CSS` / `JS` / `JSON` / `XML` / `TXT`) into `dist/`. No server-side Node.js runtime is needed — deploy directly to any static host.
 
 ## Automatic Deployment to GitHub Pages
 
@@ -72,7 +72,7 @@ jobs:
           if [ -n "${PAGES_ORIGIN}" ]; then
             SITE_URL_ARGS+=(--site-url "${PAGES_ORIGIN}")
           fi
-          node ./bin/nulldepdoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
+          node ./bin/independoc.js build --base "${BASE_PATH}" "${SITE_URL_ARGS[@]}" --strict-links
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -94,7 +94,7 @@ When canonical, sitemap, or `llms.txt` absolute URLs must match the public host,
 
 <nd-tabs group-id="hosting">
   <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
-    - **Build command**: `node ./bin/nulldepdoc.js build --strict-links`
+    - **Build command**: `node ./bin/independoc.js build --strict-links`
     - **Output directory**: `dist`
     - **Node.js version**: `22` or newer (no install command needed)
   </nd-tab>
@@ -103,7 +103,7 @@ When canonical, sitemap, or `llms.txt` absolute URLs must match the public host,
 
     ```bash
     # Example: host under /docs/ on an internal portal
-    node ./bin/nulldepdoc.js build --base /docs/ --strict-links
+    node ./bin/independoc.js build --base /docs/ --strict-links
     ```
   </nd-tab>
 </nd-tabs>

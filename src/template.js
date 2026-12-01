@@ -7,7 +7,7 @@ import { sanitizeUrl, slugify } from './markdown.js';
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('nd-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();`;
 
 function renderDevReloadScript(basePath) {
-  const ssePath = withBasePath('/__nulldepdoc_sse', basePath);
+  const ssePath = withBasePath('/__independoc_sse', basePath);
   return `<script>(function(){var es=new EventSource(${JSON.stringify(ssePath)});es.addEventListener('reload',function(){location.reload();});})();</script>`;
 }
 

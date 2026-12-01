@@ -3,12 +3,12 @@ title: 零依赖设计理念
 sidebar_position: 1
 description: 基于纯 Node.js 与 Web Components 实现完全零外部依赖的架构设计与安全考量
 tags: [架构, 零依赖]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/guides/01-zero-dependency-design.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/01-zero-dependency-design.md
 ---
 
 # 零依赖设计理念
 
-`nulldepdoc` 旨在帮助团队和开源项目长期稳定地维护技术文档，免受外部 npm 依赖频繁升级与供应链风险的困扰。
+`independoc` 旨在帮助团队和开源项目长期稳定地维护技术文档，免受外部 npm 依赖频繁升级与供应链风险的困扰。
 
 ## 1. 在三个层面坚持“真正的零依赖”
 

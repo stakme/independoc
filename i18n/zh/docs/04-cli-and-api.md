@@ -1,19 +1,19 @@
 ---
 title: CLI 与 API
 sidebar_position: 4
-description: nulldepdoc 命令行工具选项列表与 Node.js ESM 编程 API
+description: independoc 命令行工具选项列表与 Node.js ESM 编程 API
 tags: [cli, api, 版本管理]
-custom_edit_url: https://github.com/stakme/nulldepdoc/edit/main/i18n/zh/docs/04-cli-and-api.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/04-cli-and-api.md
 ---
 
 # CLI 与 API
 
-`nulldepdoc` 既可以作为命令行工具直接运行，也可以作为 Node.js（ESM）模块在脚本中调用。
+`independoc` 既可以作为命令行工具直接运行，也可以作为 Node.js（ESM）模块在脚本中调用。
 
 ## CLI 命令一览
 
 ```bash
-nulldepdoc <command> [options]
+independoc <command> [options]
 ```
 
 | 命令 | 说明 |
@@ -21,17 +21,17 @@ nulldepdoc <command> [options]
 | `build` | 生成静态文档站点（`HTML` / `CSS` / `JS` / 搜索索引 / `sitemap.xml` / `llms.txt` / `404.html`） |
 | `serve` | 启动支持文件监听与 SSE 实时重载的本地预览服务器 |
 | `check` | 不输出文件，严格校验 Markdown、重复路由、内部链接、锚点与导航配置 |
-| `init [dir]` | 快速生成最小化的 `nulldepdoc.config.json` 与示例 `docs/` 目录 |
+| `init [dir]` | 快速生成最小化的 `independoc.config.json` 与示例 `docs/` 目录 |
 | `version <name>` | 将当前 `docsDir` 快照复制到 `versioned_docs/<name>/` |
 
 ### 常用选项
 
 | 选项 | 默认值 | 说明 |
 |---|---|---|
-| `-c, --config <path>` | `nulldepdoc.config.json` | 配置文件路径 |
+| `-c, --config <path>` | `independoc.config.json` | 配置文件路径 |
 | `-d, --docs <dir>` | `docs` | 源 Markdown 目录 |
 | `-o, --out <dir>` | `dist` | 输出静态站点目录 |
-| `-b, --base <path>` | `/` | 子路径部署前缀（例如 `/nulldepdoc/`） |
+| `-b, --base <path>` | `/` | 子路径部署前缀（例如 `/independoc/`） |
 | `--site-url <url>` | 配置值 | 用于 canonical、sitemap 与 llms URL 的绝对站点源地址 |
 | `-p, --port <number>` | `3000` | `serve` 监听端口 |
 | `--host <address>` | `127.0.0.1` | `serve` 绑定地址（支持 `::1` 等 IPv6） |
@@ -45,13 +45,13 @@ nulldepdoc <command> [options]
 可在自定义构建脚本或 CI 流程中直接导入调用。
 
 ```js title="scripts/build-docs.mjs" {4,8} showLineNumbers
-import { buildSite, startDevServer, renderMarkdown } from 'nulldepdoc';
+import { buildSite, startDevServer, renderMarkdown } from 'independoc';
 
 // 1. 静态构建
 const result = await buildSite({
   cwd: process.cwd(),
   overrides: {
-    basePath: '/nulldepdoc/',
+    basePath: '/independoc/',
     onBrokenLinks: 'error',
   },
 });
@@ -79,7 +79,7 @@ console.log({ headings, customElements, htmlLength: html.length });
 ## 版本快照命令
 
 ```bash
-nulldepdoc version v1
+independoc version v1
 ```
 
-该命令会将当前 `docsDir` 递归复制到 `versioned_docs/<name>/`，并打印可添加到 `nulldepdoc.config.json` 的示例片段。若目标目录已存在或版本名不安全（如 `../foo`），命令会安全拒绝且不覆盖任何已有文件。
+该命令会将当前 `docsDir` 递归复制到 `versioned_docs/<name>/`，并打印可添加到 `independoc.config.json` 的示例片段。若目标目录已存在或版本名不安全（如 `../foo`），命令会安全拒绝且不覆盖任何已有文件。

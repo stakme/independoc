@@ -7,7 +7,7 @@ tags: [web-components, guide]
 
 # 独自 Web Components の作り方
 
-`nulldepdoc` では、ビルドツールや React を追加せずに、チーム独自のインタラクティブなコンポーネントを Markdown 内に埋め込めます。
+`independoc` では、ビルドツールや React を追加せずに、チーム独自のインタラクティブなコンポーネントを Markdown 内に埋め込めます。
 
 ## 3 ステップで追加する
 
@@ -66,9 +66,9 @@ tags: [web-components, guide]
    }
    ```
 
-2. **`nulldepdoc.config.json` に登録する**
+2. **`independoc.config.json` に登録する**
 
-   ```json title="nulldepdoc.config.json" {2}
+   ```json title="independoc.config.json" {2}
    {
      "customScripts": ["/hello-counter.js"]
    }

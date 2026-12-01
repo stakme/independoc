@@ -78,7 +78,7 @@ async function fileExists(filePath) {
 }
 
 /**
- * Load nulldepdoc configuration from JSON or ESM JS file and merge with overrides.
+ * Load independoc configuration from JSON or ESM JS file and merge with overrides.
  * @param {object} [options]
  * @param {string} [options.cwd]
  * @param {string} [options.configPath]
@@ -92,9 +92,9 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
   const candidates = configPath
     ? [path.resolve(rootDir, configPath)]
     : [
-        path.join(rootDir, 'nulldepdoc.config.json'),
-        path.join(rootDir, 'nulldepdoc.config.mjs'),
-        path.join(rootDir, 'nulldepdoc.config.js'),
+        path.join(rootDir, 'independoc.config.json'),
+        path.join(rootDir, 'independoc.config.mjs'),
+        path.join(rootDir, 'independoc.config.js'),
       ];
 
   for (const candidate of candidates) {
