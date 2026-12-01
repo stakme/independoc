@@ -337,6 +337,7 @@ describe('combined localization, versioning, and navigation UX', () => {
       const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
       const category = enData.sidebar.find((node) => node.type === 'category' && node.dirRel === 'guides');
       assert.equal(category.href, '/en/guides/overview-en/');
+      assert.equal(enData.navMap.has('/en/guides/'), false);
       const html = await fs.readFile(path.join(tmp, 'dist', 'en', 'guides', 'overview-en', 'index.html'), 'utf8');
       assert.match(html, /Guide Home EN/);
     });
@@ -459,6 +460,24 @@ describe('combined localization, versioning, and navigation UX', () => {
       });
       const result = await buildSite({ cwd: tmp, write: true });
       assert.equal(result.contexts.find((ctx) => ctx.key === 'en:v1').docsDirRel, 'docs-en');
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /V1 EN/);
+    });
+  });
+
+  it('uses an existing sibling versioned translation for custom localized docs directories', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'versioned_docs/v1/index.md': '# V1 JA',
+        'translations/en/index.md': '# Development EN',
+        'translations/versioned_docs/v1/index.md': '# V1 EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], localeConfigs: { en: { docsDir: 'translations/en' } } },
+          versions: { latest: 'v1', items: [{ name: 'v1' }] },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.contexts.find((ctx) => ctx.key === 'en:v1').docsDirRel, 'translations/versioned_docs/v1');
       assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /V1 EN/);
     });
   });

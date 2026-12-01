@@ -35,14 +35,14 @@ function resolveLocalizedVersionDocsDir(config, locale, version, { singleVersion
     return toPosixRelDir(locale.docsDirRel);
   }
   const localeParent = path.posix.dirname(toPosixRelDir(locale.docsDirRel));
-  const localeContainer = localeParent !== '.' && localeParent.split('/').at(-1) === locale.locale
-    ? localeParent
-    : path.posix.join('i18n', locale.locale);
-  const versionedLocaleDocsDir = path.posix.join(localeContainer, toPosixRelDir(version.docsDirRel));
-  if (!singleVersion) return versionedLocaleDocsDir;
-  return existsSync(path.resolve(config.cwd, versionedLocaleDocsDir))
-    ? versionedLocaleDocsDir
-    : toPosixRelDir(locale.docsDirRel);
+  const versionDocsDir = toPosixRelDir(version.docsDirRel);
+  const siblingDocsDir = localeParent === '.' ? versionDocsDir : path.posix.join(localeParent, versionDocsDir);
+  const standardDocsDir = path.posix.join('i18n', locale.locale, versionDocsDir);
+  const siblingAbs = path.resolve(config.cwd, siblingDocsDir);
+  const defaultVersionAbs = path.resolve(config.cwd, versionDocsDir);
+  if (siblingAbs !== defaultVersionAbs && existsSync(siblingAbs)) return siblingDocsDir;
+  if (existsSync(path.resolve(config.cwd, standardDocsDir))) return standardDocsDir;
+  return singleVersion ? toPosixRelDir(locale.docsDirRel) : standardDocsDir;
 }
 
 function deriveEditBaseUrl(config, docsDirRel) {
