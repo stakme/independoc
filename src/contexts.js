@@ -40,8 +40,8 @@ function resolveLocalizedVersionDocsDir(config, locale, version, { singleVersion
   const standardDocsDir = path.posix.join('i18n', locale.locale, versionDocsDir);
   const siblingAbs = path.resolve(config.cwd, siblingDocsDir);
   const defaultVersionAbs = path.resolve(config.cwd, versionDocsDir);
-  if (siblingAbs !== defaultVersionAbs && existsSync(siblingAbs)) return siblingDocsDir;
   if (existsSync(path.resolve(config.cwd, standardDocsDir))) return standardDocsDir;
+  if (siblingAbs !== defaultVersionAbs && existsSync(siblingAbs)) return siblingDocsDir;
   return singleVersion ? toPosixRelDir(locale.docsDirRel) : standardDocsDir;
 }
 

@@ -326,7 +326,8 @@ describe('combined localization, versioning, and navigation UX', () => {
         'docs/guides/index.md': '# ガイドホーム',
         'docs/guides/01-a.md': '# A',
         'i18n/en/docs/index.md': '# Home',
-        'i18n/en/docs/guides/README.md': '---\nslug: overview-en\n---\n# Guide Home EN',
+        'i18n/en/docs/guides/README.md': '---\nslug: overview-en\nsidebar_position: 1\n---\n# Guide Home EN',
+        'i18n/en/docs/guides/index.md': '---\nslug: index-en\nsidebar_position: 2\n---\n# Index EN',
         'i18n/en/docs/guides/01-a.md': '# A EN',
         'nulldepdoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
@@ -338,6 +339,7 @@ describe('combined localization, versioning, and navigation UX', () => {
       const category = enData.sidebar.find((node) => node.type === 'category' && node.dirRel === 'guides');
       assert.equal(category.href, '/en/guides/overview-en/');
       assert.equal(enData.navMap.has('/en/guides/'), false);
+      assert.equal(enData.navMap.has('/en/guides/index-en/'), true);
       const html = await fs.readFile(path.join(tmp, 'dist', 'en', 'guides', 'overview-en', 'index.html'), 'utf8');
       assert.match(html, /Guide Home EN/);
     });
@@ -470,15 +472,19 @@ describe('combined localization, versioning, and navigation UX', () => {
         'versioned_docs/v1/index.md': '# V1 JA',
         'translations/en/index.md': '# Development EN',
         'translations/versioned_docs/v1/index.md': '# V1 EN',
+        'translations/fr/index.md': '# Development FR',
+        'i18n/fr/versioned_docs/v1/index.md': '# V1 FR',
         'nulldepdoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error',
-          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], localeConfigs: { en: { docsDir: 'translations/en' } } },
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en', 'fr'], localeConfigs: { en: { docsDir: 'translations/en' }, fr: { docsDir: 'translations/fr' } } },
           versions: { latest: 'v1', items: [{ name: 'v1' }] },
         }),
       });
       const result = await buildSite({ cwd: tmp, write: true });
       assert.equal(result.contexts.find((ctx) => ctx.key === 'en:v1').docsDirRel, 'translations/versioned_docs/v1');
+      assert.equal(result.contexts.find((ctx) => ctx.key === 'fr:v1').docsDirRel, 'i18n/fr/versioned_docs/v1');
       assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /V1 EN/);
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'fr', 'index.html'), 'utf8'), /V1 FR/);
     });
   });
 
