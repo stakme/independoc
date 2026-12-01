@@ -44,7 +44,7 @@ const DEFAULT_VIEWPORTS = [
 ];
 
 function usage() {
-  console.error(`usage: node scripts/capture-screenshots.js [--out screenshots] [--route /path/ ...] [--viewport mobile:360x1200 ...]
+  console.error(`usage: node scripts/capture-screenshots.js [--out screenshots] [--base /docs/] [--route /path/ ...] [--viewport mobile:360x1200 ...]
 
 Builds dist/, serves it locally, and captures screenshots with headless Chrome.
 Set CHROME_BIN when Chrome is not on PATH.`);
@@ -52,10 +52,11 @@ Set CHROME_BIN when Chrome is not on PATH.`);
 }
 
 function parseArgs(argv) {
-  const out = { outDir: 'screenshots', routes: [], viewports: [] };
+  const out = { outDir: 'screenshots', basePath: null, routes: [], viewports: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--out') out.outDir = argv[++i];
+    else if (arg === '--base') out.basePath = argv[++i];
     else if (arg === '--route') out.routes.push(argv[++i]);
     else if (arg === '--viewport') {
       const raw = argv[++i];
@@ -81,19 +82,47 @@ function resolveChrome() {
   throw new Error('Chrome executable not found. Set CHROME_BIN or install google-chrome/chromium.');
 }
 
-function serveStatic(rootDir) {
+function normalizedBasePrefix(basePath) {
+  if (!basePath || basePath === '/') return '';
+  const prefixed = basePath.startsWith('/') ? basePath : `/${basePath}`;
+  return prefixed.replace(/\/+$/g, '');
+}
+
+function stripBasePath(pathname, basePath) {
+  const prefix = normalizedBasePrefix(basePath);
+  if (!prefix) return pathname;
+  if (pathname === prefix) return '/';
+  if (pathname.startsWith(`${prefix}/`)) return pathname.slice(prefix.length);
+  return pathname;
+}
+
+function routeWithBasePath(route, basePath) {
+  const prefix = normalizedBasePrefix(basePath);
+  if (!prefix || route === prefix || route.startsWith(`${prefix}/`)) return route;
+  return `${prefix}${route.startsWith('/') ? route : `/${route}`}`;
+}
+
+function serveStatic(rootDir, basePath = '/') {
   const root = path.resolve(rootDir);
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', 'http://127.0.0.1');
-      let pathname = decodeURIComponent(url.pathname);
+      let pathname = stripBasePath(decodeURIComponent(url.pathname), basePath);
       if (pathname.endsWith('/')) pathname += 'index.html';
-      const filePath = path.resolve(root, `.${pathname}`);
+      let filePath = path.resolve(root, `.${pathname}`);
       if (!filePath.startsWith(`${root}${path.sep}`)) {
         res.writeHead(403).end('Forbidden');
         return;
       }
-      const stat = await fsp.stat(filePath).catch(() => null);
+      let stat = await fsp.stat(filePath).catch(() => null);
+      if (!stat?.isFile() && !path.extname(pathname)) {
+        const indexPath = path.resolve(root, `.${pathname.replace(/\/+$/g, '')}/index.html`);
+        const indexStat = indexPath.startsWith(`${root}${path.sep}`) ? await fsp.stat(indexPath).catch(() => null) : null;
+        if (indexStat?.isFile()) {
+          filePath = indexPath;
+          stat = indexStat;
+        }
+      }
       if (!stat?.isFile()) {
         res.writeHead(404).end('Not Found');
         return;
@@ -159,15 +188,16 @@ function renderIndex(results, outDir) {
 }
 
 const options = parseArgs(process.argv.slice(2));
-const build = await buildSite({ write: true });
+const build = await buildSite({ write: true, overrides: options.basePath ? { basePath: options.basePath } : {} });
 const chrome = resolveChrome();
 const outDir = path.resolve(process.cwd(), options.outDir);
 await fsp.mkdir(outDir, { recursive: true });
-const { server, url } = await serveStatic(build.config.outDirAbs);
+const { server, url } = await serveStatic(build.config.outDirAbs, build.config.basePath);
 try {
   const jobs = [];
+  const routes = options.routes.map((route) => routeWithBasePath(route, build.config.basePath));
   for (const viewport of options.viewports) {
-    for (const route of options.routes) jobs.push({ chrome, baseUrl: url, outDir, route, viewport });
+    for (const route of routes) jobs.push({ chrome, baseUrl: url, outDir, route, viewport });
   }
   const results = await mapLimit(jobs, 3, captureOne);
   await fsp.writeFile(path.join(outDir, 'index.html'), renderIndex(results, outDir), 'utf8');
