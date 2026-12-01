@@ -296,6 +296,29 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('merges translation-only pages into the matching fallback category', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# ホーム',
+        'docs/guides/_category.json': '{"label":"ガイド"}',
+        'docs/guides/01-a.md': '# A',
+        'docs/guides/02-b.md': '# B',
+        'i18n/en/docs/index.md': '# Home',
+        'i18n/en/docs/guides/01-a.md': '# A EN',
+        'i18n/en/docs/guides/03-c.md': '# C EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
+      const categories = enData.sidebar.filter((node) => node.type === 'category' && node.dirRel === 'guides');
+      assert.equal(categories.length, 1);
+      assert.deepEqual(categories[0].items.map((node) => node.label), ['A EN', 'B', 'C EN']);
+    });
+  });
+
   it('derives context-aware edit links and keeps fallback pages pointed at source files', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {

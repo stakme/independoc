@@ -805,6 +805,22 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
     }
     return result;
   }
+  function integrateOwnNodes(targetNodes, ownNodes) {
+    for (const node of ownNodes) {
+      if (node.type === 'doc') {
+        targetNodes.push(node);
+        continue;
+      }
+      if (node.type !== 'category') continue;
+      const existing = targetNodes.find((candidate) => candidate.type === 'category' && candidate.dirRel === node.dirRel);
+      if (!existing) {
+        targetNodes.push(node);
+        continue;
+      }
+      if (!existing.href && node.href) existing.href = node.href;
+      integrateOwnNodes(existing.items, node.items || []);
+    }
+  }
   function sortNodes(nodes) {
     return [...nodes]
       .sort((a, b) => {
@@ -818,7 +834,8 @@ function mergeSidebarWithFallback(ownSidebar, defaultSidebar, allDocs, fallbackD
       })
       .map((node) => node.type === 'category' ? { ...node, items: sortNodes(node.items || []) } : node);
   }
-  return sortNodes([...merged, ...ownOnlyNodes(ownSidebar)]);
+  integrateOwnNodes(merged, ownOnlyNodes(ownSidebar));
+  return sortNodes(merged);
 }
 
 function collectTagGroups(pages, config, context) {
