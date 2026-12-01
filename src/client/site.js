@@ -14,6 +14,8 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
     copyError: root.dataset.i18nCopyError || 'Error',
     light: root.dataset.i18nLight || 'Light',
     dark: root.dataset.i18nDark || 'Dark',
+    switchToLightMode: root.dataset.i18nSwitchToLightMode || 'Switch to light mode',
+    switchToDarkMode: root.dataset.i18nSwitchToDarkMode || 'Switch to dark mode',
   };
 
   function withBase(route) {
@@ -34,7 +36,7 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
     if (!themeBtn) return;
     const isDark = currentTheme() === 'dark';
     themeBtn.textContent = isDark ? messages.light : messages.dark;
-    themeBtn.setAttribute('aria-label', isDark ? `Switch to ${messages.light} mode` : `Switch to ${messages.dark} mode`);
+    themeBtn.setAttribute('aria-label', isDark ? messages.switchToLightMode : messages.switchToDarkMode);
   }
   if (themeBtn) {
     updateThemeButton();

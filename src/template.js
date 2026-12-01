@@ -1,6 +1,6 @@
 import { escapeHtml } from './highlight.js';
 import { withBasePath } from './config.js';
-import { joinRoutePrefix, resolveMessages } from './i18n.js';
+import { formatMessage, joinRoutePrefix, resolveMessages } from './i18n.js';
 import { absoluteSiteUrl, resolveSeoImageUrl } from './seo.js';
 import { sanitizeUrl, slugify } from './markdown.js';
 
@@ -86,7 +86,7 @@ function renderPagination(nav, basePath, messages) {
       `</a>`
     : '';
 
-  return `<nav class="nd-pagination" aria-label="Page navigation">${prevHtml}${nextHtml}</nav>`;
+  return `<nav class="nd-pagination" aria-label="${escapeHtml(messages.pageNavigation)}">${prevHtml}${nextHtml}</nav>`;
 }
 
 function splitHrefSuffix(href) {
@@ -143,7 +143,7 @@ function renderBreadcrumbs(page, context, basePath, messages, enabled) {
       const label = `<span>${escapeHtml(item.label)}</span>`;
       const content = !current && item.route
         ? `<a href="${escapeHtml(withBasePath(item.route, basePath))}">${label}</a>`
-        : `${label}${current ? '<span class="nd-sr-only"> (current)</span>' : ''}`;
+        : `${label}${current ? `<span class="nd-sr-only"> ${escapeHtml(messages.current)}</span>` : ''}`;
       return `<li${current ? ' aria-current="page"' : ''}>${content}</li>`;
     })
     .join('');
@@ -155,7 +155,7 @@ function tagRoute(config, context, tag) {
   return joinRoutePrefix(context.routePrefix, `/${base}/${slugify(tag)}/`);
 }
 
-function renderTags(page, config, context, basePath) {
+function renderTags(page, config, context, basePath, messages) {
   if (!config.tags?.enabled || !Array.isArray(page.tags) || page.tags.length === 0) return '';
   const seen = new Set();
   const links = [];
@@ -169,7 +169,7 @@ function renderTags(page, config, context, basePath) {
     );
   }
   if (links.length === 0) return '';
-  return `<div class="nd-tags" aria-label="Tags">${links.join('')}</div>`;
+  return `<div class="nd-tags" aria-label="${escapeHtml(messages.tags)}">${links.join('')}</div>`;
 }
 
 function renderSwitcher({ className, label, currentLabel, targets }) {
@@ -338,7 +338,7 @@ export function renderPage({
   const hasH1 = /^<h1[\s>]/i.test(page.html.trim());
   const articleBody = hasH1 ? page.html : `<h1>${escapeHtml(page.title)}</h1>\n${page.html}`;
   const breadcrumbsHtml = renderBreadcrumbs(page, ctx, basePath, messages, localizedConfig.breadcrumbs !== false);
-  const tagsHtml = renderTags(page, localizedConfig, ctx, basePath);
+  const tagsHtml = renderTags(page, localizedConfig, ctx, basePath, messages);
   const pageMetaHtml = renderPageMeta(page, localizedConfig, messages, ctx);
   const fallbackBannerHtml = renderFallbackBanner(page, messages);
   const versionBannerHtml = renderVersionBanner(page, ctx, messages, basePath);
@@ -369,7 +369,7 @@ export function renderPage({
   const alternateHead = renderAlternateLinks(alternateLinks, localizedConfig);
 
   return `<!DOCTYPE html>
-<html lang="${escapeHtml(htmlLang)}" dir="${htmlDir}" data-base-path="${escapeHtml(basePath)}" data-search-index="${escapeHtml(searchIndexRoute)}" data-i18n-search-empty="${escapeHtml(messages.searchEmpty)}" data-i18n-search-no-results="${escapeHtml(messages.searchNoResults)}" data-i18n-search-loading="${escapeHtml(messages.searchLoading)}" data-i18n-search-error="${escapeHtml(messages.searchError)}" data-i18n-copied="${escapeHtml(messages.copied)}" data-i18n-copy-error="${escapeHtml(messages.copyError)}" data-i18n-light="${escapeHtml(messages.light)}" data-i18n-dark="${escapeHtml(messages.dark)}">
+<html lang="${escapeHtml(htmlLang)}" dir="${htmlDir}" data-base-path="${escapeHtml(basePath)}" data-search-index="${escapeHtml(searchIndexRoute)}" data-i18n-search-empty="${escapeHtml(messages.searchEmpty)}" data-i18n-search-no-results="${escapeHtml(messages.searchNoResults)}" data-i18n-search-loading="${escapeHtml(messages.searchLoading)}" data-i18n-search-error="${escapeHtml(messages.searchError)}" data-i18n-copied="${escapeHtml(messages.copied)}" data-i18n-copy-error="${escapeHtml(messages.copyError)}" data-i18n-light="${escapeHtml(messages.light)}" data-i18n-dark="${escapeHtml(messages.dark)}" data-i18n-switch-to-light-mode="${escapeHtml(messages.switchToLightMode)}" data-i18n-switch-to-dark-mode="${escapeHtml(messages.switchToDarkMode)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -383,7 +383,7 @@ export function renderPage({
 </head>
 <body>
   <a class="nd-skip-link" href="#nd-content">${escapeHtml(messages.skipToContent)}</a>
-  <input type="checkbox" id="nd-nav-drawer" class="nd-nav-checkbox" aria-label="Toggle sidebar">
+  <input type="checkbox" id="nd-nav-drawer" class="nd-nav-checkbox" aria-label="${escapeHtml(messages.toggleSidebar)}">
   <header class="nd-navbar">
     <div class="nd-navbar__left">
       <label for="nd-nav-drawer" id="nd-menu-toggle" class="nd-icon-btn nd-menu-btn" aria-controls="nd-sidebar">${escapeHtml(messages.menu)}</label>
@@ -393,7 +393,7 @@ export function renderPage({
     <div class="nd-navbar__right">
       ${languageSwitcher}
       ${versionSwitcher}
-      <button type="button" id="nd-search-open" class="nd-search-btn" aria-label="${escapeHtml(messages.search)} documentation">
+      <button type="button" id="nd-search-open" class="nd-search-btn" aria-label="${escapeHtml(messages.searchDocumentation)}">
         <span>${escapeHtml(messages.search)}</span>
         <kbd>⌘K</kbd>
       </button>
@@ -402,7 +402,7 @@ export function renderPage({
   </header>
 
   <div class="nd-shell">
-    <nav id="nd-sidebar" class="nd-sidebar" aria-label="Documentation navigation">
+    <nav id="nd-sidebar" class="nd-sidebar" aria-label="${escapeHtml(messages.documentationNavigation)}">
       ${renderNavLinks(localizedConfig.nav, basePath, ctx, allContexts, 'nd-sidebar__nav-links')}
       ${sidebarHtml}
     </nav>
@@ -425,10 +425,10 @@ export function renderPage({
     ${tocHtml}
   </div>
 
-  <dialog id="nd-search-dialog" class="nd-search-dialog" aria-label="${escapeHtml(messages.search)} documentation">
+  <dialog id="nd-search-dialog" class="nd-search-dialog" aria-label="${escapeHtml(messages.searchDocumentation)}">
     <div class="nd-search-dialog__head">
       <input id="nd-search-input" class="nd-search-dialog__input" type="search" placeholder="${escapeHtml(messages.searchPlaceholder)}" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="nd-search-results" aria-activedescendant="">
-      <button type="button" id="nd-search-close" class="nd-icon-btn" aria-label="Close search">Esc</button>
+      <button type="button" id="nd-search-close" class="nd-icon-btn" aria-label="${escapeHtml(messages.closeSearch)}">Esc</button>
     </div>
     <div id="nd-search-results" class="nd-search-dialog__results" role="listbox" aria-live="polite"></div>
   </dialog>
@@ -448,13 +448,14 @@ export function renderTagsIndexPage({ config, context, sidebar, tags, devMode = 
     .join('\n');
   const base = (config.tags?.baseRoute || '/tags/').replace(/^\/+|\/+$/g, '');
   const route = joinRoutePrefix(context.routePrefix, `/${base}/`);
-  const tagsLabel = context.locale?.messages?.tags || 'Tags';
+  const messages = context.locale?.messages || resolveMessages(config.lang || 'en');
+  const tagsLabel = messages.tags;
   return renderPage({
     page: {
       route,
       logicalRoute: `/${base}/`,
       title: tagsLabel,
-      description: 'All documentation tags',
+      description: messages.allDocumentationTags,
       html: `<h1>${escapeHtml(tagsLabel)}</h1><ul class="nd-tag-list">\n${rows}\n</ul>`,
       breadcrumbs: [{ label: tagsLabel }],
       headings: [],
@@ -479,13 +480,14 @@ export function renderTagPage({ config, context, sidebar, tag, devMode = false, 
     .join('\n');
   const base = (config.tags?.baseRoute || '/tags/').replace(/^\/+|\/+$/g, '');
   const tagsIndexRoute = joinRoutePrefix(context.routePrefix, `/${base}/`);
-  const tagsLabel = context.locale?.messages?.tags || 'Tags';
+  const messages = context.locale?.messages || resolveMessages(config.lang || 'en');
+  const tagsLabel = messages.tags;
   return renderPage({
     page: {
       route: tag.route,
       logicalRoute: tag.logicalRoute || tag.route,
       title: `${tagsLabel}: ${tag.label}`,
-      description: `Documentation tagged ${tag.label}`,
+      description: formatMessage(messages.documentationTagged, { tag: tag.label }),
       html: `<h1>${escapeHtml(tagsLabel)}: ${escapeHtml(tag.label)}</h1><ul class="nd-tag-page-list">\n${rows}\n</ul>`,
       breadcrumbs: [
         { label: tagsLabel, route: tagsIndexRoute },
@@ -518,7 +520,7 @@ export function render404Page({ config, sidebar, devMode = false, context = null
       route: '/404/',
       logicalRoute: '/404/',
       title: messages.notFoundTitle,
-      description: 'The requested documentation page could not be found.',
+      description: messages.notFoundDescription,
       html:
         `<h1>${escapeHtml(messages.notFoundTitle)}</h1>` +
         `<p>${escapeHtml(messages.notFoundBody)}</p>` +

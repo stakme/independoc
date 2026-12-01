@@ -1,4 +1,5 @@
 import { escapeHtml, highlightCode, highlightCodeLines } from './highlight.js';
+import { formatMessage } from './i18n.js';
 
 /**
  * Zero-dependency Markdown renderer designed for documentation sites.
@@ -201,7 +202,9 @@ function parseBlocks(lines, ctx) {
       const colonsLen = admonMatch[1].length;
       const type = admonMatch[2].toLowerCase();
       const customTitle = (admonMatch[3] ?? admonMatch[4] ?? '').trim();
-      const title = customTitle || ADMONITION_LABELS[type] || type;
+      const admonitionMessageKey = `admonition${type[0].toUpperCase()}${type.slice(1)}`;
+      const defaultTitle = ctx.messages?.[admonitionMessageKey] || ADMONITION_LABELS[type] || type;
+      const titleHtml = customTitle ? parseInline(customTitle, ctx) : escapeHtml(defaultTitle);
       const closeRe = new RegExp(`^ {0,3}:{${colonsLen},}\\s*$`);
       const bodyLines = [];
       let depth = 1;
@@ -279,7 +282,7 @@ function parseBlocks(lines, ctx) {
       const innerHtml = parseBlocks(bodyLines, ctx);
       out.push(
         `<aside class="nd-callout nd-callout--${type}" data-type="${type}">` +
-          `<div class="nd-callout__title">${parseInline(title, ctx)}</div>` +
+          `<div class="nd-callout__title">${titleHtml}</div>` +
           `<div class="nd-callout__body">${innerHtml}</div>` +
           `</aside>`,
       );
@@ -297,7 +300,7 @@ function parseBlocks(lines, ctx) {
       const inlineHtml = parseInline(rawText, ctx);
       out.push(
         `<h${level} id="${escapeHtml(id)}">${inlineHtml}` +
-          `<a class="nd-anchor" href="#${escapeHtml(id)}" aria-label="Link to ${escapeHtml(plainText)}">#</a>` +
+          `<a class="nd-anchor" href="#${escapeHtml(id)}" aria-label="${escapeHtml(formatMessage(ctx.messages?.headingAnchor || 'Link to {heading}', { heading: plainText }))}">#</a>` +
           `</h${level}>`,
       );
       i++;
@@ -744,6 +747,7 @@ function renderCodeBlock(code, info, ctx) {
   const langClass = lang ? ` class="language-${escapeHtml(lang.toLowerCase())}"` : '';
   const headerLabel = title || lang;
   const copyLabel = ctx.messages?.copy || 'Copy';
+  const copyCodeLabel = ctx.messages?.copyCode || `${copyLabel} code`;
 
   let highlighted;
   if (needsLineMarkup) {
@@ -770,7 +774,7 @@ function renderCodeBlock(code, info, ctx) {
     `<div class="${rootClasses.join(' ')}">` +
     `<div class="nd-code__header">` +
     `<span class="nd-code__label">${escapeHtml(headerLabel)}</span>` +
-    `<button type="button" class="nd-copy-btn" aria-label="${escapeHtml(copyLabel)} code">${escapeHtml(copyLabel)}</button>` +
+    `<button type="button" class="nd-copy-btn" aria-label="${escapeHtml(copyCodeLabel)}">${escapeHtml(copyLabel)}</button>` +
     `</div>` +
     `<pre><code${langClass}>${highlighted}</code></pre>` +
     `</div>`

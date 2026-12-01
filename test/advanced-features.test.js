@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { buildSite } from '../src/builder.js';
+import { resolveMessages } from '../src/i18n.js';
 import { renderMarkdown, parseLineRanges } from '../src/markdown.js';
 
 const execFileAsync = promisify(execFile);
@@ -147,6 +148,66 @@ describe('i18n', () => {
       assert.match(enGuide, /href="\/sub\/guide\/"/);
       assert.match(enGuide, /hreflang="x-default" href="\/sub\/guide\/"/);
       assert.match(enGuide, /data-search-index="\/en\/search-index\.json"/);
+    });
+  });
+
+  it('localizes markdown UI labels and allows message overrides', () => {
+    const ja = renderMarkdown('## 見出し\n\n:::note\n本文\n:::\n\n```js\nconst a = 1;\n```', { messages: resolveMessages('ja') });
+    assert.match(ja.html, /nd-callout__title">注記</);
+    assert.match(ja.html, /aria-label="コードをコピー"/);
+    assert.match(ja.html, /aria-label="「見出し」へのリンク"/);
+    assert.doesNotMatch(ja.html, /コピー code/);
+
+    const custom = renderMarkdown(':::tip\n本文\n:::\n\n```js\nconst a = 1;\n```', {
+      messages: resolveMessages('ja', { admonitionTip: 'カスタムヒント', copyCode: 'カスタムコードコピー' }),
+    });
+    assert.match(custom.html, /nd-callout__title">カスタムヒント</);
+    assert.match(custom.html, /aria-label="カスタムコードコピー"/);
+
+    const escaped = renderMarkdown(':::note\n本文\n:::', {
+      messages: resolveMessages('ja', { admonitionNote: '注意: <textarea>' }),
+    });
+    assert.match(escaped.html, /nd-callout__title">注意: &lt;textarea&gt;</);
+    assert.doesNotMatch(escaped.html, /<textarea/);
+  });
+
+  it('uses complete built-in ja/zh UI messages without mixed-language aria labels', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '---\ntags: [guide]\n---\n# ホーム\n\n## 見出し\n\n:::note\n本文\n:::\n\n```js\nconst a = 1;\n```',
+        'i18n/zh/docs/index.md': '---\ntags: [guide]\n---\n# 主页\n\n```js\nconst a = 1;\n```',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error', tags: { enabled: true },
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'zh'], fallbackToDefault: false },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.brokenLinks.length, 0);
+      const out = path.join(tmp, 'dist');
+      const jaHtml = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+      assert.match(jaHtml, /aria-label="ドキュメントを検索"/);
+      assert.match(jaHtml, /aria-label="サイドバーを開閉"/);
+      assert.match(jaHtml, /aria-label="ドキュメントナビゲーション"/);
+      assert.match(jaHtml, /aria-label="検索を閉じる"/);
+      assert.match(jaHtml, /aria-label="コードをコピー"/);
+      assert.match(jaHtml, /data-i18n-switch-to-light-mode="ライトモードに切り替え"/);
+      assert.doesNotMatch(jaHtml, /検索 documentation/);
+      assert.doesNotMatch(jaHtml, /Switch to ライト mode/);
+      assert.doesNotMatch(jaHtml, /コピー code/);
+      const jaTags = await fs.readFile(path.join(out, 'tags', 'index.html'), 'utf8');
+      assert.match(jaTags, /<h1>タグ<\/h1>/);
+      assert.match(jaTags, /content="すべてのドキュメントタグ"/);
+      const ja404 = await fs.readFile(path.join(out, '404.html'), 'utf8');
+      assert.match(ja404, /content="要求されたドキュメントページは見つかりませんでした。"/);
+
+      const zhHtml = await fs.readFile(path.join(out, 'zh', 'index.html'), 'utf8');
+      assert.match(zhHtml, /aria-label="搜索文档"/);
+      assert.match(zhHtml, /aria-label="复制代码"/);
+      assert.match(zhHtml, /data-i18n-switch-to-light-mode="切换到浅色模式"/);
+      const zhTags = await fs.readFile(path.join(out, 'zh', 'tags', 'index.html'), 'utf8');
+      assert.match(zhTags, /<h1>标签<\/h1>/);
+      assert.match(zhTags, /content="所有文档标签"/);
+      assert.doesNotMatch(zhTags, /<h1>Tags<\/h1>/);
     });
   });
 
