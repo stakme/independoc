@@ -345,6 +345,26 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('keeps a superseded fallback category index available but outside prev/next navigation', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# ホーム',
+        'docs/guides/index.md': '# ガイドホーム',
+        'docs/guides/01-a.md': '# A',
+        'i18n/en/docs/index.md': '# Home',
+        'i18n/en/docs/guides/README.md': '---\nslug: overview-en\n---\n# Guide Home EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
+      assert.equal(enData.navMap.has('/en/guides/'), false);
+      assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'guides', 'index.html'), 'utf8'), /ガイドホーム/);
+    });
+  });
+
   it('derives context-aware edit links and keeps fallback pages pointed at source files', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
