@@ -145,6 +145,7 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false, routePre
           position: categoryMeta.position ?? prefixOrder,
           isIndex: false,
           sortKey: entry.name,
+          dirRel: relFromDocs,
           items: nonIndexChildren,
         });
         continue;

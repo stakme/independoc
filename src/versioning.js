@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { assertSafeSegment } from './i18n.js';
+import { assertSafeSegment, validateEditBaseUrl } from './i18n.js';
 
 export function validateVersionName(name) {
   return assertSafeSegment(name, 'version name');
@@ -33,6 +33,7 @@ export function normalizeVersionsConfig(config) {
           isLatest: true,
           isCurrent: false,
           banner: null,
+          editBaseUrl: '',
         },
       ],
     };
@@ -65,6 +66,7 @@ export function normalizeVersionsConfig(config) {
       isLatest: false,
       isCurrent: true,
       banner: raw.current.banner || 'unreleased',
+      editBaseUrl: validateEditBaseUrl(raw.current.editBaseUrl, 'versions.current.editBaseUrl'),
     });
   }
 
@@ -87,6 +89,7 @@ export function normalizeVersionsConfig(config) {
       isLatest,
       isCurrent: false,
       banner: isLatest ? null : item.banner || 'unmaintained',
+      editBaseUrl: validateEditBaseUrl(item.editBaseUrl, `versions.items.${name}.editBaseUrl`),
     });
   }
 

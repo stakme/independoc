@@ -248,4 +248,90 @@ describe('combined localization, versioning, and navigation UX', () => {
       assert.match(html, /class="nd-bottom-link"><a href="https:\/\/github\.com\/example\/repo"[^>]*>Project repository<\/a>/);
     });
   });
+
+  it('preserves translated category metadata and sidebar positions for indexless fallback categories', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# ホーム',
+        'docs/guides/_category.json': '{"label":"設計・運用ガイド","position":4}',
+        'docs/guides/01-a.md': '# A',
+        'docs/guides/02-b.md': '# B',
+        'i18n/en/docs/index.md': '# Home',
+        'i18n/en/docs/guides/_category.json': '{"label":"Guides","position":1,"collapsed":true}',
+        'i18n/en/docs/guides/01-a.md': '---\nsidebar_position: 2\n---\n# A EN',
+        'i18n/en/docs/guides/02-b.md': '---\nsidebar_position: 1\n---\n# B EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
+      const category = enData.sidebar.find((node) => node.type === 'category' && node.dirRel === 'guides');
+      assert.equal(category.label, 'Guides');
+      assert.equal(category.collapsed, true);
+      assert.equal(category.position, 1);
+      assert.deepEqual(category.items.map((node) => node.label), ['B EN', 'A EN']);
+    });
+  });
+
+  it('derives context-aware edit links and keeps fallback pages pointed at source files', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Next JA',
+        'docs/guide.md': '# Guide JA',
+        'i18n/en/docs/index.md': '# Next EN',
+        'versioned_docs/v1/index.md': '# V1 JA',
+        'versioned_docs/v1/guide.md': '# V1 Guide JA',
+        'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          editBaseUrl: 'https://github.com/example/repo/edit/main/docs/',
+          i18n: { defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true },
+          versions: { current: { path: 'next' }, latest: 'v1', items: [{ name: 'v1' }] },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.brokenLinks.length, 0);
+      const out = path.join(tmp, 'dist');
+      const enNext = await fs.readFile(path.join(out, 'en', 'next', 'index.html'), 'utf8');
+      assert.match(enNext, /href="https:\/\/github\.com\/example\/repo\/edit\/main\/i18n\/en\/docs\/index\.md"/);
+      const enFallback = await fs.readFile(path.join(out, 'en', 'next', 'guide', 'index.html'), 'utf8');
+      assert.match(enFallback, /href="https:\/\/github\.com\/example\/repo\/edit\/main\/docs\/guide\.md"/);
+      const enV1 = await fs.readFile(path.join(out, 'en', 'index.html'), 'utf8');
+      assert.match(enV1, /href="https:\/\/github\.com\/example\/repo\/edit\/main\/i18n\/en\/versioned_docs\/v1\/index\.md"/);
+      const jaV1 = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+      assert.match(jaV1, /href="https:\/\/github\.com\/example\/repo\/edit\/main\/versioned_docs\/v1\/index\.md"/);
+    });
+  });
+
+  it('separates custom localized docs directories by version and renders switchers on 404 pages', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Next JA',
+        'i18n/en/docs/index.md': '# Next EN',
+        'versioned_docs/v1/index.md': '# V1 JA',
+        'i18n/en/versioned_docs/v1/index.md': '# V1 EN',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: {
+            defaultLocale: 'ja', locales: ['ja', 'en'],
+            localeConfigs: { en: { docsDir: 'i18n/en/docs' } },
+          },
+          versions: { current: { path: 'next' }, latest: 'v1', items: [{ name: 'v1' }] },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      const enCurrent = result.contexts.find((ctx) => ctx.key === 'en:current');
+      const enV1 = result.contexts.find((ctx) => ctx.key === 'en:v1');
+      assert.equal(enCurrent.docsDirRel, 'i18n/en/docs');
+      assert.equal(enV1.docsDirRel, 'i18n/en/versioned_docs/v1');
+      const out = path.join(tmp, 'dist');
+      assert.match(await fs.readFile(path.join(out, 'en', 'next', 'index.html'), 'utf8'), /Next EN/);
+      assert.match(await fs.readFile(path.join(out, 'en', 'index.html'), 'utf8'), /V1 EN/);
+      const html404 = await fs.readFile(path.join(out, '404.html'), 'utf8');
+      assert.match(html404, /nd-lang-switcher/);
+      assert.match(html404, /nd-version-switcher/);
+    });
+  });
 });

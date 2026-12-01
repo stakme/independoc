@@ -9,6 +9,53 @@ function combinePrefixes(localePrefix, versionPath) {
   return joined ? `/${joined}/` : '/';
 }
 
+function toPosixRelDir(value) {
+  return String(value || '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\/+/, '')
+    .replace(/\/+$/g, '');
+}
+
+function encodeRelDir(value) {
+  return toPosixRelDir(value)
+    .split('/')
+    .filter(Boolean)
+    .map(encodeURIComponent)
+    .join('/');
+}
+
+function resolveLocalizedVersionDocsDir(config, locale, version) {
+  const explicit = locale.versionDocsDirs?.[version.key];
+  if (explicit) return toPosixRelDir(explicit);
+  if (!locale.hasCustomDocsDir) {
+    return path.posix.join('i18n', locale.locale, toPosixRelDir(version.docsDirRel));
+  }
+  if (toPosixRelDir(version.docsDirRel) === toPosixRelDir(config.docsDir)) {
+    return toPosixRelDir(locale.docsDirRel);
+  }
+  const localeParent = path.posix.dirname(toPosixRelDir(locale.docsDirRel));
+  return path.posix.join(localeParent === '.' ? '' : localeParent, toPosixRelDir(version.docsDirRel));
+}
+
+function deriveEditBaseUrl(config, docsDirRel) {
+  if (!config.editBaseUrl) return '';
+  const trimmed = String(config.editBaseUrl).replace(/\/+$/g, '');
+  const defaultSuffix = `/${encodeRelDir(config.docsDir)}`;
+  if (!trimmed.endsWith(defaultSuffix)) {
+    return config.editBaseUrl;
+  }
+  const root = trimmed.slice(0, trimmed.length - defaultSuffix.length);
+  return `${root}/${encodeRelDir(docsDirRel)}/`;
+}
+
+function resolveContextEditBaseUrl(config, i18n, versioning, locale, version, docsDirRel) {
+  const versionSpecificLocaleBase = locale.versionEditBaseUrls?.[version.key];
+  if (versionSpecificLocaleBase) return versionSpecificLocaleBase;
+  if (!versioning.enabled && locale.editBaseUrl) return locale.editBaseUrl;
+  if ((!i18n.enabled || locale.isDefault) && version.editBaseUrl) return version.editBaseUrl;
+  return deriveEditBaseUrl(config, docsDirRel);
+}
+
 /**
  * Build the Cartesian product of locale and version build contexts.
  * URL precedence is basePath + locale + version, keeping independent i18n and
@@ -27,13 +74,10 @@ export function createBuildContexts(config) {
       let docsDirAbs;
       if (versioning.enabled) {
         docsDirRel = version.docsDirRel;
-        docsDirAbs = version.docsDirAbs;
         if (i18n.enabled && !locale.isDefault) {
-          docsDirRel = locale.hasCustomDocsDir
-            ? locale.docsDirRel
-            : path.posix.join('i18n', locale.locale, version.docsDirRel.split(path.sep).join('/'));
-          docsDirAbs = path.resolve(config.cwd, docsDirRel);
+          docsDirRel = resolveLocalizedVersionDocsDir(config, locale, version);
         }
+        docsDirAbs = path.resolve(config.cwd, docsDirRel);
       } else {
         docsDirRel = locale.docsDirRel;
         docsDirAbs = locale.docsDirAbs;
@@ -51,6 +95,7 @@ export function createBuildContexts(config) {
         docsDirAbs,
         searchIndexRoute,
         searchIndexOutRel: searchIndexRoute.slice(1),
+        editBaseUrl: resolveContextEditBaseUrl(config, i18n, versioning, locale, version, docsDirRel),
       });
     }
   }
