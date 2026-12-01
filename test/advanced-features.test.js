@@ -145,6 +145,7 @@ describe('i18n', () => {
       const enGuide = await fs.readFile(path.join(out, 'en', 'guide', 'index.html'), 'utf8');
       assert.match(enGuide, /data-fallback-locale/);
       assert.match(enGuide, /nd-lang-switcher/);
+      assert.match(enGuide, /nd-lang-switcher"><summary><svg class="nd-switcher__icon"/);
       assert.match(enGuide, /href="\/sub\/guide\/"/);
       assert.match(enGuide, /hreflang="x-default" href="\/sub\/guide\/"/);
       assert.match(enGuide, /data-search-index="\/en\/search-index\.json"/);
