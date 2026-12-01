@@ -162,7 +162,6 @@ const options = parseArgs(process.argv.slice(2));
 const build = await buildSite({ write: true });
 const chrome = resolveChrome();
 const outDir = path.resolve(process.cwd(), options.outDir);
-await fsp.rm(outDir, { recursive: true, force: true });
 await fsp.mkdir(outDir, { recursive: true });
 const { server, url } = await serveStatic(build.config.outDirAbs);
 try {
