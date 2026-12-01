@@ -176,7 +176,7 @@ describe('i18n', () => {
       await writeDocs(tmp, {
         'docs/index.md': '---\ntags: [guide]\n---\n# ホーム\n\n## 見出し\n\n:::note\n本文\n:::\n\n```js\nconst a = 1;\n```',
         'i18n/zh/docs/index.md': '---\ntags: [guide]\n---\n# 主页\n\n```js\nconst a = 1;\n```',
-        'nulldepdoc.config.json': JSON.stringify({
+        'independoc.config.json': JSON.stringify({
           title: 'T', lang: 'ja', onBrokenLinks: 'error', tags: { enabled: true },
           i18n: { defaultLocale: 'ja', locales: ['ja', 'zh'], fallbackToDefault: false },
         }),
