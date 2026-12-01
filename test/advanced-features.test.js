@@ -305,6 +305,28 @@ describe('combined localization, versioning, and navigation UX', () => {
     });
   });
 
+  it('omits edit links on fallback pages when the source context has no edit base URL', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# JA Home',
+        'docs/guide.md': '# JA Guide',
+        'i18n/en/docs/index.md': '# EN Home',
+        'nulldepdoc.config.json': JSON.stringify({
+          title: 'T', lang: 'ja', onBrokenLinks: 'error',
+          i18n: {
+            defaultLocale: 'ja', locales: ['ja', 'en'], fallbackToDefault: true,
+            localeConfigs: { en: { editBaseUrl: 'https://github.com/example/repo/edit/main/i18n/en/docs/' } },
+          },
+        }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      const translated = await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8');
+      assert.match(translated, /nd-edit-link/);
+      const fallback = await fs.readFile(path.join(tmp, 'dist', 'en', 'guide', 'index.html'), 'utf8');
+      assert.doesNotMatch(fallback, /nd-edit-link/);
+    });
+  });
+
   it('keeps single-release custom translations and honors default-locale versionDocsDirs', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {

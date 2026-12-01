@@ -200,7 +200,7 @@ function renderFallbackBanner(page, messages) {
 function renderPageMeta(page, config, messages, context) {
   const parts = [];
   const customEditUrl = page.frontmatter?.custom_edit_url;
-  const editBaseUrl = page.sourceEditBaseUrl || context?.editBaseUrl || config.editBaseUrl;
+  const editBaseUrl = page.sourceEditBaseUrl ?? context?.editBaseUrl ?? config.editBaseUrl;
   const editUrl = customEditUrl === null || customEditUrl === false
     ? null
     : typeof customEditUrl === 'string' && customEditUrl.trim()
