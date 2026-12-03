@@ -67,6 +67,10 @@ describe('code block line features', () => {
       hybridJson.html,
       /<span class="nd-code__diff-prefix" aria-hidden="true">\+<\/span>  <span class="hl-attr">&quot;key&quot;<\/span>: <span class="hl-str">&quot;value&quot;<\/span>/,
     );
+
+    const highlightedHeader = renderMarkdown('```diff-js\n@@ -1 +1 @@ // [!code highlight]\n+const a = 1;\n```');
+    assert.match(highlightedHeader.html, /nd-code__line--hl/);
+    assert.match(highlightedHeader.html, /nd-code__line--meta/);
   });
 
   it('supports CSS block and HTML comment syntax for magic code comments', () => {
@@ -115,6 +119,18 @@ describe('extended Web Components', () => {
     assert.doesNotMatch(bad.html, /javascript:/i);
     assert.doesNotMatch(bad.html, /nd-card__link/);
     assert.match(bad.html, /<div class="nd-card__title">Bad<\/div>/);
+
+    const rawHtml = renderMarkdown('<div>\n<nd-card title="Raw Card" href="./guide.md">Guide</nd-card>\n</div>', {
+      resolveLink: (url) => url === './guide.md' ? '/guide/' : url,
+    });
+    assert.match(rawHtml.html, /<a class="nd-card__link" href="\/guide\/">/);
+    assert.match(rawHtml.html, /<span class="nd-card__title">Raw Card<\/span>/);
+    assert.equal(rawHtml.links.at(-1).resolved, '/guide/');
+
+    const rawBad = renderMarkdown('<div>\n<nd-card title="Raw Bad" href="javascript:alert(1)">Guide</nd-card>\n</div>');
+    assert.doesNotMatch(rawBad.html, /javascript:/i);
+    assert.doesNotMatch(rawBad.html, /nd-card__link/);
+    assert.match(rawBad.html, /<div class="nd-card__title">Raw Bad<\/div>/);
   });
 
   it('uses CSS stretched link for nd-card without nested role=link and scopes nd-steps and nd-file-tree CSS properly', async () => {
@@ -486,6 +502,10 @@ describe('combined localization, versioning, and navigation UX', () => {
       const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
       assert.equal(enData.navMap.has('/en/guides/'), false);
       assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'guides', 'index.html'), 'utf8'), /ガイドホーム/);
+      const enLlms = await fs.readFile(path.join(tmp, 'dist', 'en', 'llms.txt'), 'utf8');
+      assert.match(enLlms, /- \[ガイドホーム\]\(\/en\/guides\/\)/);
+      const enLlmsFull = await fs.readFile(path.join(tmp, 'dist', 'en', 'llms-full.txt'), 'utf8');
+      assert.match(enLlmsFull, /# ガイドホーム/);
     });
   });
 
@@ -838,4 +858,3 @@ describe('llms.txt and llms-full.txt', () => {
     });
   });
 });
-

@@ -418,4 +418,3 @@ test('prefers matching description and falls back to matching body context for s
   const cjkFuzzy = renderSearchResults([cjkDoc], parseSearchQuery('抽出ロジック確認'), toHref);
   assert.match(cjkFuzzy, /nd-search-item__snippet">.*抽出ロジック/);
 });
-

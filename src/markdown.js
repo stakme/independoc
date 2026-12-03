@@ -508,7 +508,7 @@ function parseBlocks(lines, ctx) {
           htmlLines.push(lines[i]);
           i++;
         }
-        out.push(htmlLines.join('\n'));
+        out.push(transformRawHtmlCards(htmlLines.join('\n'), ctx));
         continue;
       }
     }
@@ -690,6 +690,18 @@ function prepareCardOpenTag(openTag, ctx) {
   return { openTag: rewritten, innerPrefix };
 }
 
+function transformRawHtmlCards(html, ctx) {
+  const cardOpenRe = new RegExp(`<nd-card${HTML_ATTRIBUTE_PATTERN}\\s*>`, 'gi');
+  return html.replace(cardOpenRe, (openTag, offset, whole) => {
+    const following = whole.slice(offset + openTag.length).replace(/^\s+/, '');
+    if (/^<a\s[^>]*class=(?:"[^"]*\bnd-card__link\b[^"]*"|'[^']*\bnd-card__link\b[^']*')/i.test(following)) {
+      return openTag;
+    }
+    const prepared = prepareCardOpenTag(openTag, ctx);
+    return `${prepared.openTag}${prepared.innerPrefix}`;
+  });
+}
+
 export function parseLineRanges(raw) {
   const lines = new Set();
   for (const part of String(raw || '').split(',')) {
@@ -745,11 +757,13 @@ function renderCodeBlock(code, info, ctx) {
   const { cleaned, decorations } = stripMagicCodeComments(code);
   const isDiff = /^diff(?:-|$)/i.test(lang);
   const rawLines = String(cleaned).split('\n');
-  for (let i = 0; i < rawLines.length; i++) {
-    if (!isDiff) continue;
-    if (rawLines[i].startsWith('@@') && !decorations.has(i + 1)) decorations.set(i + 1, 'meta');
-    else if (rawLines[i].startsWith('+') && !decorations.has(i + 1)) decorations.set(i + 1, 'add');
-    else if (rawLines[i].startsWith('-') && !decorations.has(i + 1)) decorations.set(i + 1, 'del');
+  const diffLineKinds = new Map();
+  if (isDiff) {
+    for (let i = 0; i < rawLines.length; i++) {
+      if (rawLines[i].startsWith('@@')) diffLineKinds.set(i + 1, 'meta');
+      else if (rawLines[i].startsWith('+')) diffLineKinds.set(i + 1, 'add');
+      else if (rawLines[i].startsWith('-')) diffLineKinds.set(i + 1, 'del');
+    }
   }
 
   const needsLineMarkup =
@@ -766,10 +780,12 @@ function renderCodeBlock(code, info, ctx) {
       .map((line, index) => {
         const lineNo = index + 1;
         const classes = ['nd-code__line'];
-        if (highlightedLines.has(lineNo) || decorations.get(lineNo) === 'hl') classes.push('nd-code__line--hl');
-        if (decorations.get(lineNo) === 'add') classes.push('nd-code__line--add');
-        if (decorations.get(lineNo) === 'del') classes.push('nd-code__line--del');
-        if (decorations.get(lineNo) === 'meta') classes.push('nd-code__line--meta');
+        const decoration = decorations.get(lineNo);
+        const diffKind = diffLineKinds.get(lineNo);
+        if (highlightedLines.has(lineNo) || decoration === 'hl') classes.push('nd-code__line--hl');
+        if (diffKind === 'add' || decoration === 'add') classes.push('nd-code__line--add');
+        if (diffKind === 'del' || decoration === 'del') classes.push('nd-code__line--del');
+        if (diffKind === 'meta') classes.push('nd-code__line--meta');
         const displayNo = lineNumberStart + index;
         return `<span class="${classes.join(' ')}" data-line="${displayNo}">${line}</span>`;
       })

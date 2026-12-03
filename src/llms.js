@@ -49,7 +49,7 @@ function orderedContextPages(result) {
 
   walk(result?.sidebar);
   for (const page of result?.pages || []) {
-    if (!seen.has(page.route) && !page.excludeFromNav) {
+    if (!seen.has(page.route)) {
       seen.add(page.route);
       ordered.push(page);
     }
@@ -150,9 +150,7 @@ function renderContextLlmsTxt(result, config, allContextResults = [result]) {
 
   walkSidebar(result?.sidebar, 0);
 
-  const remaining = (result?.pages || []).filter(
-    (page) => !emitted.has(page.route) && !page.excludeFromNav,
-  );
+  const remaining = (result?.pages || []).filter((page) => !emitted.has(page.route));
   if (remaining.length > 0) {
     ensureTopDocHeading();
     for (const page of remaining) {
