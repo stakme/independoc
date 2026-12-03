@@ -1,13 +1,13 @@
 ---
-title: Markdown と Web Components
+title: Markdown と HTML / Web Components
 sidebar_position: 2
-description: 対応している Markdown 記法と、React / MDX なしで使える Web Components 一覧
+description: 対応している Markdown 記法と、標準 HTML・組み込み Web Components の使い方
 tags: [markdown, web-components, syntax-highlighting]
 ---
 
-# Markdown と Web Components
+# Markdown と HTML / Web Components
 
-`independoc` は CommonMark コア・GFM 拡張・Docusaurus 風 Admonitions に加え、ブラウザ標準の **Web Components（Custom Elements）** を Markdown 内に直接記述できます。
+`independoc` の基本は **「普段は Markdown、何かあれば HTML や Web Components をそのまま書く」** というシンプルな構成です。CommonMark コア・GFM 拡張・Admonitions に加え、標準の HTML 要素やブラウザ標準の **Web Components（Custom Elements）** を Markdown 内に直接記述できます。
 
 ## Admonitions（コールアウト）
 
@@ -54,8 +54,8 @@ tags: [markdown, web-components, syntax-highlighting]
   </nd-tab>
   <nd-tab label="CLI" value="cli">
     ```bash
-    node ./bin/independoc.js check
-    node ./bin/independoc.js build --base /team-docs/
+    npx independoc check
+    npx independoc build --base /team-docs/
     ```
   </nd-tab>
 </nd-tabs>
@@ -125,16 +125,16 @@ export function greet(name) {
 
 <nd-steps>
 
-1. リポジトリを clone します。
+1. プロジェクトの雛形を作成します。
 
    ```bash
-   git clone https://github.com/stakme/independoc.git
+   npx independoc init ./my-docs
    ```
 
 2. 開発サーバーを起動します。
 
    ```bash
-   npm run serve
+   npx independoc serve
    ```
 
 </nd-steps>

@@ -7,7 +7,7 @@ tags: [getting-started, cli]
 
 # クイックスタート
 
-**Node.js 22.0.0 以上**（Node.js 22 / 24 LTS 推奨）があれば、`npm install` なしでそのままドキュメントサイトを構築・プレビューできます。
+**Node.js 22.0.0 以上**（Node.js 22 / 24 LTS 推奨）があれば、npm 経由（`npx independoc`）またはリポジトリをそのまま実行してドキュメントサイトを構築・プレビューできます。`independoc` 本体の外部依存は **0** です。
 
 ## 最短セットアップ手順
 
@@ -23,24 +23,28 @@ tags: [getting-started, cli]
 2. 新しいドキュメントプロジェクトの雛形を作成します。
 
    ```bash
-   node ./bin/independoc.js init ./my-docs
+   npx independoc init ./my-docs
    cd my-docs
    ```
 
 3. 開発サーバーを起動し、ブラウザでプレビューします。
 
    ```bash
-   node ../bin/independoc.js serve --port 3000
+   npx independoc serve --port 3000
    ```
 
 4. リンク切れを検証して静的サイトをビルドします。
 
    ```bash
-   node ../bin/independoc.js check
-   node ../bin/independoc.js build --strict-links
+   npx independoc check
+   npx independoc build --strict-links
    ```
 
 </nd-steps>
+
+:::tip[リポジトリから直接実行する場合]
+プロジェクトに固定して使う場合は `npm install -D independoc`（依存 0 のため本体のみインストール）で導入できます。また、`independoc` リポジトリ自体を clone している場合は `npm install` 不要で `node ./bin/independoc.js ...` や `npm run serve` / `npm run build` をそのまま実行できます。
+:::
 
 ## 基本ワークフロー詳細
 
@@ -49,7 +53,7 @@ tags: [getting-started, cli]
     新しいドキュメントディレクトリの雛形を数秒で生成します。
 
     ```bash
-    node ./bin/independoc.js init ./my-docs
+    npx independoc init ./my-docs
     cd my-docs
     ```
 
@@ -59,8 +63,7 @@ tags: [getting-started, cli]
     ファイル変更監視と SSE（Server-Sent Events）による自動リロード付きの開発サーバーを起動します。
 
     ```bash
-    # my-docs ディレクトリ内で実行する場合
-    node ../bin/independoc.js serve --port 3000
+    npx independoc serve --port 3000
     ```
 
     既定では `127.0.0.1` にバインドし、DNS リバインディング対策として `Host` ヘッダー検証も有効です。
@@ -69,8 +72,7 @@ tags: [getting-started, cli]
     `docs/`（および `i18n/`・`versioned_docs/`）の Markdown と `static/` のアセットから `dist/` へ静的サイトを出力します。
 
     ```bash
-    # my-docs ディレクトリ内で実行する場合
-    node ../bin/independoc.js build --strict-links
+    npx independoc build --strict-links
     ```
 
     ビルドは一時ステージングディレクトリで完結してから切り替わるため、失敗時に既存の `dist/` を壊しません。
@@ -79,8 +81,7 @@ tags: [getting-started, cli]
     ファイルを出力せずに Markdown 構文・重複ルート・内部リンク・見出しアンカー・ナビリンクを一括検証します。
 
     ```bash
-    # my-docs ディレクトリ内で実行する場合
-    node ../bin/independoc.js check
+    npx independoc check
     ```
   </nd-tab>
 </nd-tabs>
@@ -113,4 +114,4 @@ tags: [getting-started, cli]
 - **相対 `.md` リンクの自動変換**：`[設定リファレンス](./03-configuration.md)` のように Markdown ファイル同士を相対パスでリンクすると、ビルド時に `basePath` とロケールを考慮した最終 URL へ自動変換されます。
 - **下書きの除外**：Frontmatter に `draft: true` を付けたページは通常のビルド・検索インデックス・`llms.txt` から除外されます（プレビュー時のみ `--include-drafts` で表示可能）。
 
-次は [Markdown と Web Components](./02-markdown-and-components.md) をご覧ください。
+次は [Markdown と HTML / Web Components](./02-markdown-and-components.md) をご覧ください。

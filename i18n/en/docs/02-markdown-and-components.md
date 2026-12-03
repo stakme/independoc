@@ -1,14 +1,14 @@
 ---
-title: Markdown & Web Components
+title: Markdown & HTML / Web Components
 sidebar_position: 2
-description: Supported Markdown syntax and built-in Web Components without React or MDX
+description: Supported Markdown syntax, standard HTML, and built-in Web Components
 tags: [markdown, web-components, syntax-highlighting]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/02-markdown-and-components.md
 ---
 
-# Markdown & Web Components
+# Markdown & HTML / Web Components
 
-`independoc` supports CommonMark core syntax, GFM extensions, Docusaurus-style Admonitions, and standard browser **Web Components (Custom Elements)** directly inside Markdown.
+`independoc` follows a straightforward model: **write Markdown by default, and use standard HTML or Web Components whenever you need more**. Alongside CommonMark core syntax, GFM extensions, and Admonitions, you can embed standard HTML elements and browser-native **Web Components (Custom Elements)** directly inside Markdown.
 
 ## Admonitions (Callouts)
 
@@ -55,8 +55,8 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
   </nd-tab>
   <nd-tab label="CLI" value="cli">
     ```bash
-    node ./bin/independoc.js check
-    node ./bin/independoc.js build --base /team-docs/
+    npx independoc check
+    npx independoc build --base /team-docs/
     ```
   </nd-tab>
 </nd-tabs>
@@ -126,16 +126,16 @@ Renders an ordered list as a numbered step-by-step timeline using pure CSS (no c
 
 <nd-steps>
 
-1. Clone the repository.
+1. Scaffold a new project.
 
    ```bash
-   git clone https://github.com/stakme/independoc.git
+   npx independoc init ./my-docs
    ```
 
 2. Start the preview server.
 
    ```bash
-   npm run serve
+   npx independoc serve
    ```
 
 </nd-steps>

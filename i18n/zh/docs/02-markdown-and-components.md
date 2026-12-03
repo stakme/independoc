@@ -1,14 +1,14 @@
 ---
-title: Markdown 与 Web Components
+title: Markdown 与 HTML / Web Components
 sidebar_position: 2
-description: 支持的 Markdown 语法以及无需 React / MDX 即可使用的内置 Web Components
+description: 支持的 Markdown 语法、标准 HTML 以及内置 Web Components 一览
 tags: [markdown, web-components, 代码高亮]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-markdown-and-components.md
 ---
 
-# Markdown 与 Web Components
+# Markdown 与 HTML / Web Components
 
-`independoc` 支持 CommonMark 核心语法、GFM 扩展、Docusaurus 风格提示框（Admonitions），并允许在 Markdown 中直接使用浏览器标准的 **Web Components（Custom Elements）**。
+`independoc` 遵循一个简单直接的原则：**日常内容用 Markdown，需要更多表现力时直接编写标准 HTML 或 Web Components**。除了 CommonMark 核心语法、GFM 扩展与提示框（Admonitions），您还可以直接在 Markdown 中嵌入标准 HTML 元素与浏览器原生的 **Web Components（Custom Elements）**。
 
 ## 提示框（Admonitions）
 
@@ -55,8 +55,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-
   </nd-tab>
   <nd-tab label="CLI" value="cli">
     ```bash
-    node ./bin/independoc.js check
-    node ./bin/independoc.js build --base /team-docs/
+    npx independoc check
+    npx independoc build --base /team-docs/
     ```
   </nd-tab>
 </nd-tabs>
@@ -126,16 +126,16 @@ export function greet(name) {
 
 <nd-steps>
 
-1. 克隆代码仓库。
+1. 初始化文档项目模板。
 
    ```bash
-   git clone https://github.com/stakme/independoc.git
+   npx independoc init ./my-docs
    ```
 
 2. 启动本地开发服务器。
 
    ```bash
-   npm run serve
+   npx independoc serve
    ```
 
 </nd-steps>

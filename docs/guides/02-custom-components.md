@@ -1,13 +1,13 @@
 ---
 title: 独自 Web Components の作り方
 sidebar_position: 2
-description: React やバンドラなしでチーム独自の対話コンポーネントを Markdown に埋め込む手順
+description: バニラ JS 1 ファイルでチーム独自の対話コンポーネントを Markdown に埋め込む手順
 tags: [web-components, guide]
 ---
 
 # 独自 Web Components の作り方
 
-`independoc` では、ビルドツールや React を追加せずに、チーム独自のインタラクティブなコンポーネントを Markdown 内に埋め込めます。
+`independoc` では、ブラウザ標準の Custom Elements を使って、チーム独自のインタラクティブなコンポーネントを Markdown 内にそのまま埋め込めます。
 
 ## 3 ステップで追加する
 
