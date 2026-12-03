@@ -32,6 +32,7 @@
     "build": "node ./bin/independoc.js build",
     "serve": "node ./bin/independoc.js serve",
     "check": "node ./bin/independoc.js check",
+    "screenshots": "node ./scripts/capture-screenshots.js",
     "test": "node --test test/*.test.js"
   },
   "keywords": [

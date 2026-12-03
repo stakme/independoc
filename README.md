@@ -72,7 +72,10 @@ npm run build   # ドキュメントサイトをビルド（docs/ -> dist/）
 npm run serve   # ローカルプレビューサーバー起動
 npm run check   # 内部リンク・アンカー切れチェック
 npm test        # テスト実行（node --test）
+npm run screenshots  # レスポンシブスクリーンショット撮影（Chrome / Chromium が必要）
 ```
+
+スクリーンショットは `screenshots/` に出力され、`screenshots/index.html` で一覧できます。CI でも Node 22 ジョブの artifact（`responsive-screenshots`）として保存されます。
 
 ## CLI コマンド
 
