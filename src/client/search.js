@@ -161,10 +161,11 @@ function addFuzzyScores(scores, postings) {
   }
 }
 
-async function rankSharded({ terms, tagFilters }, getPostings) {
+async function rankSharded({ terms, tagFilters }, getPostings, signal) {
   const keysFor = (word) => word.length === 1 ? [word] : bigrams(word);
   const keys = new Set([...terms, ...tagFilters].flatMap(keysFor));
   const loaded = new Map(await Promise.all([...keys].map(async (key) => [key, await getPostings(key)])));
+  if (signal?.aborted) return [];
 
   let scores;
   for (const [words, tagOnly] of [[terms, false], [tagFilters, true]]) {
@@ -244,13 +245,18 @@ export function createSearchEngine(indexUrl, fetchResource = globalThis.fetch) {
 
   return {
     load,
-    async rank(query) {
-      if (!query.terms.length && !query.tagFilters.length) return [];
+    async rank(query, { signal } = {}) {
+      if (signal?.aborted || (!query.terms.length && !query.tagFilters.length)) return [];
       const index = await load();
-      return Array.isArray(index) ? rankSimple(index, query) : rankSharded(query, (key) => getPostings(index, key));
+      if (signal?.aborted) return [];
+      return Array.isArray(index)
+        ? rankSimple(index, query)
+        : rankSharded(query, (key) => getPostings(index, key), signal);
     },
-    async readDocuments(ranked) {
+    async readDocuments(ranked, { signal } = {}) {
+      if (signal?.aborted || ranked.length === 0) return [];
       const index = await load();
+      if (signal?.aborted) return [];
       if (Array.isArray(index)) return ranked.map(({ id }) => index[id]);
       return Promise.all(ranked.map(({ id }) => {
         const url = new URL(`${index.documentsDir}${id}.json`, indexUrl).href;

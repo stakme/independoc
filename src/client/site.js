@@ -143,6 +143,7 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
   }
 
   // 6. Local full-text search using native <dialog> + lazy locale/version search index
+  const SEARCH_DEBOUNCE_MS = 120;
   const searchDialog = document.getElementById('nd-search-dialog');
   const searchOpenBtn = document.getElementById('nd-search-open');
   const searchCloseBtn = document.getElementById('nd-search-close');
@@ -156,6 +157,30 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
   let searchFailed = false;
   let activeIndex = -1;
   let currentResultCount = 0;
+  let isComposing = false;
+  let searchTimer = null;
+  let searchController = null;
+  let lastQuery = null;
+
+  function isImeKeyEvent(e) {
+    return isComposing || Boolean(e.isComposing) || e.keyCode === 229 || e.key === 'Process';
+  }
+
+  function cancelScheduledSearch() {
+    if (searchTimer !== null) {
+      clearTimeout(searchTimer);
+      searchTimer = null;
+    }
+  }
+
+  function scheduleSearch(query) {
+    cancelScheduledSearch();
+    searchTimer = setTimeout(() => {
+      searchTimer = null;
+      if (isComposing || !searchDialog?.open) return;
+      runSearch(query);
+    }, SEARCH_DEBOUNCE_MS);
+  }
 
   function toHref(route) {
     const hashIndex = route.indexOf('#');
@@ -190,8 +215,14 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
 
   async function runSearch(query, preload = false) {
     if (!searchResults) return;
+    cancelScheduledSearch();
+    searchController?.abort();
+    const controller = new AbortController();
+    searchController = controller;
+    const { signal } = controller;
     const run = ++searchRun;
     const currentEngine = engine;
+    lastQuery = query;
     searchFailed = false;
     const parsed = parseSearchQuery(query);
     const empty = parsed.terms.length === 0 && parsed.tagFilters.length === 0;
@@ -201,19 +232,19 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
         if (preload) await currentEngine.load();
         return;
       }
-      const ranked = await currentEngine.rank(parsed);
+      const ranked = await currentEngine.rank(parsed, { signal });
       // A superseded input does not need its result documents.
-      if (run !== searchRun || !searchDialog.open) return;
+      if (run !== searchRun || signal.aborted || !searchDialog.open) return;
       if (ranked.length === 0) {
         showSearchMessage(messages.searchNoResults);
         return;
       }
-      const docs = await currentEngine.readDocuments(ranked);
-      if (run !== searchRun || !searchDialog.open) return;
+      const docs = await currentEngine.readDocuments(ranked, { signal });
+      if (run !== searchRun || signal.aborted || !searchDialog.open) return;
       searchResults.innerHTML = renderSearchResults(docs, parsed, toHref);
       setActiveResult(0);
     } catch (error) {
-      if (run !== searchRun || !searchDialog.open) return;
+      if (run !== searchRun || signal.aborted || !searchDialog.open) return;
       if (error instanceof MissingSearchAssetError) {
         // Re-rank against a fresh manifest on retry so IDs stay scoped to one build.
         engine = createSearchEngine(indexUrl, (url) => fetch(url, url === indexUrl ? { cache: 'reload' } : undefined));
@@ -228,6 +259,8 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
     if (!searchDialog.open) {
       searchDialog.showModal();
     }
+    isComposing = false;
+    cancelScheduledSearch();
     searchInput?.focus();
     runSearch(searchInput?.value || '', true);
   }
@@ -238,8 +271,39 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
     searchDialog.addEventListener('click', (e) => {
       if (e.target === searchDialog) searchDialog.close();
     });
-    searchInput?.addEventListener('input', (e) => runSearch(e.target.value));
+    searchDialog.addEventListener('close', () => {
+      isComposing = false;
+      cancelScheduledSearch();
+      searchController?.abort();
+      searchController = null;
+      searchRun++;
+      lastQuery = null;
+    });
+    searchInput?.addEventListener('compositionstart', () => {
+      isComposing = true;
+      cancelScheduledSearch();
+    });
+    searchInput?.addEventListener('compositionend', (e) => {
+      isComposing = false;
+      cancelScheduledSearch();
+      runSearch(e.target?.value ?? searchInput.value ?? '');
+    });
+    searchInput?.addEventListener('input', (e) => {
+      if (isComposing || e.isComposing) return;
+      const query = e.target?.value ?? searchInput.value ?? '';
+      if (query === lastQuery && !searchFailed) {
+        cancelScheduledSearch();
+        return;
+      }
+      const parsed = parseSearchQuery(query);
+      if (parsed.terms.length === 0 && parsed.tagFilters.length === 0) {
+        runSearch(query);
+        return;
+      }
+      scheduleSearch(query);
+    });
     searchInput?.addEventListener('keydown', (e) => {
+      if (isImeKeyEvent(e)) return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setActiveResult(activeIndex + 1 >= currentResultCount ? 0 : activeIndex + 1);
@@ -247,6 +311,11 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
         e.preventDefault();
         setActiveResult(activeIndex <= 0 ? currentResultCount - 1 : activeIndex - 1);
       } else if (e.key === 'Enter') {
+        if (searchTimer !== null) {
+          e.preventDefault();
+          runSearch(searchInput.value);
+          return;
+        }
         if (searchFailed) {
           e.preventDefault();
           runSearch(searchInput.value, true);
@@ -261,6 +330,7 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
       }
     });
     document.addEventListener('keydown', (e) => {
+      if (isImeKeyEvent(e)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openSearch();
