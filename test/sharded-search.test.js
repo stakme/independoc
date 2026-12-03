@@ -82,7 +82,8 @@ test('matches the original scan on IDs, scores, ordering, and rendered result li
     if (query === 'CONSOLE.LOG') {
       assert.match(actualHtml, /href="\/docs\/page-11\/#logging"/);
       assert.match(actualHtml, /href="\/docs\/page-12\/#console"/);
-      assert.match(actualHtml, /nd-search-item__snippet">Help first</);
+      assert.match(actualHtml, /nd-search-item__snippet"><mark>Console\.log<\/mark> help</);
+      assert.match(actualHtml, /nd-search-item__snippet"><mark>console\.log<\/mark> 🚀日本</);
     }
   }
   const rank = (query) => sharded.rank(parseSearchQuery(query));
@@ -383,4 +384,37 @@ test('CLI builds both search modes and resolves relative assets for each locale 
   }
   await fs.writeFile(configFile, JSON.stringify({ ...config, search: { mode: 'auto' } }));
   await assert.rejects(run('build'), /Invalid config search\.mode/);
+});
+
+test('prefers matching description and falls back to matching body context for search snippets', () => {
+  const doc = {
+    r: '/guide/',
+    t: 'Configuration Guide',
+    d: 'Overview of site configuration options',
+    h: [],
+    tags: ['config'],
+    b: 'Prefix text '.repeat(6) + 'Enable showLineNumbers to render CSS counters on every line.',
+  };
+  const toHref = (route) => route;
+
+  const descHit = renderSearchResults([doc], parseSearchQuery('configuration'), toHref);
+  assert.match(descHit, /nd-search-item__snippet">Overview of site <mark>configuration<\/mark> options</);
+
+  const bodyHit = renderSearchResults([doc], parseSearchQuery('showLineNumbers'), toHref);
+  assert.match(bodyHit, /nd-search-item__snippet">….*<mark>showLineNumbers<\/mark> to render CSS counters/);
+  assert.doesNotMatch(bodyHit, /Overview of site configuration options/);
+
+  const tagOnly = renderSearchResults([doc], parseSearchQuery('tag:config'), toHref);
+  assert.match(tagOnly, /nd-search-item__snippet">Overview of site <mark>config<\/mark>uration options</);
+
+  const cjkDoc = {
+    r: '/ja/',
+    t: 'ガイド',
+    d: '概要ページ',
+    h: [],
+    tags: [],
+    b: '先頭の文章です。検索スニペットの抽出ロジックをテストします。',
+  };
+  const cjkFuzzy = renderSearchResults([cjkDoc], parseSearchQuery('抽出ロジック確認'), toHref);
+  assert.match(cjkFuzzy, /nd-search-item__snippet">.*抽出ロジック/);
 });

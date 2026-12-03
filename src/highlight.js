@@ -185,20 +185,60 @@ export function highlightCode(code, lang = '') {
   if (normalized === 'diff') {
     return highlightDiffLines(code).join('\n');
   }
-  const hybrid = normalized.startsWith('diff-') ? normalized.slice(5) : '';
-  const key = LANG_ALIASES[hybrid || normalized];
+  if (normalized.startsWith('diff-')) {
+    return highlightDiffLines(code, normalized.slice(5)).join('\n');
+  }
+  const key = LANG_ALIASES[normalized];
   if (!key || !RULES[key]) {
     return escapeHtml(code);
   }
   return tokenize(code, RULES[key]);
 }
 
-function highlightDiffLines(code) {
-  return String(code).split('\n').map((line) => {
-    if (line.startsWith('@@')) return `<span class="hl-meta">${escapeHtml(line)}</span>`;
-    if (line.startsWith('+')) return `<span class="hl-add">${escapeHtml(line)}</span>`;
-    if (line.startsWith('-')) return `<span class="hl-del">${escapeHtml(line)}</span>`;
-    return escapeHtml(line);
+function highlightDiffLines(code, targetLang = '') {
+  const lines = String(code).split('\n');
+  const key = targetLang ? LANG_ALIASES[targetLang] : '';
+  const hasTargetRules = Boolean(key && RULES[key]);
+
+  const metaFlags = [];
+  const prefixes = [];
+  const bodies = [];
+  for (const line of lines) {
+    if (line.startsWith('@@')) {
+      metaFlags.push(true);
+      prefixes.push('');
+      bodies.push('');
+    } else if (line.startsWith('+') || line.startsWith('-') || line.startsWith(' ')) {
+      metaFlags.push(false);
+      prefixes.push(line[0]);
+      bodies.push(line.slice(1));
+    } else {
+      metaFlags.push(false);
+      prefixes.push('');
+      bodies.push(line);
+    }
+  }
+
+  const highlightedBodies = hasTargetRules
+    ? splitHighlightedHtmlLines(tokenize(bodies.join('\n'), RULES[key]))
+    : bodies.map((body) => escapeHtml(body));
+
+  return lines.map((line, i) => {
+    if (metaFlags[i]) {
+      return `<span class="hl-meta">${escapeHtml(line)}</span>`;
+    }
+    const prefix = prefixes[i];
+    const prefixHtml = prefix
+      ? `<span class="nd-code__diff-prefix" aria-hidden="true">${escapeHtml(prefix)}</span>`
+      : '';
+    const bodyHtml = highlightedBodies[i] ?? '';
+    if (!hasTargetRules && prefix === '+') {
+      return `<span class="hl-add">${prefixHtml}${bodyHtml}</span>`;
+    }
+    if (!hasTargetRules && prefix === '-') {
+      return `<span class="hl-del">${prefixHtml}${bodyHtml}</span>`;
+    }
+    return `${prefixHtml}${bodyHtml}`;
   });
 }
 
@@ -262,12 +302,10 @@ export function splitHighlightedHtmlLines(highlightedHtml) {
 export function highlightCodeLines(code, lang = '') {
   const normalized = String(lang || '').toLowerCase().trim();
   if (normalized === 'diff') {
-    return String(code).split('\n').map((line) => {
-      if (line.startsWith('@@')) return `<span class="hl-meta">${escapeHtml(line)}</span>`;
-      if (line.startsWith('+')) return `<span class="hl-add">${escapeHtml(line)}</span>`;
-      if (line.startsWith('-')) return `<span class="hl-del">${escapeHtml(line)}</span>`;
-      return escapeHtml(line);
-    });
+    return highlightDiffLines(code);
+  }
+  if (normalized.startsWith('diff-')) {
+    return highlightDiffLines(code, normalized.slice(5));
   }
   return splitHighlightedHtmlLines(highlightCode(code, lang));
 }

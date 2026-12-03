@@ -1,5 +1,6 @@
 import { escapeHtml, highlightCode, highlightCodeLines } from './highlight.js';
 import { formatMessage } from './i18n.js';
+import { decodeHtmlEntities, scanHtmlStartTags } from './link-checker.js';
 
 /**
  * Zero-dependency Markdown renderer designed for documentation sites.
@@ -496,7 +497,8 @@ function parseBlocks(lines, ctx) {
         );
         if (sameLineMatch && (isCustom || CONTAINER_HTML_TAGS.has(tagName))) {
           const [, open, inner, close, trailing] = sameLineMatch;
-          out.push(`${open}${parseInline(inner, ctx)}${close}${trailing}`);
+          const prepared = prepareCardOpenTag(open, ctx);
+          out.push(`${prepared.openTag}${prepared.innerPrefix}${parseInline(inner, ctx)}${close}${trailing}`);
           i++;
           continue;
         }
@@ -507,7 +509,7 @@ function parseBlocks(lines, ctx) {
           htmlLines.push(lines[i]);
           i++;
         }
-        out.push(htmlLines.join('\n'));
+        out.push(transformRawHtmlCards(htmlLines.join('\n'), ctx));
         continue;
       }
     }
@@ -668,21 +670,50 @@ function removeHtmlAttribute(tag, name) {
 
 function prepareCardOpenTag(openTag, ctx) {
   if (!/^<nd-card(?:\s|>)/i.test(openTag.trim())) return { openTag, innerPrefix: '' };
-  const rawHref = getHtmlAttribute(openTag, 'href');
-  if (!rawHref) return { openTag, innerPrefix: '' };
+  const rawHrefAttr = getHtmlAttribute(openTag, 'href');
+  const rawHref = rawHrefAttr === null ? null : decodeHtmlEntities(rawHrefAttr);
+  const titleAttrValue = getHtmlAttribute(openTag, 'title');
+  const titleAttr = titleAttrValue === null ? null : decodeHtmlEntities(titleAttrValue);
+  const staticTitlePrefix = titleAttr
+    ? `<div class="nd-card__title">${escapeHtml(titleAttr)}</div>\n`
+    : '';
+  if (!rawHref) return { openTag, innerPrefix: staticTitlePrefix };
   const safe = sanitizeUrl(rawHref);
   if (safe === null) {
-    return { openTag: removeHtmlAttribute(openTag, 'href'), innerPrefix: '' };
+    return { openTag: removeHtmlAttribute(openTag, 'href'), innerPrefix: staticTitlePrefix };
   }
   const resolved = ctx.resolveLink(safe, false);
   ctx.links.push({ raw: safe, resolved, isImage: false });
   const rewritten = replaceHtmlAttribute(openTag, 'href', resolved);
-  const title = getHtmlAttribute(openTag, 'title') || resolved;
+  const title = titleAttr || resolved;
   const innerPrefix =
     `<a class="nd-card__link" href="${escapeHtml(resolved)}">` +
     `<span class="nd-card__title">${escapeHtml(title)}</span>` +
     `</a>\n`;
   return { openTag: rewritten, innerPrefix };
+}
+
+function transformRawHtmlCards(html, ctx) {
+  const source = String(html || '');
+  const cardTags = scanHtmlStartTags(source).filter((part) => part.tag === 'nd-card');
+  if (cardTags.length === 0) return source;
+
+  let transformed = '';
+  let cursor = 0;
+  for (const part of cardTags) {
+    const openTag = source.slice(part.start, part.end);
+    transformed += source.slice(cursor, part.start);
+    cursor = part.end;
+
+    const following = source.slice(part.end).replace(/^\s+/, '');
+    if (/^<a\s[^>]*class=(?:"[^"]*\bnd-card__link\b[^"]*"|'[^']*\bnd-card__link\b[^']*')/i.test(following)) {
+      transformed += openTag;
+      continue;
+    }
+    const prepared = prepareCardOpenTag(openTag, ctx);
+    transformed += `${prepared.openTag}${prepared.innerPrefix}`;
+  }
+  return transformed + source.slice(cursor);
 }
 
 export function parseLineRanges(raw) {
@@ -717,12 +748,16 @@ function parseCodeFenceInfo(info) {
   };
 }
 
+const MAGIC_CODE_COMMENT_RE =
+  /(?:(?:^|\s)(?:\/\/|#)\s*\[!code\s+(highlight|\+\+|--)\]|\s*\/\*\s*\[!code\s+(highlight|\+\+|--)\]\s*\*\/|\s*<!--\s*\[!code\s+(highlight|\+\+|--)\]\s*-->)\s*$/;
+
 function stripMagicCodeComments(code) {
   const decorations = new Map();
   const cleaned = String(code).split('\n').map((line, index) => {
-    const marker = line.match(/\s(?:\/\/|#)\s*\[!code\s+(highlight|\+\+|--)\]\s*$/);
+    const marker = line.match(MAGIC_CODE_COMMENT_RE);
     if (!marker) return line;
-    const kind = marker[1] === 'highlight' ? 'hl' : marker[1] === '++' ? 'add' : 'del';
+    const token = marker[1] || marker[2] || marker[3];
+    const kind = token === 'highlight' ? 'hl' : token === '++' ? 'add' : 'del';
     decorations.set(index + 1, kind);
     return line.slice(0, marker.index).trimEnd();
   });
@@ -736,10 +771,13 @@ function renderCodeBlock(code, info, ctx) {
   const { cleaned, decorations } = stripMagicCodeComments(code);
   const isDiff = /^diff(?:-|$)/i.test(lang);
   const rawLines = String(cleaned).split('\n');
-  for (let i = 0; i < rawLines.length; i++) {
-    if (!isDiff) continue;
-    if (rawLines[i].startsWith('+') && !decorations.has(i + 1)) decorations.set(i + 1, 'add');
-    if (rawLines[i].startsWith('-') && !decorations.has(i + 1)) decorations.set(i + 1, 'del');
+  const diffLineKinds = new Map();
+  if (isDiff) {
+    for (let i = 0; i < rawLines.length; i++) {
+      if (rawLines[i].startsWith('@@')) diffLineKinds.set(i + 1, 'meta');
+      else if (rawLines[i].startsWith('+')) diffLineKinds.set(i + 1, 'add');
+      else if (rawLines[i].startsWith('-')) diffLineKinds.set(i + 1, 'del');
+    }
   }
 
   const needsLineMarkup =
@@ -756,9 +794,12 @@ function renderCodeBlock(code, info, ctx) {
       .map((line, index) => {
         const lineNo = index + 1;
         const classes = ['nd-code__line'];
-        if (highlightedLines.has(lineNo) || decorations.get(lineNo) === 'hl') classes.push('nd-code__line--hl');
-        if (decorations.get(lineNo) === 'add') classes.push('nd-code__line--add');
-        if (decorations.get(lineNo) === 'del') classes.push('nd-code__line--del');
+        const decoration = decorations.get(lineNo);
+        const diffKind = diffLineKinds.get(lineNo);
+        if (highlightedLines.has(lineNo) || decoration === 'hl') classes.push('nd-code__line--hl');
+        if (diffKind === 'add' || decoration === 'add') classes.push('nd-code__line--add');
+        if (diffKind === 'del' || decoration === 'del') classes.push('nd-code__line--del');
+        if (diffKind === 'meta') classes.push('nd-code__line--meta');
         const displayNo = lineNumberStart + index;
         return `<span class="${classes.join(' ')}" data-line="${displayNo}">${line}</span>`;
       })
@@ -768,6 +809,7 @@ function renderCodeBlock(code, info, ctx) {
   }
 
   const rootClasses = ['nd-code'];
+  if (needsLineMarkup) rootClasses.push('nd-code--lines');
   if (showLineNumbers) rootClasses.push('nd-code--line-numbers');
 
   return (

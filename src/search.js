@@ -19,6 +19,7 @@ export function htmlToPlainText(html) {
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<a class="nd-anchor"[^>]*>#<\/a>/gi, ' ')
     .replace(/<button\b(?=[^>]*\bclass="nd-copy-btn")[^>]*>.*?<\/button>/gi, ' ')
+    .replace(/<span\b(?=[^>]*\bclass="nd-code__diff-prefix")[^>]*>[\s\S]*?<\/span>/gi, '')
     .replace(INLINE_TAG_RE, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')

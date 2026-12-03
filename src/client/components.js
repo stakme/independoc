@@ -207,30 +207,7 @@ class NdDetails extends HTMLElement {
 }
 
 
-class NdCard extends HTMLElement {
-  connectedCallback() {
-    if (this._initialized) return;
-    this._initialized = true;
-    const href = this.getAttribute('href');
-    if (!href) return;
-    this.tabIndex = 0;
-    this.setAttribute('role', 'link');
-    const open = () => {
-      window.location.href = href;
-    };
-    this.addEventListener('click', (event) => {
-      if (event.target.closest('a')) return;
-      open();
-    });
-    this.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        open();
-      }
-    });
-  }
-}
-
+class NdCard extends HTMLElement {}
 class NdSteps extends HTMLElement {}
 class NdFileTree extends HTMLElement {}
 

@@ -11,4 +11,4 @@ export { UI_MESSAGES, resolveMessages, normalizeI18nConfig, joinRoutePrefix, joi
 export { normalizeVersionsConfig, validateVersionName } from './versioning.js';
 export { createBuildContexts } from './contexts.js';
 export { buildSitemapXml, absoluteSiteUrl, escapeXml } from './seo.js';
-export { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
+export { buildLlmsTxt, buildLlmsFullTxt, buildLlmsOutputs } from './llms.js';

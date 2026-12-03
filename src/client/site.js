@@ -78,7 +78,14 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
   });
 
   // 4. Copy code button. Line numbers are CSS-generated and never copied; deleted
-  // diff lines are excluded from copied text.
+  // diff lines, diff hunk headers, and diff prefix markers are excluded from copied text.
+  function extractCodeLineText(line) {
+    if (!line.querySelector?.('.nd-code__diff-prefix')) return line.textContent || '';
+    const clone = line.cloneNode(true);
+    clone.querySelectorAll('.nd-code__diff-prefix').forEach((el) => el.remove());
+    return clone.textContent || '';
+  }
+
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest?.('.nd-copy-btn');
     if (!btn) return;
@@ -87,8 +94,12 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
     const lineEls = codeEl.querySelectorAll('.nd-code__line');
     const copyText = lineEls.length > 0
       ? Array.from(lineEls)
-          .filter((line) => !line.classList.contains('nd-code__line--del'))
-          .map((line) => line.textContent || '')
+          .filter(
+            (line) =>
+              !line.classList.contains('nd-code__line--del') &&
+              !line.classList.contains('nd-code__line--meta'),
+          )
+          .map(extractCodeLineText)
           .join('\n')
       : codeEl.textContent || '';
     const prev = btn.textContent;

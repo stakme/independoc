@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { buildSite } from '../src/builder.js';
 import { resolveMessages } from '../src/i18n.js';
 import { renderMarkdown, parseLineRanges } from '../src/markdown.js';
+import { htmlToPlainText } from '../src/search.js';
 
 const execFileAsync = promisify(execFile);
 const CLI = path.resolve('bin/independoc.js');
@@ -33,6 +34,7 @@ describe('code block line features', () => {
   it('parses highlight ranges and emits valid line markup with CSS line numbers', () => {
     assert.deepEqual([...parseLineRanges('1,3-5')], [1, 3, 4, 5]);
     const result = renderMarkdown('```js title="x.js" {1,3-4} showLineNumbers=10\nconst a=1;\n/* multi\nline */\nconst d=4; // [!code highlight]\n```');
+    assert.match(result.html, /nd-code--lines/);
     assert.match(result.html, /nd-code--line-numbers/);
     assert.match(result.html, /data-line="10"/);
     assert.match(result.html, /nd-code__line--hl/);
@@ -43,19 +45,62 @@ describe('code block line features', () => {
     assert.match(code, /<span class="hl-com">line \*\/<\/span>/);
   });
 
-  it('renders diff and hybrid diff line decorations', () => {
+  it('renders diff and hybrid diff-<lang> without passing diff prefixes to target tokenizers', () => {
     const pure = renderMarkdown('```diff\n@@ -1 +1 @@\n+new\n-old\n```');
+    assert.match(pure.html, /nd-code__line--meta/);
     assert.match(pure.html, /hl-meta/);
     assert.match(pure.html, /nd-code__line--add/);
     assert.match(pure.html, /nd-code__line--del/);
-    const hybrid = renderMarkdown('```diff-js\n+const a=1;\n-const b=2;\n```');
-    assert.match(hybrid.html, /nd-code__line--add/);
-    assert.match(hybrid.html, /<span class="hl-kw">const<\/span>/);
+    assert.match(pure.html, /<span class="nd-code__diff-prefix" aria-hidden="true">\+<\/span>/);
+
+    const hybridJs = renderMarkdown('```diff-js\n@@ -1,2 +1,2 @@\n const keep = 1;\n-// old\n+// comment\n+const a = 1;\n-const b = 2;\n```');
+    assert.match(hybridJs.html, /nd-code__line--meta/);
+    assert.match(hybridJs.html, /nd-code__line--add/);
+    assert.match(hybridJs.html, /nd-code__line--del/);
+    assert.match(hybridJs.html, /<span class="nd-code__diff-prefix" aria-hidden="true">\+<\/span><span class="hl-com">\/\/ comment<\/span>/);
+    assert.match(hybridJs.html, /<span class="nd-code__diff-prefix" aria-hidden="true">\+<\/span><span class="hl-kw">const<\/span>/);
+    assert.doesNotMatch(htmlToPlainText(hybridJs.html), /\+const/);
+    assert.match(htmlToPlainText(hybridJs.html), /const a = 1;/);
+
+    const hybridJson = renderMarkdown('```diff-json\n@@ -1 +1 @@\n-  "old": false\n+  "key": "value"\n```');
+    assert.match(
+      hybridJson.html,
+      /<span class="nd-code__diff-prefix" aria-hidden="true">\+<\/span>  <span class="hl-attr">&quot;key&quot;<\/span>: <span class="hl-str">&quot;value&quot;<\/span>/,
+    );
+
+    const highlightedHeader = renderMarkdown('```diff-js\n@@ -1 +1 @@ // [!code highlight]\n+const a = 1;\n```');
+    assert.match(highlightedHeader.html, /nd-code__line--hl/);
+    assert.match(highlightedHeader.html, /nd-code__line--meta/);
+  });
+
+  it('supports CSS block and HTML comment syntax for magic code comments', () => {
+    const css = renderMarkdown('```css\n.box {\n  color: red; /* [!code --] */\n  color: blue; /* [!code ++] */\n  padding: 8px; /* [!code highlight] */\n}\n```');
+    assert.match(css.html, /nd-code__line--del/);
+    assert.match(css.html, /nd-code__line--add/);
+    assert.match(css.html, /nd-code__line--hl/);
+    assert.doesNotMatch(css.html, /\[!code/);
+
+    const html = renderMarkdown('```html\n<div>\n  <p>Old</p> <!-- [!code --] -->\n  <p>New</p> <!-- [!code ++] -->\n  <p>Note</p> <!-- [!code highlight] -->\n</div>\n```');
+    assert.match(html.html, /nd-code__line--del/);
+    assert.match(html.html, /nd-code__line--add/);
+    assert.match(html.html, /nd-code__line--hl/);
+    assert.doesNotMatch(html.html, /\[!code/);
+  });
+
+  it('excludes diff prefixes, deleted lines, and hunk headers in client copy runtime and prevents double line spacing in CSS', async () => {
+    const siteJs = await fs.readFile(path.resolve('src/client/site.js'), 'utf8');
+    assert.match(siteJs, /nd-code__line--del/);
+    assert.match(siteJs, /nd-code__line--meta/);
+    assert.match(siteJs, /nd-code__diff-prefix/);
+
+    const themeCss = await fs.readFile(path.resolve('src/client/theme.css'), 'utf8');
+    assert.match(themeCss, /\.nd-code--lines pre code[\s\S]*?white-space:\s*normal;/);
+    assert.match(themeCss, /\.nd-code__line\s*\{[\s\S]*?white-space:\s*pre;/);
   });
 });
 
 describe('extended Web Components', () => {
-  it('resolves nd-card hrefs and strips dangerous URLs', () => {
+  it('resolves nd-card hrefs, renders static titles without href, and strips dangerous URLs while keeping titles', () => {
     const good = renderMarkdown('<nd-card-grid cols="2">\n<nd-card title="Start" href="./start.md">\nBody **bold**\n</nd-card>\n</nd-card-grid>', {
       resolveLink: (url) => url === './start.md' ? '/start/' : url,
     });
@@ -63,9 +108,59 @@ describe('extended Web Components', () => {
     assert.match(good.html, /<strong>bold<\/strong>/);
     assert.equal(good.links[0].resolved, '/start/');
 
+    const staticCard = renderMarkdown('<nd-card title="Zero Dependencies">\nNo href needed.\n</nd-card>');
+    assert.match(staticCard.html, /<div class="nd-card__title">Zero Dependencies<\/div>/);
+    assert.doesNotMatch(staticCard.html, /nd-card__link/);
+
+    const singleLineStatic = renderMarkdown('<nd-card title="Inline Card">Short copy</nd-card>');
+    assert.match(singleLineStatic.html, /<div class="nd-card__title">Inline Card<\/div>/);
+
     const bad = renderMarkdown('<nd-card title="Bad" href="javascript:alert(1)">\nBody\n</nd-card>');
     assert.doesNotMatch(bad.html, /javascript:/i);
     assert.doesNotMatch(bad.html, /nd-card__link/);
+    assert.match(bad.html, /<div class="nd-card__title">Bad<\/div>/);
+
+    const rawHtml = renderMarkdown('<div>\n<nd-card title="Raw Card" href="./guide.md">Guide</nd-card>\n</div>', {
+      resolveLink: (url) => url === './guide.md' ? '/guide/' : url,
+    });
+    assert.match(rawHtml.html, /<a class="nd-card__link" href="\/guide\/">/);
+    assert.match(rawHtml.html, /<span class="nd-card__title">Raw Card<\/span>/);
+    assert.equal(rawHtml.links.at(-1).resolved, '/guide/');
+
+    const rawEntities = renderMarkdown('<div>\n<nd-card title="A &amp; B" href="https://example.com/search?q=guide&amp;lang=ja">Guide</nd-card>\n</div>');
+    assert.ok(rawEntities.html.includes('href="https://example.com/search?q=guide&amp;lang=ja"'));
+    assert.ok(!rawEntities.html.includes('&amp;amp;'));
+    assert.ok(rawEntities.html.includes('A &amp; B'));
+
+    const commentedAndScript = renderMarkdown(`<div>
+<!-- <nd-card href="./future.md">Future</nd-card> -->
+<script>const card = '<nd-card href="./script.md">Script</nd-card>';</script>
+<nd-card title="Actual" href="./guide.md">Guide</nd-card>
+</div>`, {
+      resolveLink: (url) => url === './guide.md' ? '/guide/' : url,
+    });
+    assert.ok(!commentedAndScript.links.some((link) => link.raw === './future.md'));
+    assert.ok(!commentedAndScript.links.some((link) => link.raw === './script.md'));
+    assert.ok(commentedAndScript.links.some((link) => link.raw === './guide.md'));
+    assert.match(commentedAndScript.html, /<a class="nd-card__link" href="\/guide\/">/);
+
+    const rawBad = renderMarkdown('<div>\n<nd-card title="Raw Bad" href="javascript:alert(1)">Guide</nd-card>\n</div>');
+    assert.doesNotMatch(rawBad.html, /javascript:/i);
+    assert.doesNotMatch(rawBad.html, /nd-card__link/);
+    assert.match(rawBad.html, /<div class="nd-card__title">Raw Bad<\/div>/);
+  });
+
+  it('uses CSS stretched link for nd-card without nested role=link and scopes nd-steps and nd-file-tree CSS properly', async () => {
+    const componentsJs = await fs.readFile(path.resolve('src/client/components.js'), 'utf8');
+    assert.doesNotMatch(componentsJs, /setAttribute\(['"]role['"],\s*['"]link['"]\)/);
+
+    const themeCss = await fs.readFile(path.resolve('src/client/theme.css'), 'utf8');
+    assert.match(themeCss, /nd-card\s*\{[\s\S]*?position:\s*relative;/);
+    assert.match(themeCss, /\.nd-card__link::after\s*\{[\s\S]*?position:\s*absolute;[\s\S]*?inset:\s*0;/);
+    assert.doesNotMatch(themeCss, /nd-steps\s+ol\s*>\s*li/);
+    assert.match(themeCss, /nd-steps\s*>\s*ol\s*>\s*li/);
+    assert.match(themeCss, /\.nd-article nd-file-tree li > p/);
+    assert.doesNotMatch(themeCss, /nd-file-tree li:has\(strong:first-child\)/);
   });
 });
 
@@ -424,6 +519,10 @@ describe('combined localization, versioning, and navigation UX', () => {
       const enData = result.contextData.find((data) => data.context.locale.locale === 'en');
       assert.equal(enData.navMap.has('/en/guides/'), false);
       assert.match(await fs.readFile(path.join(tmp, 'dist', 'en', 'guides', 'index.html'), 'utf8'), /ガイドホーム/);
+      const enLlms = await fs.readFile(path.join(tmp, 'dist', 'en', 'llms.txt'), 'utf8');
+      assert.match(enLlms, /- \[ガイドホーム\]\(\/en\/guides\/\)/);
+      const enLlmsFull = await fs.readFile(path.join(tmp, 'dist', 'en', 'llms-full.txt'), 'utf8');
+      assert.match(enLlmsFull, /# ガイドホーム/);
     });
   });
 
@@ -599,6 +698,180 @@ describe('combined localization, versioning, and navigation UX', () => {
       assert.match(html404, /nd-version-switcher/);
       assert.match(html404, /href="\/en\/"/);
       assert.doesNotMatch(html404, /href="\/en\/next\/"/);
+    });
+  });
+});
+
+describe('llms.txt and llms-full.txt', () => {
+  it('emits category headings, category index pages, and llms-full.txt in exact sidebar order', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '---\ndescription: Site home\n---\n# Home\n\nHome body',
+        'docs/z-first.md': '---\nsidebar_position: 1\ndescription: First doc\n---\n# First\n\nFirst body',
+        'docs/a-second.md': '---\nsidebar_position: 2\n---\n# Second\n\nSecond body',
+        'docs/guides/_category.json': '{"label":"Guides","position":3}',
+        'docs/guides/index.md': '---\ndescription: Guides overview\n---\n# Guides Overview\n\nOverview body',
+        'docs/guides/01-setup.md': '# Setup\n\nSetup body',
+        'docs/guides/advanced/_category.json': '{"label":"Advanced","position":2}',
+        'docs/guides/advanced/01-deploy.md': '# Deploy\n\nDeploy body',
+        'docs/tail.md': '---\nsidebar_position: 10\n---\n# Tail\n\nTail body',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          siteUrl: 'https://example.com',
+          onBrokenLinks: 'error',
+        }),
+      });
+
+      await buildSite({ cwd: tmp, write: true });
+      const out = path.join(tmp, 'dist');
+      const llms = await fs.readFile(path.join(out, 'llms.txt'), 'utf8');
+      const llmsFull = await fs.readFile(path.join(out, 'llms-full.txt'), 'utf8');
+
+      const expectedIndexOrder = [
+        '## Documentation',
+        '- [Home](https://example.com/): Site home',
+        '- [First](https://example.com/z-first/): First doc',
+        '- [Second](https://example.com/a-second/)',
+        '## Guides',
+        '- [Guides Overview](https://example.com/guides/): Guides overview',
+        '- [Setup](https://example.com/guides/setup/)',
+        '### Advanced',
+        '- [Deploy](https://example.com/guides/advanced/deploy/)',
+        '## Other',
+        '- [Tail](https://example.com/tail/)',
+      ];
+      let prevIdx = -1;
+      for (const snippet of expectedIndexOrder) {
+        const idx = llms.indexOf(snippet);
+        assert.notEqual(idx, -1, `Expected "${snippet}" in llms.txt:\n${llms}`);
+        assert.ok(idx > prevIdx, `Expected "${snippet}" after previous entry in llms.txt:\n${llms}`);
+        prevIdx = idx;
+      }
+
+      const expectedFullOrder = [
+        '# Home',
+        '# First',
+        '# Second',
+        '# Guides Overview',
+        '# Setup',
+        '# Deploy',
+        '# Tail',
+      ];
+      let prevFullIdx = -1;
+      for (const heading of expectedFullOrder) {
+        const idx = llmsFull.indexOf(heading);
+        assert.notEqual(idx, -1, `Expected "${heading}" in llms-full.txt`);
+        assert.ok(idx > prevFullIdx, `Expected "${heading}" in sidebar order in llms-full.txt`);
+        prevFullIdx = idx;
+      }
+    });
+  });
+
+  it('separates llms.txt and llms-full.txt per locale and version and detects output collisions', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Next JA\n\nNext JA body',
+        'docs/guides/_category.json': '{"label":"開発ガイド"}',
+        'docs/guides/01-next.md': '# Next Guide JA',
+        'i18n/en/docs/index.md': '# Next EN\n\nNext EN body',
+        'versioned_docs/v1/index.md': '# V1 JA\n\nV1 JA body',
+        'versioned_docs/v1/guides/_category.json': '{"label":"V1ガイド"}',
+        'versioned_docs/v1/guides/01-intro.md': '# V1 Guide JA',
+        'i18n/en/versioned_docs/v1/index.md': '# V1 EN\n\nV1 EN body',
+        'i18n/en/versioned_docs/v1/guides/_category.json': '{"label":"V1 Guides"}',
+        'i18n/en/versioned_docs/v1/guides/01-intro.md': '# V1 Guide EN',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          lang: 'ja',
+          siteUrl: 'https://example.com',
+          onBrokenLinks: 'error',
+          i18n: {
+            defaultLocale: 'ja',
+            locales: ['ja', 'en'],
+            localeConfigs: {
+              ja: { label: '日本語' },
+              en: { label: 'English' },
+            },
+          },
+          versions: {
+            current: { label: 'Next', path: 'next' },
+            latest: 'v1',
+            items: [{ name: 'v1', label: 'v1.x', path: '' }],
+          },
+        }),
+      });
+
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.brokenLinks.length, 0);
+      const out = path.join(tmp, 'dist');
+
+      const rootLlms = await fs.readFile(path.join(out, 'llms.txt'), 'utf8');
+      assert.match(rootLlms, /## V1ガイド/);
+      assert.match(rootLlms, /- \[V1 JA\]\(https:\/\/example\.com\/\)/);
+      assert.doesNotMatch(rootLlms, /- \[V1 EN\]/);
+      assert.doesNotMatch(rootLlms, /- \[Next JA\]/);
+      assert.match(rootLlms, /## Other Languages & Versions/);
+      assert.match(rootLlms, /https:\/\/example\.com\/en\/llms\.txt/);
+      assert.match(rootLlms, /https:\/\/example\.com\/next\/llms\.txt/);
+      assert.match(rootLlms, /https:\/\/example\.com\/en\/next\/llms\.txt/);
+
+      const rootFull = await fs.readFile(path.join(out, 'llms-full.txt'), 'utf8');
+      assert.match(rootFull, /# V1 JA/);
+      assert.match(rootFull, /# V1 Guide JA/);
+      assert.doesNotMatch(rootFull, /# V1 EN/);
+      assert.doesNotMatch(rootFull, /# Next JA/);
+
+      const enLlms = await fs.readFile(path.join(out, 'en', 'llms.txt'), 'utf8');
+      assert.match(enLlms, /## V1 Guides/);
+      assert.match(enLlms, /- \[V1 EN\]\(https:\/\/example\.com\/en\/\)/);
+      assert.doesNotMatch(enLlms, /- \[V1 JA\]/);
+      assert.match(enLlms, /https:\/\/example\.com\/llms\.txt/);
+
+      const enFull = await fs.readFile(path.join(out, 'en', 'llms-full.txt'), 'utf8');
+      assert.match(enFull, /# V1 EN/);
+      assert.match(enFull, /# V1 Guide EN/);
+      assert.doesNotMatch(enFull, /# V1 JA/);
+
+      const nextLlms = await fs.readFile(path.join(out, 'next', 'llms.txt'), 'utf8');
+      assert.match(nextLlms, /## 開発ガイド/);
+      assert.match(nextLlms, /- \[Next JA\]\(https:\/\/example\.com\/next\/\)/);
+
+      await fs.access(path.join(out, 'en', 'next', 'llms.txt'));
+      await fs.access(path.join(out, 'en', 'next', 'llms-full.txt'));
+
+      // Collision check against a static file at a per-context llms.txt path
+      await writeDocs(tmp, { 'static/en/llms.txt': 'custom' });
+      await assert.rejects(() => buildSite({ cwd: tmp, write: false }), /Output path collision/);
+    });
+  });
+
+  it('supports prefixDefaultLocale without root/locale llms.txt collisions', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# ホーム',
+        'i18n/en/docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          lang: 'ja',
+          onBrokenLinks: 'error',
+          i18n: {
+            defaultLocale: 'ja',
+            locales: ['ja', 'en'],
+            prefixDefaultLocale: true,
+          },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: true });
+      assert.equal(result.brokenLinks.length, 0);
+      const out = path.join(tmp, 'dist');
+      await fs.access(path.join(out, 'llms.txt'));
+      await fs.access(path.join(out, 'llms-full.txt'));
+      await fs.access(path.join(out, 'ja', 'llms.txt'));
+      await fs.access(path.join(out, 'ja', 'llms-full.txt'));
+      await fs.access(path.join(out, 'en', 'llms.txt'));
+      await fs.access(path.join(out, 'en', 'llms-full.txt'));
+      const enLlms = await fs.readFile(path.join(out, 'en', 'llms.txt'), 'utf8');
+      assert.match(enLlms, /\/ja\/llms\.txt/);
     });
   });
 });
