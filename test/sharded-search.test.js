@@ -156,6 +156,11 @@ class SearchElement extends EventTarget {
 
   focus() {}
   showModal() { this.open = true; }
+  close() {
+    if (!this.open) return;
+    this.open = false;
+    this.send('close');
+  }
   removeAttribute() {}
   querySelectorAll() { return []; }
   replaceChildren(node) { this.innerHTML = node.textContent; }
@@ -163,6 +168,16 @@ class SearchElement extends EventTarget {
 }
 
 async function mountSearch(t, fetchResource) {
+  let nextTimerId = 1;
+  const timers = new Map();
+  t.mock.method(globalThis, 'setTimeout', (fn) => {
+    const id = nextTimerId++;
+    timers.set(id, fn);
+    return id;
+  });
+  t.mock.method(globalThis, 'clearTimeout', (id) => {
+    timers.delete(id);
+  });
   const elements = new Map(['dialog', 'results', 'open', 'input'].map((name) => [`nd-search-${name}`, new SearchElement()]));
   const document = Object.assign(new SearchElement(), {
     documentElement: { dataset: { searchIndex: context.searchIndexRoute } },
@@ -171,7 +186,10 @@ async function mountSearch(t, fetchResource) {
     createElement: () => ({}),
   });
   globalThis.document = document;
-  t.after(() => { delete globalThis.document; });
+  t.after(() => {
+    elements.get('nd-search-dialog').close();
+    delete globalThis.document;
+  });
   t.mock.method(globalThis, 'fetch', fetchResource);
   await import(`../src/client/site.js?${encodeURIComponent(t.name)}`);
   const input = elements.get('nd-search-input');
@@ -181,6 +199,10 @@ async function mountSearch(t, fetchResource) {
     type: (value) => {
       input.value = value;
       input.send('input');
+      for (const [id, fn] of [...timers]) {
+        timers.delete(id);
+        fn();
+      }
     },
     retry: () => input.send('keydown', { key: 'Enter' }),
   };
