@@ -1,14 +1,14 @@
 ---
 title: Custom Web Components Guide
 sidebar_position: 2
-description: How to embed interactive team-specific components in Markdown without React or bundlers
+description: How to embed interactive team-specific components in Markdown with a single vanilla JS file
 tags: [web-components, guide]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/02-custom-components.md
 ---
 
 # Custom Web Components Guide
 
-With `independoc`, you can embed interactive team-specific UI components directly inside Markdown without adding React or any JavaScript bundler.
+With `independoc`, you can embed interactive team-specific UI components directly inside Markdown using standard browser Custom Elements.
 
 ## Add a Component in 3 Steps
 

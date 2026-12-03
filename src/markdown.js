@@ -7,7 +7,7 @@ import { formatMessage } from './i18n.js';
  * Supported Markdown features:
  *   - ATX headings (`#`..`######`) with Unicode-safe slug IDs & ToC extraction
  *   - Fenced code blocks (` ``` ` / `~~~`) with language, optional `title="..."`, and build-time syntax highlighting
- *   - Docusaurus-style admonitions (`:::note`, `:::tip`, `:::info`, `:::warning`, `:::caution`, `:::danger`)
+ *   - Admonitions (`:::note`, `:::tip`, `:::info`, `:::warning`, `:::caution`, `:::danger`)
  *   - Blockquotes (`>`) with nested Markdown
  *   - Ordered & unordered lists (including nested lists & GFM task lists `- [x]` / `- [ ]`)
  *   - GFM tables with left/center/right alignment
@@ -194,7 +194,7 @@ function parseBlocks(lines, ctx) {
       continue;
     }
 
-    // 2. Docusaurus-style Admonition (:::note, :::tip, :::warning, etc.)
+    // 2. Admonition (:::note, :::tip, :::warning, etc.)
     const admonMatch = line.match(
       /^ {0,3}(:{3,})(note|tip|info|warning|caution|danger)(?:\[([^\]]*)\]|\s+(.+))?\s*$/i,
     );

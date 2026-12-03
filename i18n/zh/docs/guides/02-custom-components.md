@@ -1,14 +1,14 @@
 ---
 title: 自定义 Web Components 指南
 sidebar_position: 2
-description: 无需 React 或打包器，在 Markdown 中嵌入团队自定义交互组件的步骤
+description: 仅用一个原生 JS 文件，在 Markdown 中嵌入团队自定义交互组件的步骤
 tags: [web-components, 指南]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/02-custom-components.md
 ---
 
 # 自定义 Web Components 指南
 
-使用 `independoc`，无需引入 React 或任何前端打包工具，即可直接在 Markdown 中嵌入团队专属的交互式组件。
+使用 `independoc`，您可以直接通过浏览器标准的 Custom Elements，在 Markdown 中嵌入团队专属的交互式组件。
 
 ## 3 步添加自定义组件
 

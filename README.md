@@ -1,26 +1,38 @@
 # independoc
 
-**完全ゼロ依存（`dependencies: 0`, `devDependencies: 0`）** で動作する、Docusaurus ライクな静的ドキュメントサイトジェネレータです。
+**完全ゼロ依存（`dependencies: 0`, `devDependencies: 0`）** で動作する、静的ドキュメントサイトジェネレータです。
 
-Node.js 標準 API（22 / 24 LTS）と Web 標準（HTML5 / モダン CSS / Web Components）のみで構成されており、`npm install` による巨大な `node_modules` やサプライチェーンリスク・頻繁な依存更新からドキュメントサイトを解放します。
+Node.js 標準 API（22 / 24 LTS）と Web 標準（HTML / CSS / Web Components）のみで構成されています。
 
-## 特徴
+## 設計の発想
+
+### 依存がないことの価値
+
+現代のフロントエンドやドキュメント運用では、本体とは無関係な依存パッケージの更新、破壊的変更、サプライチェーンリスクへの対応が継続的な負担になりがちです。
+
+`independoc` は外部 npm パッケージを一切使わず、Node.js 標準 API とブラウザ標準技術だけに絞ることで、機能や仕組みをシンプルに割り切っています。その割り切りがあるからこそ、数年後でもそのままビルドでき、最小限の保守コストでドキュメントを運用し続けられます。
+
+### 基本は Markdown、何かあれば HTML
+
+Web Components や HTML を手書きするのは手間がかかるため、ドキュメント向けにさまざまな独自構文やコンパイラが考えられてきました。しかし現代では、ドキュメントを書く作業そのものを AI が担う場面が増えています。
+
+AI が書くのであれば、標準の HTML や Web Components をそのまま記述しても負担になりません。**基本は Markdown、少し凝った表現が必要なら HTML や Web Components を直接書く** — それで十分実用的、というのが `independoc` の基本的な考え方です。
+
+## 主な特徴
 
 - **外部 npm パッケージ完全ゼロ**：`dependencies` も `devDependencies` も **0**。テストも Node.js 標準の `node --test` で完結。
-- **Web Components による "No-React MDX"**：React や MDX コンパイラを入れず、Markdown 内に標準の Custom Elements（`<nd-tabs>`, `<nd-callout>`, `<nd-badge>`, `<nd-details>` およびユーザー独自の Web Components）を直接記述可能。
-- **静的 HTML / CSS ファースト**：本文閲覧やシンタックスハイライトに JS フレームワーク不要。組み込み Web Components スクリプト（`components.js`）も、実際にカスタム要素を使うページにだけ自動ロード。
-- **Docusaurus ライクなドキュメント体験**：
+- **基本は Markdown、必要なときだけ HTML / Web Components**：CommonMark コア・GFM・Admonitions に加え、標準の HTML や組み込み Web Components（`<nd-tabs>`, `<nd-callout>`, `<nd-card-grid>`, `<nd-steps>`, `<nd-file-tree>` 等）・独自 Custom Elements を Markdown 内にそのまま記述可能。
+- **静的 HTML / CSS ファースト**：本文・目次・シンタックスハイライト・Admonitions はビルド時に静的 HTML 化。組み込み Web Components 用スクリプト（`components.js`）も、実際にカスタム要素を使うページにだけ自動ロード。
+- **実用的なドキュメント機能**：
   - `docs/` のディレクトリ構造・連番プレフィックス・Frontmatter・`_category.json` からの自動サイドバー生成と前後ページナビ
-  - ページ内目次（ToC）＆見出しアンカー（日本語見出し対応）
-  - Admonitions（`:::note` / `:::tip` / `:::warning` / `:::danger`）
-  - ビルド時シンタックスハイライト（クライアント JS 0）＋コピーボタン
-  - ビルド時静的インデックス生成によるローカル全文検索（ネイティブ `<dialog>`、`⌘K` / `Ctrl+K`、日本語 2-gram 対応）
+  - ページ内目次（ToC）＆見出しアンカー（日本語・中国語見出し対応）・ToC スクロール連動
+  - Admonitions（`:::note` / `:::tip` / `:::info` / `:::warning` / `:::caution` / `:::danger`）
+  - ビルド時シンタックスハイライト（クライアント JS 0）・行ハイライト・行番号・diff 表示・コピーボタン
+  - ビルド時静的インデックス生成によるローカル全文検索（ネイティブ `<dialog>`、`⌘K` / `Ctrl+K`、CJK 2-gram、`tag:` 絞り込み、大規模サイト向け `sharded` モード）
   - ライト／ダークテーマ切替、レスポンシブ 3 カラムレイアウト
   - 内部リンク＆見出しアンカー切れ検証（`independoc check`）
   - `node:http` + `fs.watch` + SSE によるライブリロード付き開発サーバー（`independoc serve`）
-  - 多言語対応（i18n）・複数バージョン切替・タグページ・SEO/OGP/sitemap・`llms.txt` / `llms-full.txt`
-  - コード行ハイライト・行番号・diff 表示、パンくず・Edit this page・最終更新日・ToC スクロール連動
-  - `<nd-card-grid>` / `<nd-card>` / `<nd-steps>` / `<nd-file-tree>` などの組み込み Web Components
+  - 多言語対応（i18n）・複数バージョン切替・タグページ・パンくず・編集リンク・最終更新日・SEO/OGP/`sitemap.xml`・`llms.txt` / `llms-full.txt`
 
 ## 動作要件
 
@@ -28,60 +40,72 @@ Node.js 標準 API（22 / 24 LTS）と Web 標準（HTML5 / モダン CSS / Web 
 
 ## クイックスタート
 
-`npm install` は不要です。リポジトリを clone してそのまま実行できます。
+### npm から使う
 
 ```bash
-# ドキュメントサイトをビルド（docs/ -> dist/）
-npm run build
+# 新しいドキュメントプロジェクトの雛形を作成
+npx independoc init ./my-docs
+cd my-docs
 
 # ローカルプレビューサーバー起動（ファイル変更監視 + SSE 自動リロード）
-npm run serve
+npx independoc serve
 
 # 内部リンク・アンカー切れチェック（ファイル出力なし）
-npm run check
+npx independoc check
 
-# テスト実行（Node.js 組み込みテストランナー）
-npm test
+# 静的サイトをビルド（docs/ -> dist/）
+npx independoc build --strict-links
 ```
 
-新しいドキュメントプロジェクトの雛形を作る場合：
+プロジェクトに開発依存として追加する場合（`independoc` 自体は依存 0 のため、`node_modules` には本体のみ入ります）：
 
 ```bash
-node ./bin/independoc.js init ./my-docs
+npm install -D independoc
+```
+
+### リポジトリをそのまま使う
+
+このリポジトリ自体を clone した場合は、`npm install` なしでそのまま実行できます。
+
+```bash
+npm run build   # ドキュメントサイトをビルド（docs/ -> dist/）
+npm run serve   # ローカルプレビューサーバー起動
+npm run check   # 内部リンク・アンカー切れチェック
+npm test        # テスト実行（node --test）
 ```
 
 ## CLI コマンド
 
 ```text
-independoc build  [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links]
-independoc serve  [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
-independoc check  [-c config] [-d docs]
-independoc init   [dir]
+independoc build   [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links]
+independoc serve   [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
+independoc check   [-c config] [-d docs]
+independoc init    [dir]
 independoc version <name>
 ```
 
-## Markdown 内での Web Components 利用例
+## Markdown + HTML / Web Components の記述例
 
 ```markdown
 :::tip[ゼロ依存]
-Docusaurus 風の Admonition はビルド時に静的 HTML へ変換されます。
+Admonition はビルド時に静的 HTML へ変換されます。
 :::
 
 <nd-tabs group-id="os">
   <nd-tab label="macOS / Linux">
     ```bash
-    node ./bin/independoc.js build
+    npx independoc build
     ```
   </nd-tab>
   <nd-tab label="Windows">
     ```bash
-    node bin/independoc.js build
+    npx independoc build
     ```
   </nd-tab>
 </nd-tabs>
 ```
 
-詳細は `docs/` 内のドキュメント（`npm run serve` で閲覧可能）および [Issue #2](https://github.com/stakme/independoc/issues/2) を参照してください。
+詳しい使い方は [公式ドキュメント](https://stakme.github.io/independoc/) または `docs/` 配下（`npm run serve` で閲覧可能）を参照してください。
 
 ## License
 

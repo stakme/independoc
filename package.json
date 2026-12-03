@@ -1,12 +1,27 @@
 {
   "name": "independoc",
-  "version": "0.1.0",
-  "description": "Zero-dependency Docusaurus-like static documentation site generator powered by Node.js standard APIs and Web Components.",
+  "version": "1.0.0",
+  "description": "Zero-dependency static documentation site generator powered by Node.js standard APIs, Markdown, and standard HTML / Web Components.",
   "type": "module",
   "license": "MIT",
+  "author": "stakme",
+  "homepage": "https://stakme.github.io/independoc/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stakme/independoc.git"
+  },
+  "bugs": {
+    "url": "https://github.com/stakme/independoc/issues"
+  },
   "engines": {
     "node": ">=22.0.0"
   },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
   "bin": {
     "independoc": "./bin/independoc.js"
   },
@@ -24,6 +39,7 @@
     "static-site-generator",
     "ssg",
     "markdown",
+    "html",
     "zero-dependency",
     "web-components"
   ]

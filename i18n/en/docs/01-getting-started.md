@@ -8,7 +8,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/01-
 
 # Quick Start
 
-With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaffold, preview, and build a documentation site directly — without running `npm install`.
+With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaffold, preview, and build a documentation site via npm (`npx independoc`) or directly from the repository. `independoc` itself has **0** external dependencies.
 
 ## Setup Steps
 
@@ -24,24 +24,28 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
 2. Scaffold a new documentation project.
 
    ```bash
-   node ./bin/independoc.js init ./my-docs
+   npx independoc init ./my-docs
    cd my-docs
    ```
 
 3. Start the local dev server with live reload.
 
    ```bash
-   node ../bin/independoc.js serve --port 3000
+   npx independoc serve --port 3000
    ```
 
 4. Check internal links and build the static site.
 
    ```bash
-   node ../bin/independoc.js check
-   node ../bin/independoc.js build --strict-links
+   npx independoc check
+   npx independoc build --strict-links
    ```
 
 </nd-steps>
+
+:::tip[Installing locally or running from the repository]
+To pin `independoc` in a project, run `npm install -D independoc` (since it has 0 dependencies, only `independoc` itself is installed). If you cloned the `independoc` repository directly, you can run `node ./bin/independoc.js ...`, `npm run serve`, or `npm run build` without running `npm install`.
+:::
 
 ## Core Workflow
 
@@ -50,7 +54,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
     Generate a minimal docs starter directory in seconds.
 
     ```bash
-    node ./bin/independoc.js init ./my-docs
+    npx independoc init ./my-docs
     cd my-docs
     ```
 
@@ -60,8 +64,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
     Start a local development server with file watching and SSE (Server-Sent Events) live reload.
 
     ```bash
-    # Run inside my-docs
-    node ../bin/independoc.js serve --port 3000
+    npx independoc serve --port 3000
     ```
 
     By default it binds to `127.0.0.1` and validates the `Host` header to protect against DNS rebinding.
@@ -70,8 +73,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
     Compile Markdown under `docs/` (plus `i18n/` and `versioned_docs/` when configured) and assets in `static/` into `dist/`.
 
     ```bash
-    # Run inside my-docs
-    node ../bin/independoc.js build --strict-links
+    npx independoc build --strict-links
     ```
 
     Output is staged into a temporary directory and swapped atomically so a failed build never corrupts an existing `dist/` directory.
@@ -80,8 +82,7 @@ With **Node.js 22.0.0 or newer** (Node.js 22 / 24 LTS recommended), you can scaf
     Validate Markdown syntax, duplicate routes, internal links, heading anchors, and navbar links without writing output files.
 
     ```bash
-    # Run inside my-docs
-    node ../bin/independoc.js check
+    npx independoc check
     ```
   </nd-tab>
 </nd-tabs>
@@ -114,4 +115,4 @@ Files under `docs/` map directly to the sidebar hierarchy and clean trailing-sla
 - **Relative `.md` link rewriting**: Links such as `[Configuration Reference](./03-configuration.md)` are rewritten at build time with `basePath` and locale prefixes.
 - **Draft exclusion**: Pages with `draft: true` in Frontmatter are excluded from production builds, search indexes, and `llms.txt` unless `--include-drafts` is passed.
 
-Continue to [Markdown & Web Components](./02-markdown-and-components.md).
+Continue to [Markdown & HTML / Web Components](./02-markdown-and-components.md).
