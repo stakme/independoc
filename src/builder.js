@@ -13,7 +13,7 @@ import { createBuildContexts } from './contexts.js';
 import { joinRoutePrefix, joinUrlPrefix } from './i18n.js';
 import { slugify } from './markdown.js';
 import { buildSitemapXml } from './seo.js';
-import { buildLlmsTxt, buildLlmsFullTxt } from './llms.js';
+import { buildLlmsOutputs } from './llms.js';
 import { renderPage, render404Page, renderTagsIndexPage, renderTagPage } from './template.js';
 
 const CLIENT_DIR = fileURLToPath(new URL('./client', import.meta.url));
@@ -494,8 +494,6 @@ export async function buildSite(options = {}) {
     : null;
 
   const generateSitemap = Boolean(config.siteUrl) && config.seo?.sitemap !== false;
-  const generateLlms = config.llmsTxt?.enabled !== false;
-  const generateLlmsFull = generateLlms && config.llmsTxt?.full !== false;
   const sitemapXml = generateSitemap
     ? buildSitemapXml(
         allOutputPages
@@ -504,8 +502,7 @@ export async function buildSite(options = {}) {
         config,
       )
     : null;
-  const llmsTxt = generateLlms ? buildLlmsTxt(contextData, config) : null;
-  const llmsFullTxt = generateLlmsFull ? buildLlmsFullTxt(contextData, config) : null;
+  const llmsOutputs = buildLlmsOutputs(contextData, config);
 
   const searchAssets = contextData.flatMap(({ context, pages }) => {
     if (config.search?.mode === 'sharded') return buildShardedSearchAssets(pages, context);
@@ -523,8 +520,10 @@ export async function buildSite(options = {}) {
     { outRelPath: '404.html', source: 'generated 404 page' },
     ...(needsRootRedirect ? [{ outRelPath: 'index.html', source: 'generated locale redirect' }] : []),
     ...(sitemapXml ? [{ outRelPath: 'sitemap.xml', source: 'generated sitemap' }] : []),
-    ...(llmsTxt ? [{ outRelPath: 'llms.txt', source: 'generated llms.txt' }] : []),
-    ...(llmsFullTxt ? [{ outRelPath: 'llms-full.txt', source: 'generated llms-full.txt' }] : []),
+    ...llmsOutputs.map((output) => ({
+      outRelPath: output.outRelPath,
+      source: output.source,
+    })),
     ...staticAssets.map((a) => ({
       outRelPath: a.outRelPath,
       source: `static asset "${a.outRelPath}"`,
@@ -557,8 +556,7 @@ export async function buildSite(options = {}) {
     ...staticAssets.map((a) => a.url),
     ...contextData.flatMap((data) => data.assets.map((a) => a.url)),
     ...(sitemapXml ? ['/sitemap.xml'] : []),
-    ...(llmsTxt ? ['/llms.txt'] : []),
-    ...(llmsFullTxt ? ['/llms-full.txt'] : []),
+    ...llmsOutputs.map((output) => output.url),
   ]);
 
   const extraHtmlFiles = [{ fileUrl: '/404.html', label: '/404.html', html: html404 }];
@@ -640,8 +638,12 @@ export async function buildSite(options = {}) {
         await fs.writeFile(path.join(stageDir, 'index.html'), rootRedirectHtml, 'utf8');
       }
       if (sitemapXml) await fs.writeFile(path.join(stageDir, 'sitemap.xml'), sitemapXml, 'utf8');
-      if (llmsTxt) await fs.writeFile(path.join(stageDir, 'llms.txt'), llmsTxt, 'utf8');
-      if (llmsFullTxt) await fs.writeFile(path.join(stageDir, 'llms-full.txt'), llmsFullTxt, 'utf8');
+      for (const output of llmsOutputs) {
+        const destAbs = path.join(stageDir, output.outRelPath);
+        assertWithinDir(stageDir, destAbs);
+        await fs.mkdir(path.dirname(destAbs), { recursive: true });
+        await fs.writeFile(destAbs, output.content, 'utf8');
+      }
 
       if (process.platform !== 'win32') {
         const defaultDirMode = (await fs.stat(assetsOutDir)).mode & 0o777;

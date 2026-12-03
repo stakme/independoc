@@ -269,12 +269,44 @@ export function createSearchEngine(indexUrl, fetchResource = globalThis.fetch) {
   };
 }
 
+function selectSnippetSource(doc, terms) {
+  const desc = doc.d || '';
+  const body = doc.b || '';
+  if (terms.length === 0) return desc || body;
+  const descLower = desc.toLowerCase();
+  if (desc && terms.some((term) => descLower.includes(term))) {
+    return desc;
+  }
+  const bodyLower = body.toLowerCase();
+  if (body && terms.some((term) => bodyLower.includes(term))) {
+    return body;
+  }
+  if (body) {
+    const cjkTerms = terms.filter((term) => term.length >= 3 && /[^\x00-\x7F]/.test(term));
+    if (cjkTerms.length > 0) {
+      const descHasGram = desc && cjkTerms.some((term) => bigrams(term).some((g) => descLower.includes(g)));
+      const bodyHasGram = cjkTerms.some((term) => bigrams(term).some((g) => bodyLower.includes(g)));
+      if (!descHasGram && bodyHasGram) return body;
+    }
+  }
+  return desc || body;
+}
+
 function makeSnippet(text, terms) {
   const lower = text.toLowerCase();
   let idx = -1;
   for (const term of terms) {
     const pos = lower.indexOf(term);
     if (pos >= 0 && (idx === -1 || pos < idx)) idx = pos;
+  }
+  if (idx === -1) {
+    for (const term of terms) {
+      if (term.length < 3 || !/[^\x00-\x7F]/.test(term)) continue;
+      for (const gram of bigrams(term)) {
+        const pos = lower.indexOf(gram);
+        if (pos >= 0 && (idx === -1 || pos < idx)) idx = pos;
+      }
+    }
   }
   const start = idx > 40 ? idx - 40 : 0;
   const end = Math.min(text.length, start + 140);
@@ -303,7 +335,7 @@ export function renderSearchResults(docs, { terms, tagFilters }, toHref) {
   return docs.map((doc, index) => {
     const heading = (doc.h || []).find((h) => terms.some((term) => String(h.t || '').toLowerCase().includes(term)));
     const targetRoute = heading ? `${doc.r}#${heading.id}` : doc.r;
-    const snippet = makeSnippet(doc.d || doc.b || '', terms);
+    const snippet = makeSnippet(selectSnippetSource(doc, terms), terms);
     const tags = (doc.tags || [])
       .filter((tag) => tagFilters.length === 0 || tagFilters.some((filter) => String(tag).toLowerCase().includes(filter)))
       .slice(0, 4)

@@ -719,6 +719,14 @@ nd-details,
   color: var(--nd-heading);
 }
 
+.nd-article details > summary + * {
+  margin-top: 0.65em;
+}
+
+.nd-article details > *:last-child {
+  margin-bottom: 0;
+}
+
 /* Prev / Next Pagination */
 .nd-pagination {
   display: grid;
@@ -1062,15 +1070,28 @@ nd-details,
 }
 
 /* Issue feature styles: line-aware code, tags, breadcrumbs, switchers, cards, steps, file tree */
+.nd-code--lines pre,
+.nd-code pre:has(.nd-code__line) {
+  padding: 14px 0;
+}
+
+.nd-code--lines pre code,
+.nd-code pre code:has(.nd-code__line) {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  white-space: normal;
+}
+
 .nd-code__line {
   display: block;
+  white-space: pre;
   min-height: 1.55em;
-  margin: 0 -16px;
   padding: 0 16px;
 }
 
 .nd-code--line-numbers .nd-code__line {
-  padding-left: 3.7em;
+  padding: 0 16px 0 3.7em;
   position: relative;
 }
 
@@ -1082,6 +1103,10 @@ nd-details,
   text-align: right;
   color: var(--nd-text-muted);
   opacity: 0.66;
+  user-select: none;
+}
+
+.nd-code__diff-prefix {
   user-select: none;
 }
 
@@ -1097,11 +1122,38 @@ nd-details,
   background: color-mix(in srgb, #ef4444 18%, transparent);
 }
 
-.hl-add { color: #16a34a; }
-.hl-del { color: #dc2626; }
+.hl-add,
+.nd-code__line--add .nd-code__diff-prefix {
+  color: #16a34a;
+}
+
+.hl-del,
+.nd-code__line--del .nd-code__diff-prefix {
+  color: #dc2626;
+}
+
 .hl-meta { color: var(--hl-fn); font-weight: 600; }
-:root[data-theme="dark"] .hl-add { color: #4ade80; }
-:root[data-theme="dark"] .hl-del { color: #f87171; }
+
+:root[data-theme="dark"] .hl-add,
+:root[data-theme="dark"] .nd-code__line--add .nd-code__diff-prefix {
+  color: #4ade80;
+}
+
+:root[data-theme="dark"] .hl-del,
+:root[data-theme="dark"] .nd-code__line--del .nd-code__diff-prefix {
+  color: #f87171;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hl-add,
+  :root:not([data-theme="light"]) .nd-code__line--add .nd-code__diff-prefix {
+    color: #4ade80;
+  }
+  :root:not([data-theme="light"]) .hl-del,
+  :root:not([data-theme="light"]) .nd-code__line--del .nd-code__diff-prefix {
+    color: #f87171;
+  }
+}
 
 .nd-breadcrumbs {
   margin-bottom: 18px;
@@ -1275,6 +1327,7 @@ nd-card-grid[cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 nd-card-grid[cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 nd-card {
+  position: relative;
   display: block;
   min-height: 100%;
   padding: 15px;
@@ -1283,11 +1336,13 @@ nd-card {
   background: var(--nd-bg-soft);
 }
 
-nd-card[href]:hover {
+nd-card[href]:hover,
+nd-card:has(> .nd-card__link:focus-visible) {
   border-color: var(--nd-accent);
 }
 
-.nd-card__link {
+.nd-card__link,
+nd-card > .nd-card__title {
   display: block;
   margin: -2px -2px 8px;
   color: var(--nd-heading);
@@ -1296,8 +1351,29 @@ nd-card[href]:hover {
   font-size: 1.02rem;
 }
 
+.nd-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
 .nd-card__link:hover {
   color: var(--nd-accent);
+}
+
+.nd-card__link:focus-visible {
+  outline: 2px solid var(--nd-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+nd-card a:not(.nd-card__link) {
+  position: relative;
+  z-index: 1;
+}
+
+nd-card > *:last-child {
+  margin-bottom: 0;
 }
 
 nd-steps {
@@ -1307,26 +1383,37 @@ nd-steps {
 }
 
 nd-steps > ol,
-nd-steps ol {
+.nd-article nd-steps > ol {
   counter-reset: nd-step;
   list-style: none;
+  margin: 0;
   padding-left: 0;
 }
 
-nd-steps ol > li {
+nd-steps > ol > li,
+.nd-article nd-steps > ol > li {
   counter-increment: nd-step;
   position: relative;
-  padding-left: 2.4em;
-  margin: 0 0 1.15em;
+  padding-left: 2.35rem;
+  margin: 0 0 1.2em;
 }
 
-nd-steps ol > li::before {
+nd-steps > ol > li:last-child,
+.nd-article nd-steps > ol > li:last-child {
+  margin-bottom: 0;
+}
+
+nd-steps > ol > li > *:last-child {
+  margin-bottom: 0;
+}
+
+nd-steps > ol > li::before {
   content: counter(nd-step);
   position: absolute;
   left: 0;
-  top: 0.05em;
-  width: 1.65em;
-  height: 1.65em;
+  top: 0.05rem;
+  width: 1.65rem;
+  height: 1.65rem;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -1335,58 +1422,93 @@ nd-steps ol > li::before {
   color: var(--nd-accent);
   font-size: 0.82rem;
   font-weight: 700;
+  line-height: 1;
 }
 
-nd-steps ol > li::after {
+nd-steps > ol > li::after {
   content: "";
   position: absolute;
-  left: 0.82em;
-  top: 1.9em;
-  bottom: -0.8em;
+  left: calc(0.825rem - 0.5px);
+  top: 1.95rem;
+  bottom: -0.95em;
   width: 1px;
   background: var(--nd-border);
 }
 
-nd-steps ol > li:last-child::after {
+nd-steps > ol > li:last-child::after {
   display: none;
 }
 
 nd-file-tree {
   display: block;
   margin: 1.25em 0;
-  padding: 13px 16px;
+  padding: 14px 18px;
   border: 1px solid var(--nd-border);
   border-radius: var(--nd-radius);
   background: var(--nd-code-bg);
   font-family: var(--nd-font-mono);
   font-size: 0.86rem;
+  line-height: 1.65;
+  overflow-x: auto;
 }
 
-nd-file-tree ul {
+nd-file-tree ul,
+.nd-article nd-file-tree ul {
   list-style: none;
   margin: 0;
-  padding-left: 1.25em;
+  padding: 0;
   position: relative;
 }
 
-nd-file-tree > ul {
-  padding-left: 0;
+nd-file-tree ul ul,
+.nd-article nd-file-tree ul ul {
+  margin: 0.2em 0 0.28em -0.83em;
+  padding-left: 1.15em;
+  border-left: 1px solid var(--nd-border);
 }
 
-nd-file-tree li {
+nd-file-tree li,
+.nd-article nd-file-tree li {
   position: relative;
-  margin: 0.18em 0;
+  margin: 0.22em 0;
+  padding-left: 1.15em;
+}
+
+nd-file-tree > ul > li:first-child,
+.nd-article nd-file-tree > ul > li:first-child {
+  margin-top: 0;
+}
+
+nd-file-tree > ul > li:last-child,
+.nd-article nd-file-tree > ul > li:last-child {
+  margin-bottom: 0;
+}
+
+nd-file-tree li > p,
+.nd-article nd-file-tree li > p {
+  display: inline;
+  margin: 0;
 }
 
 nd-file-tree li::before {
   content: "•";
-  margin-right: 5px;
-  font-size: 0.82em;
+  position: absolute;
+  left: 0.2em;
+  top: 0;
+  color: var(--nd-text-muted);
+  font-size: 0.85em;
 }
 
-nd-file-tree li:has(> ul)::before,
-nd-file-tree li:has(strong:first-child)::before {
-  content: "▸";
+nd-file-tree li:has(> ul)::before {
+  content: "▾";
+  left: 0.05em;
+  color: var(--nd-accent);
+  font-size: 0.92em;
+}
+
+nd-file-tree li:has(> ul) > p {
+  font-weight: 600;
+  color: var(--nd-heading);
 }
 
 nd-file-tree strong {
