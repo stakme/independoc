@@ -12,6 +12,7 @@
   "breadcrumbs": true,
   "editBaseUrl": "https://github.com/stakme/independoc/edit/main/docs/",
   "showLastUpdated": true,
+  "search": { "mode": "sharded" },
   "siteUrl": "https://stakme.github.io",
   "seo": {
     "ogImage": "/og-image.svg",
