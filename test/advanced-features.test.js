@@ -127,6 +127,23 @@ describe('extended Web Components', () => {
     assert.match(rawHtml.html, /<span class="nd-card__title">Raw Card<\/span>/);
     assert.equal(rawHtml.links.at(-1).resolved, '/guide/');
 
+    const rawEntities = renderMarkdown('<div>\n<nd-card title="A &amp; B" href="https://example.com/search?q=guide&amp;lang=ja">Guide</nd-card>\n</div>');
+    assert.ok(rawEntities.html.includes('href="https://example.com/search?q=guide&amp;lang=ja"'));
+    assert.ok(!rawEntities.html.includes('&amp;amp;'));
+    assert.ok(rawEntities.html.includes('A &amp; B'));
+
+    const commentedAndScript = renderMarkdown(`<div>
+<!-- <nd-card href="./future.md">Future</nd-card> -->
+<script>const card = '<nd-card href="./script.md">Script</nd-card>';</script>
+<nd-card title="Actual" href="./guide.md">Guide</nd-card>
+</div>`, {
+      resolveLink: (url) => url === './guide.md' ? '/guide/' : url,
+    });
+    assert.ok(!commentedAndScript.links.some((link) => link.raw === './future.md'));
+    assert.ok(!commentedAndScript.links.some((link) => link.raw === './script.md'));
+    assert.ok(commentedAndScript.links.some((link) => link.raw === './guide.md'));
+    assert.match(commentedAndScript.html, /<a class="nd-card__link" href="\/guide\/">/);
+
     const rawBad = renderMarkdown('<div>\n<nd-card title="Raw Bad" href="javascript:alert(1)">Guide</nd-card>\n</div>');
     assert.doesNotMatch(rawBad.html, /javascript:/i);
     assert.doesNotMatch(rawBad.html, /nd-card__link/);

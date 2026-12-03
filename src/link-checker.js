@@ -84,7 +84,7 @@ export function decodeHtmlEntities(str) {
  * parsing exact attribute names with quoted, unquoted, or whitespace-padded `=` values.
  *
  * @param {string} html
- * @returns {Array<{ tag: string, attrs: Map<string, string> }>}
+ * @returns {Array<{ tag: string, attrs: Map<string, string>, start: number, end: number, selfClosing: boolean }>}
  */
 export function scanHtmlStartTags(html) {
   const s = String(html || '');
@@ -128,6 +128,7 @@ export function scanHtmlStartTags(html) {
     }
 
     // Parse start tag name using HTML5 tag-name delimiters
+    const start = i;
     let pos = i + 1;
     if (pos >= len || !/[A-Za-z]/.test(s[pos])) {
       i += 1;
@@ -190,7 +191,7 @@ export function scanHtmlStartTags(html) {
       }
     }
 
-    results.push({ tag, attrs });
+    results.push({ tag, attrs, start, end: pos, selfClosing });
     i = pos;
 
     if ((tag === 'svg' || tag === 'math') && !selfClosing) {

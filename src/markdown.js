@@ -1,5 +1,6 @@
 import { escapeHtml, highlightCode, highlightCodeLines } from './highlight.js';
 import { formatMessage } from './i18n.js';
+import { decodeHtmlEntities, scanHtmlStartTags } from './link-checker.js';
 
 /**
  * Zero-dependency Markdown renderer designed for documentation sites.
@@ -669,8 +670,10 @@ function removeHtmlAttribute(tag, name) {
 
 function prepareCardOpenTag(openTag, ctx) {
   if (!/^<nd-card(?:\s|>)/i.test(openTag.trim())) return { openTag, innerPrefix: '' };
-  const rawHref = getHtmlAttribute(openTag, 'href');
-  const titleAttr = getHtmlAttribute(openTag, 'title');
+  const rawHrefAttr = getHtmlAttribute(openTag, 'href');
+  const rawHref = rawHrefAttr === null ? null : decodeHtmlEntities(rawHrefAttr);
+  const titleAttrValue = getHtmlAttribute(openTag, 'title');
+  const titleAttr = titleAttrValue === null ? null : decodeHtmlEntities(titleAttrValue);
   const staticTitlePrefix = titleAttr
     ? `<div class="nd-card__title">${escapeHtml(titleAttr)}</div>\n`
     : '';
@@ -691,15 +694,26 @@ function prepareCardOpenTag(openTag, ctx) {
 }
 
 function transformRawHtmlCards(html, ctx) {
-  const cardOpenRe = new RegExp(`<nd-card${HTML_ATTRIBUTE_PATTERN}\\s*>`, 'gi');
-  return html.replace(cardOpenRe, (openTag, offset, whole) => {
-    const following = whole.slice(offset + openTag.length).replace(/^\s+/, '');
+  const source = String(html || '');
+  const cardTags = scanHtmlStartTags(source).filter((part) => part.tag === 'nd-card');
+  if (cardTags.length === 0) return source;
+
+  let transformed = '';
+  let cursor = 0;
+  for (const part of cardTags) {
+    const openTag = source.slice(part.start, part.end);
+    transformed += source.slice(cursor, part.start);
+    cursor = part.end;
+
+    const following = source.slice(part.end).replace(/^\s+/, '');
     if (/^<a\s[^>]*class=(?:"[^"]*\bnd-card__link\b[^"]*"|'[^']*\bnd-card__link\b[^']*')/i.test(following)) {
-      return openTag;
+      transformed += openTag;
+      continue;
     }
     const prepared = prepareCardOpenTag(openTag, ctx);
-    return `${prepared.openTag}${prepared.innerPrefix}`;
-  });
+    transformed += `${prepared.openTag}${prepared.innerPrefix}`;
+  }
+  return transformed + source.slice(cursor);
 }
 
 export function parseLineRanges(raw) {
