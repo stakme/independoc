@@ -337,6 +337,13 @@ describe('extended Web Components', () => {
     assert.equal(header.dataset.fadeLeft, 'false');
     assert.equal(header.dataset.fadeRight, 'true');
 
+    // Overflow is measured against the full header width so widening the viewport can clear it
+    header.clientWidth = 400;
+    bar.clientWidth = 340;
+    bar.scrollWidth = 380;
+    tabsEl._updateScrollFades();
+    assert.equal(header.dataset.overflow, 'false');
+
     // Disconnecting cleans up ResizeObserver, scroll listener, and pending rAF
     tabsEl.disconnectedCallback();
     assert.equal(disconnectedObservers, 1);

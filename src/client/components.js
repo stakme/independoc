@@ -153,8 +153,8 @@ class NdTabs extends HTMLElement {
     const bar = this._bar;
     if (!header || !bar || !this._buttons?.length) return;
 
+    header.dataset.overflow = String(bar.scrollWidth > header.clientWidth + 2);
     const barRect = bar.getBoundingClientRect();
-    header.dataset.overflow = String(bar.scrollWidth > bar.clientWidth + 2);
     let contentLeft = Infinity;
     let contentRight = -Infinity;
     for (const button of this._buttons) {
