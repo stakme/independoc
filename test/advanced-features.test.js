@@ -97,6 +97,19 @@ describe('code block line features', () => {
     assert.match(themeCss, /\.nd-code--lines pre code[\s\S]*?white-space:\s*normal;/);
     assert.match(themeCss, /\.nd-code__line\s*\{[\s\S]*?white-space:\s*pre;/);
   });
+
+  it('prevents mobile text inflation and tunes code block typography and nested spacing on small viewports', async () => {
+    const themeCss = await fs.readFile(path.resolve('src/client/theme.css'), 'utf8');
+    assert.match(themeCss, /html\s*\{[\s\S]*?-webkit-text-size-adjust:\s*100%;[\s\S]*?text-size-adjust:\s*100%;/);
+    const mobileMatch = /@media\s*\(max-width:\s*640px\)\s*\{([\s\S]*)\}\s*$/.exec(themeCss);
+    assert.ok(mobileMatch, 'expected a @media (max-width: 640px) block at the end of theme.css');
+    const mobileBlock = mobileMatch[1];
+    assert.match(mobileBlock, /\.nd-code pre code\s*\{[\s\S]*?font-size:\s*0\.75rem;/);
+    assert.match(mobileBlock, /\.nd-code--line-numbers \.nd-code__line\s*\{[\s\S]*?padding:\s*0 12px 0 3em;/);
+    assert.match(mobileBlock, /\.nd-code--line-numbers \.nd-code__line::before\s*\{[\s\S]*?width:\s*2\.7em;/);
+    assert.match(mobileBlock, /nd-steps > ol > li[\s\S]*?padding-left:\s*2rem;/);
+    assert.match(mobileBlock, /nd-file-tree\s*\{[\s\S]*?font-size:\s*0\.75rem;/);
+  });
 });
 
 describe('extended Web Components', () => {
