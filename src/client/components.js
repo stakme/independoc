@@ -9,22 +9,51 @@ class NdTabs extends HTMLElement {
       this._initDom();
     }
     this._attachSync();
+    this._attachScrollHints();
   }
 
   disconnectedCallback() {
     this._detachSync();
+    this._detachScrollHints();
   }
 
   _initDom() {
     const tabs = Array.from(this.children).filter((el) => el.tagName === 'ND-TAB');
     if (tabs.length === 0) return;
 
+    const header = document.createElement('div');
+    header.className = 'nd-tabs__header';
+
     const bar = document.createElement('div');
     bar.className = 'nd-tabs__bar';
     bar.setAttribute('role', 'tablist');
+    header.appendChild(bar);
 
+    const scrollLeftButton = document.createElement('button');
+    scrollLeftButton.type = 'button';
+    scrollLeftButton.className = 'nd-tabs__scroll nd-tabs__scroll--left';
+    scrollLeftButton.setAttribute('aria-label', 'Scroll tabs left');
+    scrollLeftButton.tabIndex = -1;
+    scrollLeftButton.textContent = '‹';
+    scrollLeftButton.addEventListener('click', () => this._scrollTabsBy(-1));
+    header.appendChild(scrollLeftButton);
+
+    const scrollRightButton = document.createElement('button');
+    scrollRightButton.type = 'button';
+    scrollRightButton.className = 'nd-tabs__scroll nd-tabs__scroll--right';
+    scrollRightButton.setAttribute('aria-label', 'Scroll tabs right');
+    scrollRightButton.tabIndex = -1;
+    scrollRightButton.textContent = '›';
+    scrollRightButton.addEventListener('click', () => this._scrollTabsBy(1));
+    header.appendChild(scrollRightButton);
+
+    this._header = header;
+    this._bar = bar;
+    this._scrollLeftButton = scrollLeftButton;
+    this._scrollRightButton = scrollRightButton;
     this._tabs = tabs;
     this._buttons = [];
+    this._selectedIndex = 0;
 
     const uid = Math.random().toString(36).slice(2, 8);
 
@@ -54,7 +83,7 @@ class NdTabs extends HTMLElement {
       this._buttons.push(btn);
     });
 
-    this.prepend(bar);
+    this.prepend(header);
 
     let initialIndex = tabs.findIndex((t) => t.hasAttribute('default'));
     if (initialIndex < 0) initialIndex = 0;
@@ -66,6 +95,107 @@ class NdTabs extends HTMLElement {
     }
 
     this.select(initialIndex, false);
+  }
+
+  _attachScrollHints() {
+    const bar = this._bar;
+    if (!bar) return;
+    if (!this._scrollHandler) {
+      this._scrollHandler = () => this._updateScrollFades();
+    }
+    if (!this._scrollAttached) {
+      bar.addEventListener('scroll', this._scrollHandler, { passive: true });
+      if (typeof ResizeObserver === 'function') {
+        this._resizeObserver = new ResizeObserver(this._scrollHandler);
+        this._resizeObserver.observe(bar);
+        for (const button of this._buttons || []) {
+          this._resizeObserver.observe(button);
+        }
+      } else {
+        window.addEventListener('resize', this._scrollHandler, { passive: true });
+      }
+      this._scrollAttached = true;
+    }
+    this._updateScrollFades();
+    if (typeof requestAnimationFrame === 'function') {
+      if (this._rafId != null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(this._rafId);
+      }
+      this._rafId = requestAnimationFrame(() => {
+        this._rafId = null;
+        if (!this._scrollAttached) return;
+        this._ensureTabVisible(this._buttons?.[this._selectedIndex], false);
+        this._updateScrollFades();
+      });
+    }
+  }
+
+  _detachScrollHints() {
+    if (this._rafId != null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+    if (!this._scrollAttached) return;
+    if (this._bar && this._scrollHandler) {
+      this._bar.removeEventListener('scroll', this._scrollHandler);
+    }
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    } else if (this._scrollHandler) {
+      window.removeEventListener('resize', this._scrollHandler);
+    }
+    this._scrollAttached = false;
+  }
+
+  _updateScrollFades() {
+    const header = this._header;
+    const bar = this._bar;
+    if (!header || !bar || !this._buttons?.length) return;
+
+    header.dataset.overflow = String(bar.scrollWidth > header.clientWidth + 2);
+    const barRect = bar.getBoundingClientRect();
+    let contentLeft = Infinity;
+    let contentRight = -Infinity;
+    for (const button of this._buttons) {
+      const rect = button.getBoundingClientRect();
+      contentLeft = Math.min(contentLeft, rect.left);
+      contentRight = Math.max(contentRight, rect.right);
+    }
+    header.dataset.fadeLeft = String(contentLeft < barRect.left - 2);
+    header.dataset.fadeRight = String(contentRight > barRect.right + 2);
+  }
+
+  _scrollTabsBy(direction) {
+    const bar = this._bar;
+    if (!bar) return;
+    const amount = Math.max(96, Math.round(bar.clientWidth * 0.75));
+    this._scrollBarBy(direction * amount, true);
+  }
+
+  _scrollBarBy(delta, smooth = false) {
+    const bar = this._bar;
+    if (!bar || delta === 0) return;
+    if (typeof bar.scrollBy === 'function') {
+      bar.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
+    bar.scrollLeft += delta;
+  }
+
+  _ensureTabVisible(btn, smooth = false) {
+    const bar = this._bar;
+    if (!bar || !btn || bar.scrollWidth <= bar.clientWidth) return;
+    const pad = 28;
+    const barRect = bar.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    let delta = 0;
+    if (btnRect.left < barRect.left + pad) {
+      delta = btnRect.left - (barRect.left + pad);
+    } else if (btnRect.right > barRect.right - pad) {
+      delta = btnRect.right - (barRect.right - pad);
+    }
+    if (delta !== 0) this._scrollBarBy(delta, smooth);
   }
 
   _findSavedIndex(groupId) {
@@ -112,6 +242,7 @@ class NdTabs extends HTMLElement {
 
   select(index, broadcast) {
     if (!this._tabs || !this._buttons) return;
+    this._selectedIndex = index;
     this._tabs.forEach((panel, i) => {
       const active = i === index;
       const btn = this._buttons[i];
@@ -119,6 +250,8 @@ class NdTabs extends HTMLElement {
       btn.tabIndex = active ? 0 : -1;
       panel.hidden = !active;
     });
+    this._ensureTabVisible(this._buttons[index], Boolean(broadcast));
+    this._updateScrollFades();
 
     const groupId = this.getAttribute('group-id');
     if (broadcast && groupId) {
