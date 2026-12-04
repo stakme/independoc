@@ -108,6 +108,9 @@ class NdTabs extends HTMLElement {
       if (typeof ResizeObserver === 'function') {
         this._resizeObserver = new ResizeObserver(this._scrollHandler);
         this._resizeObserver.observe(bar);
+        for (const button of this._buttons || []) {
+          this._resizeObserver.observe(button);
+        }
       } else {
         window.addEventListener('resize', this._scrollHandler, { passive: true });
       }
@@ -151,6 +154,7 @@ class NdTabs extends HTMLElement {
     if (!header || !bar || !this._buttons?.length) return;
 
     const barRect = bar.getBoundingClientRect();
+    header.dataset.overflow = String(bar.scrollWidth > bar.clientWidth + 2);
     let contentLeft = Infinity;
     let contentRight = -Infinity;
     for (const button of this._buttons) {

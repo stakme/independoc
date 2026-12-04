@@ -634,8 +634,14 @@ nd-tabs {
 
 .nd-tabs__header {
   position: relative;
+  display: grid;
+  grid-template-columns: 0 minmax(0, 1fr) 0;
   background: var(--nd-bg-soft);
   border-bottom: 1px solid var(--nd-border);
+}
+
+.nd-tabs__header[data-overflow="true"] {
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
 }
 
 .nd-tabs__header::before,
@@ -652,12 +658,12 @@ nd-tabs {
 }
 
 .nd-tabs__header::before {
-  left: 0;
+  left: 30px;
   background: linear-gradient(to right, var(--nd-bg-soft) 20%, transparent);
 }
 
 .nd-tabs__header::after {
-  right: 0;
+  right: 30px;
   background: linear-gradient(to left, var(--nd-bg-soft) 20%, transparent);
 }
 
@@ -668,10 +674,11 @@ nd-tabs {
 
 .nd-tabs__scroll {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 2;
   width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid var(--nd-border);
   border-radius: 999px;
@@ -707,6 +714,9 @@ nd-tabs {
 
 .nd-tabs__bar {
   position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: nowrap;
   gap: 2px;

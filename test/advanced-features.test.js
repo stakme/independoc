@@ -183,6 +183,8 @@ describe('extended Web Components', () => {
     assert.match(themeCss, /\.nd-tabs__header\[data-fade-left="true"\]::before,\s*\.nd-tabs__header\[data-fade-right="true"\]::after\s*\{[\s\S]*?opacity:\s*1;/);
     assert.match(themeCss, /\.nd-tabs__bar\s*\{[\s\S]*?flex-wrap:\s*nowrap;[\s\S]*?overflow-x:\s*auto;/);
     assert.match(themeCss, /\.nd-tabs__btn\s*\{[\s\S]*?white-space:\s*nowrap;/);
+    assert.match(themeCss, /\.nd-tabs__header\s*\{[\s\S]*?grid-template-columns:\s*0 minmax\(0, 1fr\) 0;/);
+    assert.match(themeCss, /\.nd-tabs__header\[data-overflow="true"\]\s*\{[\s\S]*?grid-template-columns:\s*30px minmax\(0, 1fr\) 30px;/);
     assert.match(themeCss, /\.nd-tabs__scroll--left\s*\{[\s\S]*?left:\s*3px;/);
     assert.match(themeCss, /\.nd-tabs__header\[data-fade-right="true"\] \.nd-tabs__scroll--right\s*\{[\s\S]*?pointer-events:\s*auto;/);
     const mobileMatch = /@media\s*\(max-width:\s*640px\)\s*\{([\s\S]*)\}\s*$/.exec(themeCss);
@@ -301,6 +303,7 @@ describe('extended Web Components', () => {
       btn.setRect(i * 120, 120);
     });
     tabsEl._updateScrollFades();
+    assert.equal(header.dataset.overflow, 'true');
     assert.equal(header.dataset.fadeLeft, 'false');
     assert.equal(header.dataset.fadeRight, 'true');
 
