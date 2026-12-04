@@ -29,8 +29,28 @@ class NdTabs extends HTMLElement {
     bar.setAttribute('role', 'tablist');
     header.appendChild(bar);
 
+    const scrollLeftButton = document.createElement('button');
+    scrollLeftButton.type = 'button';
+    scrollLeftButton.className = 'nd-tabs__scroll nd-tabs__scroll--left';
+    scrollLeftButton.setAttribute('aria-label', 'Scroll tabs left');
+    scrollLeftButton.tabIndex = -1;
+    scrollLeftButton.textContent = '‹';
+    scrollLeftButton.addEventListener('click', () => this._scrollTabsBy(-1));
+    header.appendChild(scrollLeftButton);
+
+    const scrollRightButton = document.createElement('button');
+    scrollRightButton.type = 'button';
+    scrollRightButton.className = 'nd-tabs__scroll nd-tabs__scroll--right';
+    scrollRightButton.setAttribute('aria-label', 'Scroll tabs right');
+    scrollRightButton.tabIndex = -1;
+    scrollRightButton.textContent = '›';
+    scrollRightButton.addEventListener('click', () => this._scrollTabsBy(1));
+    header.appendChild(scrollRightButton);
+
     this._header = header;
     this._bar = bar;
+    this._scrollLeftButton = scrollLeftButton;
+    this._scrollRightButton = scrollRightButton;
     this._tabs = tabs;
     this._buttons = [];
     this._selectedIndex = 0;
@@ -128,33 +148,50 @@ class NdTabs extends HTMLElement {
   _updateScrollFades() {
     const header = this._header;
     const bar = this._bar;
-    if (!header || !bar) return;
-    const maxScroll = bar.scrollWidth - bar.clientWidth;
-    header.dataset.fadeLeft = String(bar.scrollLeft > 2);
-    header.dataset.fadeRight = String(maxScroll - bar.scrollLeft > 2);
+    if (!header || !bar || !this._buttons?.length) return;
+
+    const barRect = bar.getBoundingClientRect();
+    let contentLeft = Infinity;
+    let contentRight = -Infinity;
+    for (const button of this._buttons) {
+      const rect = button.getBoundingClientRect();
+      contentLeft = Math.min(contentLeft, rect.left);
+      contentRight = Math.max(contentRight, rect.right);
+    }
+    header.dataset.fadeLeft = String(contentLeft < barRect.left - 2);
+    header.dataset.fadeRight = String(contentRight > barRect.right + 2);
+  }
+
+  _scrollTabsBy(direction) {
+    const bar = this._bar;
+    if (!bar) return;
+    const amount = Math.max(96, Math.round(bar.clientWidth * 0.75));
+    this._scrollBarBy(direction * amount, true);
+  }
+
+  _scrollBarBy(delta, smooth = false) {
+    const bar = this._bar;
+    if (!bar || delta === 0) return;
+    if (typeof bar.scrollBy === 'function') {
+      bar.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
+    bar.scrollLeft += delta;
   }
 
   _ensureTabVisible(btn, smooth = false) {
     const bar = this._bar;
     if (!bar || !btn || bar.scrollWidth <= bar.clientWidth) return;
     const pad = 28;
-    const btnLeft = btn.offsetLeft;
-    const btnRight = btnLeft + btn.offsetWidth;
-    const viewLeft = bar.scrollLeft;
-    const viewRight = viewLeft + bar.clientWidth;
-    let target = null;
-    if (btnLeft < viewLeft + pad) {
-      target = Math.max(0, btnLeft - pad);
-    } else if (btnRight > viewRight - pad) {
-      target = btnRight - bar.clientWidth + pad;
+    const barRect = bar.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+    let delta = 0;
+    if (btnRect.left < barRect.left + pad) {
+      delta = btnRect.left - (barRect.left + pad);
+    } else if (btnRect.right > barRect.right - pad) {
+      delta = btnRect.right - (barRect.right - pad);
     }
-    if (target !== null) {
-      if (smooth && typeof bar.scrollTo === 'function') {
-        bar.scrollTo({ left: target, behavior: 'smooth' });
-      } else {
-        bar.scrollLeft = target;
-      }
-    }
+    if (delta !== 0) this._scrollBarBy(delta, smooth);
   }
 
   _findSavedIndex(groupId) {

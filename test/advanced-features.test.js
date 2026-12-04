@@ -183,6 +183,8 @@ describe('extended Web Components', () => {
     assert.match(themeCss, /\.nd-tabs__header\[data-fade-left="true"\]::before,\s*\.nd-tabs__header\[data-fade-right="true"\]::after\s*\{[\s\S]*?opacity:\s*1;/);
     assert.match(themeCss, /\.nd-tabs__bar\s*\{[\s\S]*?flex-wrap:\s*nowrap;[\s\S]*?overflow-x:\s*auto;/);
     assert.match(themeCss, /\.nd-tabs__btn\s*\{[\s\S]*?white-space:\s*nowrap;/);
+    assert.match(themeCss, /\.nd-tabs__scroll--left\s*\{[\s\S]*?left:\s*3px;/);
+    assert.match(themeCss, /\.nd-tabs__header\[data-fade-right="true"\] \.nd-tabs__scroll--right\s*\{[\s\S]*?pointer-events:\s*auto;/);
     const mobileMatch = /@media\s*\(max-width:\s*640px\)\s*\{([\s\S]*)\}\s*$/.exec(themeCss);
     assert.ok(mobileMatch);
     assert.match(mobileMatch[1], /\.nd-tabs__btn\s*\{[\s\S]*?font-size:\s*0\.82rem;/);
@@ -205,11 +207,13 @@ describe('extended Web Components', () => {
         this.children = [];
         this.attrs = new Map();
         this._listeners = new Map();
-        this.scrollLeft = 0;
+        this._scrollLeft = 0;
+        this.rtlScroll = false;
         this.clientWidth = 240;
         this.scrollWidth = 240;
         this.offsetLeft = 0;
         this.offsetWidth = 120;
+        this._rect = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
       }
       getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
       setAttribute(k, v) { this.attrs.set(k, String(v)); }
@@ -223,7 +227,25 @@ describe('extended Web Components', () => {
       }
       removeEventListener(type, fn) { this._listeners.get(type)?.delete(fn); }
       dispatch(type) { for (const fn of this._listeners.get(type) || []) fn(); }
+      get scrollLeft() { return this._scrollLeft; }
+      set scrollLeft(value) {
+        const max = Math.max(0, this.scrollWidth - this.clientWidth);
+        const clamped = this.rtlScroll
+          ? Math.max(-max, Math.min(0, value))
+          : Math.max(0, Math.min(max, value));
+        const delta = clamped - this._scrollLeft;
+        this._scrollLeft = clamped;
+        for (const child of this.children) {
+          child._rect.left -= delta;
+          child._rect.right -= delta;
+        }
+      }
+      getBoundingClientRect() { return this._rect; }
+      setRect(left, width) {
+        this._rect = { left, right: left + width, top: 0, bottom: 20, width, height: 20 };
+      }
       scrollTo({ left }) { this.scrollLeft = left; this.dispatch('scroll'); }
+      scrollBy({ left }) { this.scrollLeft += left; this.dispatch('scroll'); }
     }
 
     const sandbox = {
@@ -272,21 +294,45 @@ describe('extended Web Components', () => {
     // Simulate horizontal overflow across 4 tabs (total width 480 in 240px viewport)
     bar.clientWidth = 240;
     bar.scrollWidth = 480;
+    bar.setRect(0, 240);
     tabsEl._buttons.forEach((btn, i) => {
       btn.offsetLeft = i * 120;
       btn.offsetWidth = 120;
+      btn.setRect(i * 120, 120);
     });
     tabsEl._updateScrollFades();
     assert.equal(header.dataset.fadeLeft, 'false');
     assert.equal(header.dataset.fadeRight, 'true');
 
-    // Selecting the last tab scrolls it into view and hides right fade while showing left fade
-    tabsEl.select(3, true);
-    assert.ok(bar.scrollLeft > 0);
+    // Overflowing tabs expose clickable scroll controls for mouse users
+    assert.equal(tabsEl._scrollLeftButton.textContent, '‹');
+    assert.equal(tabsEl._scrollRightButton.textContent, '›');
+    tabsEl._scrollRightButton.dispatch('click');
+    assert.equal(bar.scrollLeft, 180);
     assert.equal(header.dataset.fadeLeft, 'true');
-    bar.scrollLeft = 240;
-    bar.dispatch('scroll');
+    assert.equal(header.dataset.fadeRight, 'true');
+
+    // Selecting the last tab scrolls it into view and hides right fade while showing left fade
+    bar.scrollLeft = 0;
+    tabsEl.select(3, true);
+    assert.equal(bar.scrollLeft, 240);
+    assert.equal(header.dataset.fadeLeft, 'true');
     assert.equal(header.dataset.fadeRight, 'false');
+
+    // RTL layout starts at the physical right edge and may need negative scrollLeft values
+    bar.rtlScroll = true;
+    bar.scrollLeft = 0;
+    tabsEl._buttons.forEach((btn, i) => {
+      const layoutLeft = 480 - (i + 1) * 120;
+      btn.setRect(layoutLeft - 240, 120);
+    });
+    tabsEl._updateScrollFades();
+    assert.equal(header.dataset.fadeLeft, 'true');
+    assert.equal(header.dataset.fadeRight, 'false');
+    tabsEl.select(3, true);
+    assert.equal(bar.scrollLeft, -240);
+    assert.equal(header.dataset.fadeLeft, 'false');
+    assert.equal(header.dataset.fadeRight, 'true');
 
     // Disconnecting cleans up ResizeObserver, scroll listener, and pending rAF
     tabsEl.disconnectedCallback();
