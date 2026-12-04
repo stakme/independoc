@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { buildSite } from '../src/builder.js';
@@ -174,6 +175,124 @@ describe('extended Web Components', () => {
     assert.match(themeCss, /nd-steps\s*>\s*ol\s*>\s*li/);
     assert.match(themeCss, /\.nd-article nd-file-tree li > p/);
     assert.doesNotMatch(themeCss, /nd-file-tree li:has\(strong:first-child\)/);
+  });
+
+  it('renders nd-tabs as a single-row horizontally scrollable bar with fade hints and active-tab scroll tracking', async () => {
+    const themeCss = await fs.readFile(path.resolve('src/client/theme.css'), 'utf8');
+    assert.match(themeCss, /\.nd-tabs__header\s*\{[\s\S]*?position:\s*relative;/);
+    assert.match(themeCss, /\.nd-tabs__header\[data-fade-left="true"\]::before,\s*\.nd-tabs__header\[data-fade-right="true"\]::after\s*\{[\s\S]*?opacity:\s*1;/);
+    assert.match(themeCss, /\.nd-tabs__bar\s*\{[\s\S]*?flex-wrap:\s*nowrap;[\s\S]*?overflow-x:\s*auto;/);
+    assert.match(themeCss, /\.nd-tabs__btn\s*\{[\s\S]*?white-space:\s*nowrap;/);
+    const mobileMatch = /@media\s*\(max-width:\s*640px\)\s*\{([\s\S]*)\}\s*$/.exec(themeCss);
+    assert.ok(mobileMatch);
+    assert.match(mobileMatch[1], /\.nd-tabs__btn\s*\{[\s\S]*?font-size:\s*0\.82rem;/);
+
+    const componentsJs = await fs.readFile(path.resolve('src/client/components.js'), 'utf8');
+    const registry = new Map();
+    const listeners = new Map();
+    let disconnectedObservers = 0;
+    let canceledRaf = 0;
+
+    class MockElement {
+      constructor(tagName = 'DIV') {
+        this.tagName = tagName.toUpperCase();
+        this.className = '';
+        this.id = '';
+        this.textContent = '';
+        this.hidden = false;
+        this.tabIndex = 0;
+        this.dataset = {};
+        this.children = [];
+        this.attrs = new Map();
+        this._listeners = new Map();
+        this.scrollLeft = 0;
+        this.clientWidth = 240;
+        this.scrollWidth = 240;
+        this.offsetLeft = 0;
+        this.offsetWidth = 120;
+      }
+      getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
+      setAttribute(k, v) { this.attrs.set(k, String(v)); }
+      hasAttribute(k) { return this.attrs.has(k); }
+      appendChild(child) { this.children.push(child); return child; }
+      prepend(child) { this.children.unshift(child); }
+      addEventListener(type, fn) {
+        const set = this._listeners.get(type) || new Set();
+        set.add(fn);
+        this._listeners.set(type, set);
+      }
+      removeEventListener(type, fn) { this._listeners.get(type)?.delete(fn); }
+      dispatch(type) { for (const fn of this._listeners.get(type) || []) fn(); }
+      scrollTo({ left }) { this.scrollLeft = left; this.dispatch('scroll'); }
+    }
+
+    const sandbox = {
+      HTMLElement: MockElement,
+      CustomEvent: class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
+      document: { createElement: (tag) => new MockElement(tag) },
+      customElements: {
+        get: (name) => registry.get(name),
+        define: (name, ctor) => registry.set(name, ctor),
+      },
+      window: {
+        addEventListener: (type, fn) => {
+          const set = listeners.get(type) || new Set();
+          set.add(fn);
+          listeners.set(type, set);
+        },
+        removeEventListener: (type, fn) => listeners.get(type)?.delete(fn),
+        dispatchEvent: () => {},
+      },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      ResizeObserver: class {
+        observe() {}
+        disconnect() { disconnectedObservers += 1; }
+      },
+      requestAnimationFrame: () => 42,
+      cancelAnimationFrame: (id) => { if (id === 42) canceledRaf += 1; },
+    };
+
+    vm.runInNewContext(componentsJs, sandbox);
+    const NdTabs = registry.get('nd-tabs');
+    const tabsEl = new NdTabs('ND-TABS');
+    for (const [label, value] of [['One', 'one'], ['Two', 'two'], ['Three', 'three'], ['Four', 'four']]) {
+      const panel = new MockElement('ND-TAB');
+      panel.setAttribute('label', label);
+      panel.setAttribute('value', value);
+      tabsEl.appendChild(panel);
+    }
+
+    tabsEl.connectedCallback();
+    assert.equal(tabsEl.children[0].className, 'nd-tabs__header');
+    const header = tabsEl._header;
+    const bar = tabsEl._bar;
+    assert.equal(header.children[0], bar);
+    assert.equal(bar.getAttribute('role'), 'tablist');
+
+    // Simulate horizontal overflow across 4 tabs (total width 480 in 240px viewport)
+    bar.clientWidth = 240;
+    bar.scrollWidth = 480;
+    tabsEl._buttons.forEach((btn, i) => {
+      btn.offsetLeft = i * 120;
+      btn.offsetWidth = 120;
+    });
+    tabsEl._updateScrollFades();
+    assert.equal(header.dataset.fadeLeft, 'false');
+    assert.equal(header.dataset.fadeRight, 'true');
+
+    // Selecting the last tab scrolls it into view and hides right fade while showing left fade
+    tabsEl.select(3, true);
+    assert.ok(bar.scrollLeft > 0);
+    assert.equal(header.dataset.fadeLeft, 'true');
+    bar.scrollLeft = 240;
+    bar.dispatch('scroll');
+    assert.equal(header.dataset.fadeRight, 'false');
+
+    // Disconnecting cleans up ResizeObserver, scroll listener, and pending rAF
+    tabsEl.disconnectedCallback();
+    assert.equal(disconnectedObservers, 1);
+    assert.equal(canceledRaf, 1);
+    assert.equal(bar._listeners.get('scroll')?.size || 0, 0);
   });
 });
 
