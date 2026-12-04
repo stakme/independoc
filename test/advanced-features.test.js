@@ -106,6 +106,7 @@ describe('code block line features', () => {
     const mobileBlock = mobileMatch[1];
     assert.match(mobileBlock, /\.nd-code pre code\s*\{[\s\S]*?font-size:\s*0\.75rem;/);
     assert.match(mobileBlock, /\.nd-code--line-numbers \.nd-code__line\s*\{[\s\S]*?padding:\s*0 12px 0 3em;/);
+    assert.match(mobileBlock, /\.nd-code--line-numbers \.nd-code__line::before\s*\{[\s\S]*?width:\s*2\.7em;/);
     assert.match(mobileBlock, /nd-steps > ol > li[\s\S]*?padding-left:\s*2rem;/);
     assert.match(mobileBlock, /nd-file-tree\s*\{[\s\S]*?font-size:\s*0\.75rem;/);
   });

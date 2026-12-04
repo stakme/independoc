@@ -1588,7 +1588,7 @@ nd-file-tree strong {
     padding: 0 12px 0 3em;
   }
   .nd-code--line-numbers .nd-code__line::before {
-    width: 2.2em;
+    width: 2.7em;
   }
   nd-tab {
     padding: 12px;
