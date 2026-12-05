@@ -224,6 +224,46 @@ async function verifyNoJsBuild({ outDirAbs, noJsOutDir, noJsBasePath }) {
   }
 }
 
+async function assertReplaceableOutputDir(outDirAbs) {
+  const existing = await fs.lstat(outDirAbs).catch((err) => {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  });
+  if (existing && !existing.isDirectory()) {
+    throw new Error(
+      `Refusing to replace output path "${outDirAbs}" because it exists and is not a directory.`,
+    );
+  }
+}
+
+async function replaceOutputDir(stagedOutDir, finalOutDirAbs) {
+  await assertReplaceableOutputDir(finalOutDirAbs);
+
+  let backupDir = null;
+  const existing = await fs.lstat(finalOutDirAbs).catch((err) => {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  });
+  if (existing) {
+    backupDir = `${finalOutDirAbs}.bak-pages-${process.pid}-${Date.now()}`;
+    await fs.rename(finalOutDirAbs, backupDir);
+  }
+
+  try {
+    await fs.rename(stagedOutDir, finalOutDirAbs);
+  } catch (err) {
+    if (backupDir) {
+      await fs.rename(backupDir, finalOutDirAbs).catch(() => {});
+      backupDir = null;
+    }
+    throw err;
+  }
+
+  if (backupDir) {
+    await fs.rm(backupDir, { recursive: true, force: true });
+  }
+}
+
 export async function buildPages({
   cwd = process.cwd(),
   basePath = '/',
@@ -233,70 +273,82 @@ export async function buildPages({
 } = {}) {
   const normalizedBase = normalizeBasePath(basePath);
   const noJsBasePath = normalizeBasePath(`${normalizedBase}${noJsDirName}/`);
+  const finalOutDirAbs = path.resolve(cwd, outDir);
+  await assertReplaceableOutputDir(finalOutDirAbs);
 
-  const mainResult = await buildSite({
-    cwd,
-    write: true,
-    overrides: {
-      outDir,
-      basePath: normalizedBase,
-      ...(siteUrl ? { siteUrl } : {}),
-      onBrokenLinks: 'error',
-    },
-  });
+  const outputParent = path.dirname(finalOutDirAbs);
+  await fs.mkdir(outputParent, { recursive: true });
+  const stageRoot = await fs.mkdtemp(path.join(outputParent, '.pages-stage-'));
+  const stagedOutDir = path.join(stageRoot, 'site');
 
-  const outDirAbs = mainResult.config.outDirAbs;
-  const noJsOutDir = path.join(outDirAbs, noJsDirName);
-  const existingNoJs = await fs.lstat(noJsOutDir).catch(() => null);
-  if (existingNoJs) {
-    throw new Error(
-      `Cannot build No-JS preview because "${noJsDirName}" already exists in "${outDirAbs}".`,
-    );
-  }
+  try {
+    const mainResult = await buildSite({
+      cwd,
+      write: true,
+      overrides: {
+        outDir: stagedOutDir,
+        basePath: normalizedBase,
+        ...(siteUrl ? { siteUrl } : {}),
+        onBrokenLinks: 'error',
+      },
+    });
 
-  const noJsResult = await buildSite({
-    cwd,
-    write: true,
-    overrides: {
-      outDir: noJsOutDir,
-      basePath: noJsBasePath,
-      siteUrl: '',
-      seo: { sitemap: false },
-      llmsTxt: { enabled: true, full: false },
-      search: { mode: 'simple' },
-      onBrokenLinks: 'error',
-    },
-  });
+    const outDirAbs = stagedOutDir;
+    const noJsOutDir = path.join(outDirAbs, noJsDirName);
+    const existingNoJs = await fs.lstat(noJsOutDir).catch(() => null);
+    if (existingNoJs) {
+      throw new Error(
+        `Cannot build No-JS preview because "${noJsDirName}" already exists in "${outDirAbs}".`,
+      );
+    }
 
-  await stripJsAndSearchArtifacts(noJsOutDir);
+    const noJsResult = await buildSite({
+      cwd,
+      write: true,
+      overrides: {
+        outDir: noJsOutDir,
+        basePath: noJsBasePath,
+        siteUrl: '',
+        seo: { sitemap: false },
+        llmsTxt: { enabled: true, full: false },
+        search: { mode: 'simple' },
+        onBrokenLinks: 'error',
+      },
+    });
 
-  const noJsHtmlFiles = await listHtmlFiles(noJsOutDir);
-  for (const htmlFile of noJsHtmlFiles) {
-    const relPosix = path.relative(noJsOutDir, htmlFile).split(path.sep).join('/');
-    const original = await fs.readFile(htmlFile, 'utf8');
-    const updated = transformNoJsHtml(original, relPosix, normalizedBase, noJsBasePath);
-    await fs.writeFile(htmlFile, updated, 'utf8');
-  }
+    await stripJsAndSearchArtifacts(noJsOutDir);
 
-  const mainHtmlFiles = await listHtmlFiles(outDirAbs, noJsOutDir);
-  for (const htmlFile of mainHtmlFiles) {
-    const original = await fs.readFile(htmlFile, 'utf8');
-    if (original.includes(NO_JS_LIVE_ORIGIN)) {
-      const updated = rewriteNoJsLinks(original, noJsBasePath);
+    const noJsHtmlFiles = await listHtmlFiles(noJsOutDir);
+    for (const htmlFile of noJsHtmlFiles) {
+      const relPosix = path.relative(noJsOutDir, htmlFile).split(path.sep).join('/');
+      const original = await fs.readFile(htmlFile, 'utf8');
+      const updated = transformNoJsHtml(original, relPosix, normalizedBase, noJsBasePath);
       await fs.writeFile(htmlFile, updated, 'utf8');
     }
+
+    const mainHtmlFiles = await listHtmlFiles(outDirAbs, noJsOutDir);
+    for (const htmlFile of mainHtmlFiles) {
+      const original = await fs.readFile(htmlFile, 'utf8');
+      if (original.includes(NO_JS_LIVE_ORIGIN)) {
+        const updated = rewriteNoJsLinks(original, noJsBasePath);
+        await fs.writeFile(htmlFile, updated, 'utf8');
+      }
+    }
+
+    await verifyNoJsBuild({ outDirAbs, noJsOutDir, noJsBasePath });
+    await replaceOutputDir(stagedOutDir, finalOutDirAbs);
+
+    return {
+      outDirAbs: finalOutDirAbs,
+      noJsOutDir: path.join(finalOutDirAbs, noJsDirName),
+      basePath: normalizedBase,
+      noJsBasePath,
+      mainPageCount: mainResult.pageCount,
+      noJsPageCount: noJsResult.pageCount,
+    };
+  } finally {
+    await fs.rm(stageRoot, { recursive: true, force: true }).catch(() => {});
   }
-
-  await verifyNoJsBuild({ outDirAbs, noJsOutDir, noJsBasePath });
-
-  return {
-    outDirAbs,
-    noJsOutDir,
-    basePath: normalizedBase,
-    noJsBasePath,
-    mainPageCount: mainResult.pageCount,
-    noJsPageCount: noJsResult.pageCount,
-  };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

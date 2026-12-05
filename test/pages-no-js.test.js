@@ -8,6 +8,22 @@ import { buildPages } from '../scripts/build-pages.js';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
+const LEGACY_REDIRECTS = [
+  ['getting-started', '../guides/getting-started/'],
+  ['markdown', '../guides/markdown/'],
+  ['components', '../guides/components/'],
+  ['configuration', '../reference/configuration/'],
+  ['cli-and-api', '../reference/cli-and-api/'],
+  ['guides/zero-dependency-design', '../../design/zero-dependency/'],
+];
+const REDIRECT_CASES = ['', 'en', 'zh'].flatMap((locale) =>
+  LEGACY_REDIRECTS.map(([legacyPath, target]) => ({
+    rel: locale ? `${locale}/${legacyPath}` : legacyPath,
+    target,
+  })),
+);
+const REDIRECT_OUTPUT_RELS = new Set(REDIRECT_CASES.map(({ rel }) => `${rel}/index.html`));
+
 async function withTempDir(fn) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-pages-nojs-'));
   try {
@@ -82,6 +98,20 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
         assert.match(jaNoJsDoc, new RegExp(`href="${result.noJsBasePath.replace(/\//g, '\\/')}guides\\/components\\/"`));
         assert.doesNotMatch(jaNoJsDoc, /href="https:\/\/independoc\.stak\.me\/no-js\//);
 
+        // Legacy documentation URLs redirect to the reorganized pages in both site variants
+        for (const redirectCase of REDIRECT_CASES) {
+          const expectedRefresh = `<meta http-equiv="refresh" content="0; url=${redirectCase.target}">`;
+          const expectedLink = `href="${redirectCase.target}"`;
+          for (const rootDir of [outDir, result.noJsOutDir]) {
+            const redirectHtml = await fs.readFile(
+              path.join(rootDir, ...redirectCase.rel.split('/'), 'index.html'),
+              'utf8',
+            );
+            assert.match(redirectHtml, new RegExp(expectedRefresh.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+            assert.match(redirectHtml, new RegExp(expectedLink.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+          }
+        }
+
         // 2. No-JS mirror file checks
         const noJsFiles = await listAllFiles(result.noJsOutDir);
         const relFiles = noJsFiles.map((f) => path.relative(result.noJsOutDir, f).split(path.sep).join('/'));
@@ -108,12 +138,15 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
 
         for (const htmlFile of htmlFiles) {
           const html = await fs.readFile(htmlFile, 'utf8');
+          const relHtml = path.relative(result.noJsOutDir, htmlFile).split(path.sep).join('/');
           assert.doesNotMatch(html, /<script(?:\s|>|\/)/i, `${htmlFile} must not contain <script>`);
           assert.doesNotMatch(html, /id="nd-search-dialog"/);
           assert.match(html, /<html\b[^>]*\bdata-no-js="true"/);
           assert.match(html, /<meta http-equiv="Content-Security-Policy" content="script-src 'none'">/);
           assert.match(html, /<meta name="robots" content="noindex">/);
-          assert.match(html, /class="nd-callout nd-callout--info nd-nojs-banner"/);
+          if (!REDIRECT_OUTPUT_RELS.has(relHtml)) {
+            assert.match(html, /class="nd-callout nd-callout--info nd-nojs-banner"/);
+          }
           assert.doesNotMatch(html, /\/no-js\/no-js\//);
         }
 
@@ -154,4 +187,27 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
       });
     });
   }
+
+  it('keeps the previous output when No-JS verification fails', async () => {
+    await withTempDir(async (tmp) => {
+      const projectDir = path.join(tmp, 'project');
+      const docsDir = path.join(projectDir, 'docs');
+      const outDir = path.join(tmp, 'dist');
+      await fs.mkdir(docsDir, { recursive: true });
+      await fs.mkdir(outDir, { recursive: true });
+      await fs.writeFile(
+        path.join(docsDir, 'index.md'),
+        '# Home\n\n<a href="https://independoc.stak.me/no-js/missing/">Broken preview</a>\n',
+      );
+      await fs.writeFile(path.join(outDir, 'sentinel.txt'), 'previous good output\n');
+
+      await assert.rejects(
+        () => buildPages({ cwd: projectDir, basePath: '/', outDir }),
+        /Broken No-JS link/,
+      );
+
+      assert.equal(await fs.readFile(path.join(outDir, 'sentinel.txt'), 'utf8'), 'previous good output\n');
+      assert.deepEqual(await fs.readdir(outDir), ['sentinel.txt']);
+    });
+  });
 });
