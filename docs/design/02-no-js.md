@@ -40,14 +40,3 @@ tags: [architecture, no-js]
 | 組み込みコンポーネント（`<nd-*>`） | `<nd-badge>`・`<nd-card-grid>`・`<nd-steps>`・`<nd-file-tree>` は同一表示。`<nd-tab>` / `<nd-callout>` / `<nd-details>` は純 CSS（`attr(...)`）で見出し付き展開表示 | タブ切替・グループ同期・`<nd-details>` 開閉トグル |
 | 独自 Web Components | カスタム要素内のフォールバック HTML / テキストを表示 | `customScripts` による対話 UI へのアップグレード |
 | ローカル全文検索 | `<noscript>` / `data-no-js="true"` で検索ボタンを非表示にし、死にボタンを出さない | `⌘K` / `Ctrl+K` と `<dialog>` による全文検索モーダル |
-
-## `/no-js/` ライブプレビューの仕組み
-
-このサイトの GitHub Pages ビルド（`scripts/build-pages.js`）では、通常のサイトを `dist/` に出力したうえで、同じ Markdown ソースを `--base /no-js/` 相当の設定で `dist/no-js/` にもビルドし、次の処理を行っています。
-
-1. `dist/no-js/` 配下のすべての `.js` / `.mjs` ファイルおよび検索インデックス JSON を削除します。
-2. 各 HTML の `<head>` にあるテーマ初期化インライン `<script>` と末尾の `<script type="module">`、`<dialog id="nd-search-dialog">` を除去します。
-3. `<html>` に `data-no-js="true"` を付与し、`<meta http-equiv="Content-Security-Policy" content="script-src 'none'">` と `<meta name="robots" content="noindex">` を追加します。
-4. 各ページ先頭に、通常版サイトの同じページへ戻る案内バナーを挿入します。
-
-`<noscript>` と `data-no-js="true"` の CSS ルールにより、JS が無い環境では検索ボタン・テーマ手動切替ボタン・コードコピーボタンを非表示にし、操作できない UI が残らないようにしています。

@@ -41,14 +41,3 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/des
 | 内置组件（`<nd-*>`） | `<nd-badge>`、`<nd-card-grid>`、`<nd-steps>`、`<nd-file-tree>` 样式完全一致；`<nd-tab>` / `<nd-callout>` / `<nd-details>` 通过 CSS `attr(...)` 展示标题并展开内容 | 选项卡交互切换、跨实例同步及 `<nd-details>` 折叠控制 |
 | 自定义 Web Components | 显示元素内部编写的静态回退内容 | 通过 `customScripts` 升级为交互式 Custom Elements |
 | 本地全文搜索 | 通过 `<noscript>` 与 `data-no-js="true"` 隐藏搜索按钮，不显示无效控件 | `⌘K` / `Ctrl+K` 唤醒 `<dialog>` 搜索框 |
-
-## `/no-js/` 实时预览构建方式
-
-在 GitHub Pages 构建脚本（`scripts/build-pages.js`）中，会先向 `dist/` 输出标准站点，再使用同一份 Markdown 源码以 `/no-js/` 为基路径构建 `dist/no-js/`，并执行以下处理：
-
-1. 删除 `dist/no-js/` 下的全部 `.js` / `.mjs` 文件以及搜索索引 JSON 文件。
-2. 移除每个 HTML 页面中的 `<script>` 标签和 `<dialog id="nd-search-dialog">` 元素。
-3. 为 `<html>` 添加 `data-no-js="true"`，并注入 `<meta http-equiv="Content-Security-Policy" content="script-src 'none'">` 与 `<meta name="robots" content="noindex">`。
-4. 在每篇文章顶部插入提示横幅，方便一键跳转回标准站点对应的同一页面。
-
-结合 `<noscript>` 与 `html[data-no-js="true"]` CSS 规则，搜索、手动主题切换和代码复制按钮在无 JS 环境下会自动隐藏，避免出现无法点击的空控件。
