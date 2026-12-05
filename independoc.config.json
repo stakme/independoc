@@ -33,7 +33,8 @@
   },
   "nav": [
     { "label": "はじめに", "href": "/getting-started/" },
-    { "label": "記法・サンプル", "href": "/markdown-and-components/" },
+    { "label": "Markdown", "href": "/markdown/" },
+    { "label": "コンポーネント", "href": "/components/" },
     { "label": "設定", "href": "/configuration/" },
     { "label": "タグ", "href": "/tags/" },
     { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
@@ -54,7 +55,8 @@
         "footer": "Built with independoc.",
         "nav": [
           { "label": "はじめに", "href": "/getting-started/" },
-          { "label": "記法・サンプル", "href": "/markdown-and-components/" },
+          { "label": "Markdown", "href": "/markdown/" },
+          { "label": "コンポーネント", "href": "/components/" },
           { "label": "設定", "href": "/configuration/" },
           { "label": "タグ", "href": "/tags/" },
           { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
@@ -70,7 +72,8 @@
         "footer": "Built with independoc.",
         "nav": [
           { "label": "Getting Started", "href": "/getting-started/" },
-          { "label": "Syntax & Samples", "href": "/markdown-and-components/" },
+          { "label": "Markdown", "href": "/markdown/" },
+          { "label": "Components", "href": "/components/" },
           { "label": "Configuration", "href": "/configuration/" },
           { "label": "Tags", "href": "/tags/" },
           { "label": "Guides", "href": "/guides/zero-dependency-design/" },
@@ -86,7 +89,8 @@
         "footer": "由 independoc 构建。",
         "nav": [
           { "label": "快速开始", "href": "/getting-started/" },
-          { "label": "语法与示例", "href": "/markdown-and-components/" },
+          { "label": "Markdown", "href": "/markdown/" },
+          { "label": "组件", "href": "/components/" },
           { "label": "配置", "href": "/configuration/" },
           { "label": "标签", "href": "/tags/" },
           { "label": "指南", "href": "/guides/zero-dependency-design/" },

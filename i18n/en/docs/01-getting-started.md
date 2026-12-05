@@ -90,8 +90,9 @@ Files under `docs/` map directly to the sidebar hierarchy and trailing-slash URL
 docs/
   index.md                          -> /
   01-getting-started.md             -> /getting-started/
-  02-markdown-and-components.md     -> /markdown-and-components/
-  03-configuration.md               -> /configuration/
+  02-markdown.md                    -> /markdown/
+  03-components.md                  -> /components/
+  04-configuration.md               -> /configuration/
   guides/
     _category.json                  # Category label, order, and initial collapse state
     01-zero-dependency-design.md    -> /guides/zero-dependency-design/
@@ -105,7 +106,7 @@ independoc.config.json              # Site configuration
 
 - **Numeric prefix stripping**: Prefixes like `01-` in `01-getting-started.md` control ordering and are removed from output URLs.
 - **Index pages**: `index.md` (or `README.md`) maps to the directory root URL.
-- **Relative `.md` link rewriting**: Links such as `[Configuration Reference](./03-configuration.md)` are rewritten at build time with `basePath` and locale prefixes.
+- **Relative `.md` link rewriting**: Links such as `[Configuration Reference](./04-configuration.md)` are rewritten at build time with `basePath` and locale prefixes.
 - **Draft exclusion**: Pages with `draft: true` in Frontmatter are excluded from builds, search indexes, and `llms.txt` unless `--include-drafts` is passed.
 
-For supported syntax and built-in component examples, see [Markdown & Component Samples](./02-markdown-and-components.md).
+For supported Markdown syntax and syntax-highlighting details, see [Markdown Support](./02-markdown.md). For built-in `<nd-*>` UI elements, see [Built-in Components](./03-components.md).

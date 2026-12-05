@@ -1,6 +1,6 @@
 ---
 title: 設定リファレンス
-sidebar_position: 3
+sidebar_position: 4
 description: independoc.config.json、Frontmatter、_category.json の全設定項目
 tags: [configuration, i18n, seo, versioning]
 ---
@@ -78,7 +78,7 @@ sidebar_hidden: false
 ```json title="docs/guides/_category.json"
 {
   "label": "設計・運用ガイド",
-  "position": 5,
+  "position": 6,
   "collapsed": false
 }
 ```

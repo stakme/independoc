@@ -34,9 +34,10 @@ See [Zero-Dependency Design](./guides/01-zero-dependency-design.md) for details.
 ## Documentation
 
 - [Quick Start](./01-getting-started.md) — Requirements, `init` / `serve` / `build` / `check` commands, and directory conventions
-- [Markdown & Component Samples](./02-markdown-and-components.md) — Supported Markdown syntax and built-in Web Components examples
-- [Configuration Reference](./03-configuration.md) — `independoc.config.json`, Frontmatter, i18n, tags, SEO, and versioning options
-- [CLI & API](./04-cli-and-api.md) — CLI flags, version snapshots, and Node.js ESM API
+- [Markdown Support](./02-markdown.md) — Supported Markdown syntax, syntax highlighting and CSS internals, and unsupported syntax
+- [Built-in Components](./03-components.md) — Built-in Web Components (`<nd-tabs>`, `<nd-callout>`, `<nd-card-grid>`, etc.) and samples
+- [Configuration Reference](./04-configuration.md) — `independoc.config.json`, Frontmatter, i18n, tags, SEO, and versioning options
+- [CLI & API](./05-cli-and-api.md) — CLI flags, version snapshots, and Node.js ESM API
 - [Zero-Dependency Design](./guides/01-zero-dependency-design.md) — Dependency-free architecture and build/server safeguards
 - [Custom Web Components Guide](./guides/02-custom-components.md) — Adding custom elements with a vanilla JS file and a working example
 - [Deploy to GitHub Pages & Static Hosts](./guides/03-deployment.md) — GitHub Actions workflow and static hosting setup
