@@ -7,7 +7,8 @@ import vm from 'node:vm';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { buildSite } from '../src/builder.js';
-import { resolveMessages } from '../src/i18n.js';
+import { loadConfig } from '../src/config.js';
+import { normalizeI18nConfig, resolveMessages } from '../src/i18n.js';
 import { renderMarkdown, parseLineRanges } from '../src/markdown.js';
 import { htmlToPlainText } from '../src/search.js';
 
@@ -1063,3 +1064,108 @@ describe('llms.txt and llms-full.txt', () => {
     });
   });
 });
+
+describe('footer configuration and validation', () => {
+  it('omits the footer by default and renders it when configured with a string', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({ title: 'Docs' }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      const defaultHtml = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
+      assert.doesNotMatch(defaultHtml, /<footer class="nd-footer">/);
+      assert.doesNotMatch(defaultHtml, /Built with/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({ title: 'Docs', footer: '© 2026 Example' }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      const customHtml = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
+      assert.match(customHtml, /<footer class="nd-footer">© 2026 Example<\/footer>/);
+    });
+  });
+
+  it('disables the footer globally and per locale when set to false, null, or empty string', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# JA',
+        'i18n/en/docs/index.md': '# EN',
+        'i18n/zh/docs/index.md': '# ZH',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          lang: 'ja',
+          footer: false,
+        }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          lang: 'ja',
+          footer: 'Global Footer',
+          i18n: {
+            defaultLocale: 'ja',
+            locales: ['ja', 'en', 'zh'],
+            localeConfigs: {
+              ja: { label: '日本語', footer: false },
+              en: { label: 'English', footer: null },
+              zh: { label: '中文', footer: '' },
+            },
+          },
+        }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'zh', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          footer: null,
+        }),
+      });
+      const loadedNull = await loadConfig({ cwd: tmp });
+      assert.equal(loadedNull.footer, '');
+    });
+  });
+
+  it('rejects non-string/non-null/non-false footer values in config and localeConfigs', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({ title: 'Docs', footer: 123 }),
+      });
+      await assert.rejects(() => loadConfig({ cwd: tmp }), /Invalid config footer/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({ title: 'Docs', footer: { text: 'bad' } }),
+      });
+      await assert.rejects(() => loadConfig({ cwd: tmp }), /Invalid config footer/);
+
+      assert.throws(
+        () =>
+          normalizeI18nConfig({
+            cwd: tmp,
+            docsDir: 'docs',
+            title: 'Docs',
+            tagline: '',
+            footer: '',
+            lang: 'en',
+            i18n: {
+              defaultLocale: 'en',
+              locales: ['en'],
+              localeConfigs: {
+                en: { footer: 42 },
+              },
+            },
+          }),
+        /Invalid i18n\.localeConfigs\.en\.footer/,
+      );
+    });
+  });
+});
+

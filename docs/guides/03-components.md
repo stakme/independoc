@@ -21,13 +21,15 @@ tags: [web-components, components]
 
 | コンポーネント | 用途 | 主な属性 | JS 無効時の挙動 |
 |---|---|---|---|
-| `<nd-tabs>` / `<nd-tab>` | タブ切替 UI | `group-id` / `label`, `value`, `default` | 各タブの内容を縦に並べて表示 |
-| `<nd-callout>` | コンポーネント形式のコールアウト | `type`, `title` | 枠線・背景色付きボックスとして表示（`title` 属性描画には JS を使用） |
+| `<nd-tabs>` / `<nd-tab>` | タブ切替 UI | `group-id` / `label`, `value`, `default` | 各タブの内容に `label` 見出しを付けて縦に並べて表示（CSS のみ） |
+| `<nd-callout>` | コンポーネント形式のコールアウト | `type`, `title` | 枠線・背景色と `title` 属性の見出しを表示（CSS のみ） |
 | `<nd-badge>` | インラインバッジ | `variant` | CSS のみで同一表示 |
-| `<nd-details>` | 折りたたみパネル | `summary`, `open` | 内容を展開した状態で表示 |
+| `<nd-details>` | 折りたたみパネル | `summary`, `open` | `summary` 見出し付きで内容を展開表示（CSS のみ） |
 | `<nd-card-grid>` / `<nd-card>` | カードレイアウト | `cols` / `title`, `href` | ビルド時に HTML 展開済みのため同一表示 |
 | `<nd-steps>` | 番号付き手順ステップ | — | CSS カウンタのみで同一表示 |
 | `<nd-file-tree>` | ディレクトリ構成ツリー | — | CSS のみで同一表示（非対応環境でも通常リストとして可読） |
+
+このページ自体を JavaScript なしで表示した状態は [No-JS プレビュー（組み込みコンポーネント）](https://independoc.stak.me/no-js/guides/components/) で確認できます。
 
 ## タブ（`<nd-tabs>` / `<nd-tab>`）
 
@@ -174,7 +176,7 @@ JavaScript 不要でビルド時に静的 `<aside>` へ変換し、多言語の�
   <nd-card title="Markdown サポート" href="./02-markdown.md">
     対応 Markdown 記法とシンタックスハイライト・CSS の仕組み。
   </nd-card>
-  <nd-card title="設定リファレンス" href="./04-configuration.md">
+  <nd-card title="設定リファレンス" href="../reference/01-configuration.md">
     `independoc.config.json` と Frontmatter の設定項目一覧。
   </nd-card>
 </nd-card-grid>
@@ -186,7 +188,7 @@ JavaScript 不要でビルド時に静的 `<aside>` へ変換し、多言語の�
   <nd-card title="Markdown サポート" href="./02-markdown.md">
     対応 Markdown 記法とシンタックスハイライト・CSS の仕組み。
   </nd-card>
-  <nd-card title="設定リファレンス" href="./04-configuration.md">
+  <nd-card title="設定リファレンス" href="../reference/01-configuration.md">
     `independoc.config.json` と Frontmatter の設定項目一覧。
   </nd-card>
 </nd-card-grid>
@@ -241,7 +243,10 @@ JavaScript 不要でビルド時に静的 `<aside>` へ変換し、多言語の�
   - **index.md** トップページ
   - guides/
     - `_category.json`
-    - 01-zero-dependency-design.md
+    - 01-getting-started.md
+  - design/
+    - `_category.json`
+    - 01-zero-dependency.md
 - independoc.config.json
 </nd-file-tree>
 ```
@@ -253,10 +258,13 @@ JavaScript 不要でビルド時に静的 `<aside>` へ変換し、多言語の�
   - **index.md** トップページ
   - guides/
     - `_category.json`
-    - 01-zero-dependency-design.md
+    - 01-getting-started.md
+  - design/
+    - `_category.json`
+    - 01-zero-dependency.md
 - independoc.config.json
 </nd-file-tree>
 
 ## 独自 Web Components の追加
 
-組み込みコンポーネント以外に独自の対話 UI を追加したい場合は、バニラ JS の Custom Elements を `static/` に配置して `customScripts` に登録するだけで利用できます。手順と動作例は [独自 Web Components の作り方](./guides/02-custom-components.md) を参照してください。
+組み込みコンポーネント以外に独自の対話 UI を追加したい場合は、バニラ JS の Custom Elements を `static/` に配置して `customScripts` に登録するだけで利用できます。手順と動作例は [独自 Web Components の作り方](./04-custom-components.md) を参照してください。

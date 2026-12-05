@@ -302,7 +302,7 @@ export function renderPage({
     ...config,
     title: ctx.locale?.title || config.title,
     tagline: ctx.locale?.tagline || config.tagline,
-    footer: ctx.locale?.footer ?? config.footer,
+    footer: ctx.locale && Object.hasOwn(ctx.locale, 'footer') ? ctx.locale.footer : config.footer,
     nav: ctx.locale?.nav || config.nav,
   };
   const pageTitle = page.route === ctx.routePrefix ? localizedConfig.title : `${page.title} | ${localizedConfig.title}`;
@@ -333,8 +333,9 @@ export function renderPage({
   const sidebarHtml = renderSidebarNodes(sidebar, page.route, basePath);
   const tocHtml = renderToc(page.headings, messages);
   const paginationHtml = renderPagination(nav, basePath, messages);
-  const footerHtml = localizedConfig.footer
-    ? `<footer class="nd-footer">${escapeHtml(localizedConfig.footer)}</footer>`
+  const footerText = typeof localizedConfig.footer === 'string' ? localizedConfig.footer.trim() : '';
+  const footerHtml = footerText
+    ? `<footer class="nd-footer">${escapeHtml(footerText)}</footer>`
     : '';
 
   const hasH1 = /^<h1[\s>]/i.test(page.html.trim());
@@ -383,6 +384,7 @@ export function renderPage({
   <script>${THEME_INIT_SCRIPT}</script>
   <link rel="stylesheet" href="${escapeHtml(themeCssHref)}">
   ${customCssLink}
+  <noscript><style>#nd-search-open,#nd-theme-toggle,.nd-copy-btn{display:none!important}</style></noscript>
 </head>
 <body>
   <a class="nd-skip-link" href="#nd-content">${escapeHtml(messages.skipToContent)}</a>

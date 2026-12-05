@@ -1,9 +1,9 @@
 ---
 title: CLI 与 API
-sidebar_position: 5
+sidebar_position: 2
 description: independoc 命令行工具选项列表与 Node.js ESM 编程 API
 tags: [cli, api, 版本管理]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/05-cli-and-api.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/reference/02-cli-and-api.md
 ---
 
 # CLI 与 API

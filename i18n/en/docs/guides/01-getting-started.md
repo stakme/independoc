@@ -3,7 +3,7 @@ title: Quick Start
 sidebar_position: 1
 description: Requirements, core commands, directory layout, and URL rules for independoc
 tags: [getting-started, cli]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/01-getting-started.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/01-getting-started.md
 ---
 
 # Quick Start
@@ -89,14 +89,18 @@ Files under `docs/` map directly to the sidebar hierarchy and trailing-slash URL
 ```text
 docs/
   index.md                          -> /
-  01-getting-started.md             -> /getting-started/
-  02-markdown.md                    -> /markdown/
-  03-components.md                  -> /components/
-  04-configuration.md               -> /configuration/
   guides/
     _category.json                  # Category label, order, and initial collapse state
-    01-zero-dependency-design.md    -> /guides/zero-dependency-design/
-    03-deployment.md                -> /guides/deployment/
+    01-getting-started.md           -> /guides/getting-started/
+    02-markdown.md                  -> /guides/markdown/
+    03-components.md                -> /guides/components/
+  reference/
+    _category.json
+    01-configuration.md             -> /reference/configuration/
+    02-cli-and-api.md               -> /reference/cli-and-api/
+  design/
+    _category.json
+    01-zero-dependency.md           -> /design/zero-dependency/
 i18n/
   en/docs/                          -> /en/...
   zh/docs/                          -> /zh/...
@@ -106,7 +110,7 @@ independoc.config.json              # Site configuration
 
 - **Numeric prefix stripping**: Prefixes like `01-` in `01-getting-started.md` control ordering and are removed from output URLs.
 - **Index pages**: `index.md` (or `README.md`) maps to the directory root URL.
-- **Relative `.md` link rewriting**: Links such as `[Configuration Reference](./04-configuration.md)` are rewritten at build time with `basePath` and locale prefixes.
+- **Relative `.md` link rewriting**: Links such as `[Configuration Reference](../reference/01-configuration.md)` are rewritten at build time with `basePath` and locale prefixes.
 - **Draft exclusion**: Pages with `draft: true` in Frontmatter are excluded from builds, search indexes, and `llms.txt` unless `--include-drafts` is passed.
 
 For supported Markdown syntax and syntax-highlighting details, see [Markdown Support](./02-markdown.md). For built-in `<nd-*>` UI elements, see [Built-in Components](./03-components.md).

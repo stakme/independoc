@@ -1,19 +1,21 @@
 ---
-title: 独自 Web Components の作り方
-sidebar_position: 2
-description: バニラ JS 1 ファイルで独自の対話コンポーネントを Markdown に埋め込む手順
+title: Custom Web Components Guide
+sidebar_label: Custom Web Components
+sidebar_position: 4
+description: How to embed interactive custom components in Markdown with a single vanilla JS file
 tags: [web-components, guide]
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/04-custom-components.md
 ---
 
-# 独自 Web Components の作り方
+# Custom Web Components Guide
 
-`independoc` では、ブラウザ標準の Custom Elements を使って、独自のインタラクティブなコンポーネントを Markdown 内にそのまま埋め込めます。
+With `independoc`, you can embed custom interactive UI components directly in Markdown using standard browser Custom Elements.
 
-## 追加手順
+## Steps
 
-### 1. `static/` に Custom Element を配置する
+### 1. Place a Custom Element in `static/`
 
-タグ名にはハイフン（`-`）を含めます（HTML 標準仕様）。
+Custom element tag names must contain a hyphen (`-`) per the HTML specification.
 
 ```js title="static/hello-counter.js" {1,9,20,33} showLineNumbers
 class HelloCounter extends HTMLElement {
@@ -64,7 +66,7 @@ if (!customElements.get('hello-counter')) {
 }
 ```
 
-### 2. `independoc.config.json` に登録する
+### 2. Register it in `independoc.config.json`
 
 ```json title="independoc.config.json" {2}
 {
@@ -72,20 +74,20 @@ if (!customElements.get('hello-counter')) {
 }
 ```
 
-### 3. Markdown に記述する
+### 3. Use it in Markdown
 
 ```markdown
-<hello-counter start="1" label="クリック回数" reset-label="リセット">
-  <p>JavaScript が無効な環境では、このフォールバック説明文が表示されます。</p>
+<hello-counter start="1" label="Clicks" reset-label="Reset">
+  <p>When JavaScript is disabled, this fallback text is displayed as-is.</p>
 </hello-counter>
 ```
 
-## 動作例（`<hello-counter>`）
+## Example (`<hello-counter>`)
 
-このサイトでも `static/hello-counter.js` を読み込んでおり、以下の要素が動作します。
+This site loads `static/hello-counter.js` and renders the element below.
 
-<hello-counter start="1" label="クリック回数" reset-label="リセット">
-  <p>JavaScript が無効な環境では、このフォールバック説明文が表示されます。</p>
+<hello-counter start="1" label="Clicks" reset-label="Reset">
+  <p>When JavaScript is disabled, this fallback text is displayed as-is.</p>
 </hello-counter>
 
-カスタム要素の内側に通常のテキストや表をフォールバックとして書いておくと、JavaScript が無効なブラウザ、クローラー、ローカル全文検索インデックスにも内容が含まれます。
+Including plain text or a static table inside your custom element as fallback content keeps that content available to browsers without JavaScript, crawlers, and the local full-text search index. You can inspect this fallback directly in the [No-JS Live Preview (Custom Web Components)](https://independoc.stak.me/no-js/en/guides/custom-components/).

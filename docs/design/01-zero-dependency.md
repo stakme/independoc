@@ -27,7 +27,7 @@ tags: [architecture, zero-dependency]
 
 - **Markdown**: 見出し、段落、リスト、コードブロック、表、Admonitions などの通常の文書記述に使う
 - **HTML / Web Components**: タブ、カード、手順リスト、折りたたみ、独自の対話 UI が必要な箇所だけ直接記述する
-- 組み込みの `components.js` は `<nd-*>` を含むページでのみ読み込まれ、独自のカスタム要素も `static/` に JS ファイルを 1 つ置くだけで追加できます（[独自 Web Components の作り方](./02-custom-components.md)）
+- 組み込みの `components.js` は `<nd-*>` を含むページのみ読み込まれ、独自のカスタム要素も `static/` に JS ファイルを 1 つ置くだけで追加できます（[独自 Web Components の作り方](../guides/04-custom-components.md)）
 
 ## 3. 各レイヤーの構成
 
@@ -42,6 +42,8 @@ tags: [architecture, zero-dependency]
 - **本文・見出し・目次・シンタックスハイライト・Admonitions・パンくずリスト・タグ一覧**: ビルド時に静的 HTML として出力します。
 - **サイドバーカテゴリ開閉と言語／バージョン切替**: 標準の `<details>` / `<summary>` と通常の `<a href>` リンクで動作します。
 - **モバイルのサイドバードロワー**: 非表示チェックボックスと `<label>`、CSS だけで開閉・背景クリック閉じを実装しています。
+
+組み込みコンポーネントのフォールバックや、実際に `<script>` タグを一切出力しないライブプレビューについては [JavaScript なしでの動作](./02-no-js.md) を参照してください。
 
 ## 5. ビルドと開発サーバーの安全策
 

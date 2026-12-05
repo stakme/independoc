@@ -175,6 +175,12 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
     }
   }
 
+  if (merged.footer === null || merged.footer === false || merged.footer === undefined) {
+    merged.footer = '';
+  } else if (typeof merged.footer !== 'string') {
+    throw new Error('Invalid config footer: expected a string, false, or null.');
+  }
+
   if (merged.bottomLink !== null && (typeof merged.bottomLink !== 'object' || Array.isArray(merged.bottomLink))) {
     throw new Error('Invalid config bottomLink: expected an object with label and href, or null.');
   }

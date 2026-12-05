@@ -1,6 +1,7 @@
 ---
 title: GitHub Pages・静的ホスティングへのデプロイ
-sidebar_position: 3
+sidebar_label: デプロイ
+sidebar_position: 5
 description: GitHub Actions を使った GitHub Pages 公開と各種静的ホスティング手順
 tags: [deployment, github-pages, seo]
 ---
@@ -80,6 +81,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 ```
+
+このリポジトリ自身の公開ワークフローでは、上記の標準ビルドに加えて `scripts/build-pages.js` を実行し、同じドキュメントを `/no-js/` 配下にも JavaScript なしで配信しています（詳細は [JavaScript なしでの動作](../design/02-no-js.md) を参照）。
 
 ## その他の静的ホスティング
 

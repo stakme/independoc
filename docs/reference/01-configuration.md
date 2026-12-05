@@ -1,6 +1,6 @@
 ---
 title: 設定リファレンス
-sidebar_position: 4
+sidebar_position: 1
 description: independoc.config.json、Frontmatter、_category.json の全設定項目
 tags: [configuration, i18n, seo, versioning]
 ---
@@ -25,10 +25,9 @@ tags: [configuration, i18n, seo, versioning]
   "customScripts": ["/hello-counter.js"],
   "showLastUpdated": true,
   "nav": [
-    { "label": "はじめに", "href": "/getting-started/" },
+    { "label": "使い方", "href": "/guides/getting-started/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
-  ],
-  "footer": "Built with independoc."
+  ]
 }
 ```
 
@@ -45,7 +44,7 @@ tags: [configuration, i18n, seo, versioning]
 | `includeDrafts` | `boolean` | `false` | `draft: true` のページを出力対象に含めるかどうか |
 | `search.mode` | `"simple" \| "sharded"` | `"simple"` | 静的全文検索インデックスの配信方式 |
 | `nav` | `Array<{ label, href }>` | `[]` | 上部ナビゲーションバーのリンク一覧 |
-| `footer` | `string` | `""` | 記事下部に表示するフッター文字列 |
+| `footer` | `string \| false \| null` | `""` | 記事最下部に表示する任意のフッター文字列（既定は非表示。文字列指定時のみ表示し、`""` / `false` / `null` で全体またはロケール単位の無効化が可能） |
 | `bottomLink` | `{ label, href } \| null` | `null` | ページネーション下部に表示する任意リンク |
 | `customCss` | `string` | `""` | 追加読み込むカスタム CSS のパス（`static/` 配下など） |
 | `customScripts` | `string[]` | `[]` | 独自 Web Components 等を読み込む ESM スクリプトパス配列 |
@@ -77,8 +76,8 @@ sidebar_hidden: false
 
 ```json title="docs/guides/_category.json"
 {
-  "label": "設計・運用ガイド",
-  "position": 6,
+  "label": "使い方",
+  "position": 1,
   "collapsed": false
 }
 ```
@@ -175,21 +174,21 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
         "htmlLang": "ja",
         "docsDir": "docs",
         "title": "independoc",
-        "nav": [{ "label": "はじめに", "href": "/getting-started/" }]
+        "nav": [{ "label": "使い方", "href": "/guides/getting-started/" }]
       },
       "en": {
         "label": "English",
         "htmlLang": "en",
         "docsDir": "i18n/en/docs",
         "title": "independoc",
-        "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
+        "nav": [{ "label": "Guides", "href": "/guides/getting-started/" }]
       },
       "zh": {
         "label": "中文",
         "htmlLang": "zh-CN",
         "docsDir": "i18n/zh/docs",
         "title": "independoc",
-        "nav": [{ "label": "快速开始", "href": "/getting-started/" }]
+        "nav": [{ "label": "使用指南", "href": "/guides/getting-started/" }]
       }
     }
   }

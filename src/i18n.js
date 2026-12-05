@@ -226,6 +226,7 @@ export function joinUrlPrefix(prefix, urlPath) {
  */
 export function normalizeI18nConfig(config) {
   const raw = config.i18n;
+  const defaultFooter = config.footer === null || config.footer === false || config.footer === undefined ? '' : config.footer;
   if (!raw) {
     return {
       enabled: false,
@@ -242,7 +243,7 @@ export function normalizeI18nConfig(config) {
           docsDirAbs: path.resolve(config.cwd, config.docsDir),
           title: config.title,
           tagline: config.tagline,
-          footer: config.footer,
+          footer: defaultFooter,
           nav: config.nav || [],
           messages: resolveMessages(config.lang || 'en'),
           editBaseUrl: '',
@@ -271,6 +272,16 @@ export function normalizeI18nConfig(config) {
     const docsDirRel = lc.docsDir || (isDefault ? config.docsDir : path.posix.join('i18n', locale, 'docs'));
     const prefixed = !isDefault || raw.prefixDefaultLocale === true;
     const htmlLang = lc.htmlLang || (isDefault ? config.lang || locale : locale);
+    let localeFooter = defaultFooter;
+    if (Object.hasOwn(lc, 'footer')) {
+      if (lc.footer === null || lc.footer === false || lc.footer === undefined) {
+        localeFooter = '';
+      } else if (typeof lc.footer === 'string') {
+        localeFooter = lc.footer;
+      } else {
+        throw new Error(`Invalid i18n.localeConfigs.${locale}.footer: expected a string, false, or null.`);
+      }
+    }
     locales.push({
       locale,
       label: lc.label || locale,
@@ -283,7 +294,7 @@ export function normalizeI18nConfig(config) {
       docsDirAbs: path.resolve(config.cwd, docsDirRel),
       title: lc.title || config.title,
       tagline: lc.tagline || config.tagline,
-      footer: lc.footer ?? config.footer,
+      footer: localeFooter,
       nav: Array.isArray(lc.nav) ? lc.nav : config.nav || [],
       messages: resolveMessages(htmlLang, lc.messages),
       editBaseUrl: validateEditBaseUrl(lc.editBaseUrl, `i18n.localeConfigs.${locale}.editBaseUrl`),

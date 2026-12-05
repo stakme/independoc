@@ -1,9 +1,9 @@
 ---
 title: CLI & API
-sidebar_position: 5
+sidebar_position: 2
 description: independoc CLI commands, flags, and Node.js ESM programmatic API
 tags: [cli, api, versioning]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/05-cli-and-api.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/reference/02-cli-and-api.md
 ---
 
 # CLI & API

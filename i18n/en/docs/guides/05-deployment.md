@@ -1,9 +1,10 @@
 ---
 title: Deploy to GitHub Pages & Static Hosts
-sidebar_position: 3
+sidebar_label: Deployment
+sidebar_position: 5
 description: GitHub Pages deployment with GitHub Actions and other static hosting setups
 tags: [deployment, github-pages, seo]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/03-deployment.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/05-deployment.md
 ---
 
 # Deploy to GitHub Pages & Static Hosts
@@ -81,6 +82,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 ```
+
+In this repository's own workflow, `scripts/build-pages.js` runs on top of the standard build shown above to also serve a zero-script mirror under `/no-js/` (see [No-JS Behavior](../design/02-no-js.md)).
 
 ## Other Static Hosts
 

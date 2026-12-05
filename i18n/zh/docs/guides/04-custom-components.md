@@ -1,9 +1,10 @@
 ---
 title: 自定义 Web Components 指南
-sidebar_position: 2
+sidebar_label: 自定义 Web Components
+sidebar_position: 4
 description: 使用单个原生 JS 文件在 Markdown 中嵌入自定义交互组件的步骤
 tags: [web-components, 指南]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/02-custom-components.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/04-custom-components.md
 ---
 
 # 自定义 Web Components 指南
@@ -89,4 +90,4 @@ if (!customElements.get('hello-counter')) {
   <p>在禁用 JavaScript 的环境中，这段回退文本会原样显示。</p>
 </hello-counter>
 
-在自定义元素内部放置普通文本或静态表格作为回退内容，可确保禁用 JS 的浏览器、爬虫以及本地全文搜索索引都能读取对应信息。
+在自定义元素内部放置普通文本或静态表格作为回退内容，可确保禁用 JS 的浏览器、爬虫以及本地全文搜索索引都能读取对应信息。可在 [No-JS 实时预览（自定义 Web Components）](https://independoc.stak.me/no-js/zh/guides/custom-components/) 中直接查看上述回退效果。

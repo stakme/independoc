@@ -32,15 +32,12 @@
     "href": "https://github.com/stakme/independoc"
   },
   "nav": [
-    { "label": "はじめに", "href": "/getting-started/" },
-    { "label": "Markdown", "href": "/markdown/" },
-    { "label": "コンポーネント", "href": "/components/" },
-    { "label": "設定", "href": "/configuration/" },
+    { "label": "使い方", "href": "/guides/getting-started/" },
+    { "label": "リファレンス", "href": "/reference/configuration/" },
+    { "label": "設計", "href": "/design/zero-dependency/" },
     { "label": "タグ", "href": "/tags/" },
-    { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "Built with independoc.",
   "i18n": {
     "defaultLocale": "ja",
     "locales": ["ja", "en", "zh"],
@@ -52,14 +49,11 @@
         "htmlLang": "ja",
         "title": "independoc",
         "tagline": "外部パッケージ依存なしで動作する静的ドキュメントサイトジェネレータ",
-        "footer": "Built with independoc.",
         "nav": [
-          { "label": "はじめに", "href": "/getting-started/" },
-          { "label": "Markdown", "href": "/markdown/" },
-          { "label": "コンポーネント", "href": "/components/" },
-          { "label": "設定", "href": "/configuration/" },
+          { "label": "使い方", "href": "/guides/getting-started/" },
+          { "label": "リファレンス", "href": "/reference/configuration/" },
+          { "label": "設計", "href": "/design/zero-dependency/" },
           { "label": "タグ", "href": "/tags/" },
-          { "label": "ガイド", "href": "/guides/zero-dependency-design/" },
           { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
         ]
       },
@@ -69,14 +63,11 @@
         "docsDir": "i18n/en/docs",
         "title": "independoc",
         "tagline": "Static documentation site generator with zero external dependencies.",
-        "footer": "Built with independoc.",
         "nav": [
-          { "label": "Getting Started", "href": "/getting-started/" },
-          { "label": "Markdown", "href": "/markdown/" },
-          { "label": "Components", "href": "/components/" },
-          { "label": "Configuration", "href": "/configuration/" },
+          { "label": "Guides", "href": "/guides/getting-started/" },
+          { "label": "Reference", "href": "/reference/configuration/" },
+          { "label": "Design", "href": "/design/zero-dependency/" },
           { "label": "Tags", "href": "/tags/" },
-          { "label": "Guides", "href": "/guides/zero-dependency-design/" },
           { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
         ]
       },
@@ -86,14 +77,11 @@
         "docsDir": "i18n/zh/docs",
         "title": "independoc",
         "tagline": "无外部依赖的静态文档站点生成器。",
-        "footer": "由 independoc 构建。",
         "nav": [
-          { "label": "快速开始", "href": "/getting-started/" },
-          { "label": "Markdown", "href": "/markdown/" },
-          { "label": "组件", "href": "/components/" },
-          { "label": "配置", "href": "/configuration/" },
+          { "label": "使用指南", "href": "/guides/getting-started/" },
+          { "label": "参考手册", "href": "/reference/configuration/" },
+          { "label": "设计理念", "href": "/design/zero-dependency/" },
           { "label": "标签", "href": "/tags/" },
-          { "label": "指南", "href": "/guides/zero-dependency-design/" },
           { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
         ],
         "messages": {
