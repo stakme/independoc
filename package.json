@@ -23,7 +23,7 @@
     "LICENSE"
   ],
   "bin": {
-    "independoc": "./bin/independoc.js"
+    "independoc": "bin/independoc.js"
   },
   "exports": {
     ".": "./src/index.js"
