@@ -278,6 +278,15 @@ function renderBottomLink(config, context, contexts, basePath) {
   return `<div class="nd-bottom-link"><a href="${escapeHtml(finalHref)}"${external}>${escapeHtml(link.label)}</a></div>`;
 }
 
+function startsWithH1AfterAnchorTargets(html) {
+  let rest = html.trim();
+  const emptyAnchorTarget = /^<div\s+id=(?:"[^"]*"|'[^']*'|[^\s>]+)(?:\s+[^>]*)?>\s*<\/div>/i;
+  while (emptyAnchorTarget.test(rest)) {
+    rest = rest.replace(emptyAnchorTarget, '').trimStart();
+  }
+  return /^<h1[\s>]/i.test(rest);
+}
+
 /**
  * Render a full documentation HTML page.
  * @param {object} params
@@ -337,7 +346,7 @@ export function renderPage({
     ? `<footer class="nd-footer">${escapeHtml(localizedConfig.footer)}</footer>`
     : '';
 
-  const hasH1 = /^<h1[\s>]/i.test(page.html.trim());
+  const hasH1 = startsWithH1AfterAnchorTargets(page.html);
   const articleBody = hasH1 ? page.html : `<h1>${escapeHtml(page.title)}</h1>\n${page.html}`;
   const breadcrumbsHtml = renderBreadcrumbs(page, ctx, basePath, messages, localizedConfig.breadcrumbs !== false);
   const tagsHtml = renderTags(page, localizedConfig, ctx, basePath, messages);
