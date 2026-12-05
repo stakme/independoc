@@ -1227,6 +1227,27 @@ describe('redirect configuration', () => {
       const redirectHtml = await fs.readFile(path.join(tmp, 'dist', '旧ガイド', 'index.html'), 'utf8');
       assert.match(redirectHtml, /<meta http-equiv="refresh" content="0; url=\/docs-base\/guides\/%E6%97%A5%E6%9C%AC%E8%AA%9E\/">/);
       assert.doesNotMatch(redirectHtml, /url=\/docs-base\/guides\/日本語\//);
+
+      await writeDocs(tmp, {
+        'docs/guides/02-100%.md': '# Percent target\n',
+      });
+      for (const basePath of ['/team%20docs/', '/日本語/']) {
+        await writeDocs(tmp, {
+          'independoc.config.json': JSON.stringify({
+            title: 'Docs',
+            basePath,
+            onBrokenLinks: 'error',
+            redirects: { '/old-percent/': '/guides/100%25/' },
+          }),
+        });
+        await buildSite({ cwd: tmp, write: true });
+        const percentRedirect = await fs.readFile(path.join(tmp, 'dist', 'old-percent', 'index.html'), 'utf8');
+        assert.match(
+          percentRedirect,
+          new RegExp(`<meta http-equiv="refresh" content="0; url=${basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}guides/100%25/"`),
+        );
+        assert.doesNotMatch(percentRedirect, /%2520docs|%25E6%2597%25A5%25E6%259C%25AC%25E8%25AA%259E/);
+      }
     });
   });
 

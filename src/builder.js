@@ -494,7 +494,7 @@ export async function buildSite(options = {}) {
     : null;
 
   const redirectOutputs = Object.entries(config.redirects || {}).map(([sourceRoute, targetRoute]) => {
-    const targetHref = encodeUrlPathForOutput(withBaseUrlSafe(config, targetRoute));
+    const targetHref = withBaseUrlSafe(config, encodeUrlPathForOutput(targetRoute));
     const html = renderRedirectPage(config, sourceRoute, targetHref);
     const output = {
       route: sourceRoute,
@@ -945,7 +945,7 @@ function inlineJsonForScript(value) {
 }
 
 function encodeUrlPathForOutput(value) {
-  return encodeURI(String(value).replace(/%/g, '%25')).replace(/#/g, '%23').replace(/\?/g, '%3F');
+  return encodeURI(String(value)).replace(/#/g, '%23').replace(/\?/g, '%3F');
 }
 
 function renderRedirectPage(config, sourceRoute, targetHref) {
