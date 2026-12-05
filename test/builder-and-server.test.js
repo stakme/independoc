@@ -258,6 +258,13 @@ describe('buildSite & startDevServer end-to-end', () => {
         });
         assert.equal(cleanRes.status, 302);
         assert.equal(cleanRes.headers.location, '/guides/intro/?from=test');
+        const repeatedSlashRes = await rawHttpRequest({
+          port: dev.port,
+          reqPath: '/guides//intro?from=test',
+        });
+        assert.equal(repeatedSlashRes.status, 302);
+        assert.equal(repeatedSlashRes.headers.location, '/guides/intro/?from=test');
+        assert.ok(!repeatedSlashRes.headers.location.startsWith('//'));
         const cleanBody = await fetch(`${dev.url}guides/intro/`);
         assert.match(await cleanBody.text(), /Guide Intro/);
 

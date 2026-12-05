@@ -1173,7 +1173,7 @@ describe('redirect configuration', () => {
   it('builds base-path-aware redirect pages that forward fragments with JavaScript', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
-        'docs/index.md': '# Home',
+        'docs/index.md': '# Home\n\n[old](/old-guide/#heading)\n[old file](/old-guide/index.html#heading)',
         'docs/guides/01-target.md': '# Target\n\n## Heading',
         'independoc.config.json': JSON.stringify({
           title: 'Docs',
@@ -1190,6 +1190,43 @@ describe('redirect configuration', () => {
       assert.match(redirectHtml, /<meta http-equiv="refresh" content="0; url=\/docs-base\/guides\/target\/">/);
       assert.match(redirectHtml, /location\.replace\("\/docs-base\/guides\/target\/"\+location\.hash\)/);
       assert.match(redirectHtml, /<meta name="robots" content="noindex">/);
+
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home\n\n[missing](/old-guide/#missing)',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          basePath: '/docs-base/',
+          onBrokenLinks: 'warn',
+          redirects: { '/old-guide/': '/guides/target/' },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: false });
+      assert.ok(
+        result.brokenLinks.some((issue) => issue.reason.includes('Anchor "#missing" not found')),
+        'unknown fragments on redirect sources must still be reported',
+      );
+    });
+  });
+
+  it('normalizes percent-encoded redirect paths to canonical decoded routes', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'docs/guides/01-日本語.md': '# Japanese target\n\n## Heading',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          basePath: '/docs-base/',
+          onBrokenLinks: 'error',
+          redirects: {
+            '/%E6%97%A7%E3%82%AC%E3%82%A4%E3%83%89/': '/guides/%E6%97%A5%E6%9C%AC%E8%AA%9E/',
+          },
+        }),
+      });
+
+      await buildSite({ cwd: tmp, write: true });
+      const redirectHtml = await fs.readFile(path.join(tmp, 'dist', '旧ガイド', 'index.html'), 'utf8');
+      assert.match(redirectHtml, /<meta http-equiv="refresh" content="0; url=\/docs-base\/guides\/%E6%97%A5%E6%9C%AC%E8%AA%9E\/">/);
+      assert.doesNotMatch(redirectHtml, /url=\/docs-base\/guides\/日本語\//);
     });
   });
 
@@ -1211,6 +1248,10 @@ describe('redirect configuration', () => {
         { '/old/': '/target/#fragment' },
         { '/old/': '/target/?query=1' },
         { '/old/../secret/': '/target/' },
+        { '/%2e%2e/': '/target/' },
+        { '/%E6%97%A7%2Fevil/': '/target/' },
+        { '/%E6%97/': '/target/' },
+        { '/old/': '/target/%3Fquery/' },
         { '/old/': '/old/' },
         { '/old': '/target/', '/old/': '/other/' },
         { '/old/': '/middle/', '/middle/': '/target/' },

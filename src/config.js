@@ -86,7 +86,20 @@ function normalizeRedirectPath(value, label) {
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('?') || trimmed.includes('#')) {
     throw new Error(`Invalid redirects ${label} "${value}": expected a site-internal path without query or fragment.`);
   }
-  const segments = trimmed.replace(/\\/g, '/').split('/').filter((segment) => segment.length > 0);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(trimmed);
+  } catch {
+    throw new Error(`Invalid redirects ${label} "${value}": malformed percent encoding.`);
+  }
+  const countSeparators = (input) => (input.match(/[\\/]/g) || []).length;
+  if (countSeparators(decoded) !== countSeparators(trimmed)) {
+    throw new Error(`Invalid redirects ${label} "${value}": encoded path separators are not allowed.`);
+  }
+  if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.includes('?') || decoded.includes('#')) {
+    throw new Error(`Invalid redirects ${label} "${value}": expected a site-internal path without query or fragment.`);
+  }
+  const segments = decoded.replace(/\\/g, '/').split('/').filter((segment) => segment.length > 0);
   for (const segment of segments) {
     if (segment === '.' || segment === '..') {
       throw new Error(`Invalid redirects ${label} "${value}": dot segments are not allowed.`);

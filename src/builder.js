@@ -494,7 +494,7 @@ export async function buildSite(options = {}) {
     : null;
 
   const redirectOutputs = Object.entries(config.redirects || {}).map(([sourceRoute, targetRoute]) => {
-    const targetHref = withBaseUrlSafe(config, targetRoute);
+    const targetHref = encodeUrlPathForOutput(withBaseUrlSafe(config, targetRoute));
     const html = renderRedirectPage(config, sourceRoute, targetHref);
     const output = {
       route: sourceRoute,
@@ -597,6 +597,7 @@ export async function buildSite(options = {}) {
     assetUrls,
     basePath: config.basePath,
     nav: [],
+    redirects: config.redirects || {},
   });
 
   const rootServed = allCheckPages.some((page) => page.route === '/') || needsRootRedirect;
@@ -941,6 +942,10 @@ async function attachLastUpdated(contextData, config) {
 
 function inlineJsonForScript(value) {
   return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+function encodeUrlPathForOutput(value) {
+  return encodeURI(String(value).replace(/%/g, '%25')).replace(/#/g, '%23').replace(/\?/g, '%3F');
 }
 
 function renderRedirectPage(config, sourceRoute, targetHref) {

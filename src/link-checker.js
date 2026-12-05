@@ -345,7 +345,7 @@ export function createLinkResolver({ currentDoc, docByRelPath, assetByRelPath, b
  * @param {Array<{ label?: string, href?: string }>} [params.nav=[]]
  * @returns {Array<{ source: string, link: string, reason: string }>}
  */
-export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, nav = [] }) {
+export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, nav = [], redirects = {} }) {
   const pageByRoute = new Map();
   const pageByFileUrl = new Map();
   const navTargets = [];
@@ -358,7 +358,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     for (const tid of TEMPLATE_ELEMENT_IDS) {
       validIds.add(tid);
     }
-    const entry = { label: page.route, validIds };
+    const entry = { label: page.route, validIds, route: page.route };
     pageByRoute.set(page.route, entry);
     navTargets.push(entry);
 
@@ -380,6 +380,11 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
   }
 
   const issues = [];
+
+  function anchorValidationEntry(entry) {
+    const targetRoute = entry?.route ? redirects[entry.route] : null;
+    return (targetRoute && pageByRoute.get(targetRoute)) || entry;
+  }
 
   function validateTarget({ source, rawLink, target, currentRoute, isImage }) {
     if (!target || isExternalUrl(target)) return;
@@ -419,7 +424,8 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
     if (filePageEntry) {
       if (hash) {
         const decoded = safeDecode(hash);
-        if (!isValidAnchor(filePageEntry.validIds, decoded)) {
+        const anchorEntry = anchorValidationEntry(filePageEntry);
+        if (!isValidAnchor(anchorEntry.validIds, decoded)) {
           issues.push({
             source,
             link: rawLink,
@@ -461,7 +467,8 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
 
     if (hash) {
       const decoded = safeDecode(hash);
-      if (!isValidAnchor(targetEntry.validIds, decoded)) {
+      const anchorEntry = anchorValidationEntry(targetEntry);
+      if (!isValidAnchor(anchorEntry.validIds, decoded)) {
         issues.push({
           source,
           link: rawLink,

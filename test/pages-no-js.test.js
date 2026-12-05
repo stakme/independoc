@@ -192,6 +192,31 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
     });
   }
 
+  it('resolves percent-encoded redirect targets when creating No-JS aliases', async () => {
+    await withTempDir(async (tmp) => {
+      const projectDir = path.join(tmp, 'project');
+      const docsDir = path.join(projectDir, 'docs');
+      await fs.mkdir(path.join(docsDir, 'guides'), { recursive: true });
+      await fs.writeFile(path.join(docsDir, 'index.md'), '# Home\n');
+      await fs.writeFile(path.join(docsDir, 'guides', '01-getting-started.md'), '# Target\n\n## Heading\n');
+      await fs.writeFile(
+        path.join(projectDir, 'independoc.config.json'),
+        JSON.stringify({
+          title: 'Docs',
+          onBrokenLinks: 'error',
+          redirects: { '/old-guide/': '/guides/%67etting-started/' },
+        }),
+      );
+
+      const result = await buildPages({ cwd: projectDir, basePath: '/', outDir: path.join(tmp, 'dist') });
+      const standardRedirect = await fs.readFile(path.join(result.outDirAbs, 'old-guide', 'index.html'), 'utf8');
+      assert.match(standardRedirect, /<meta http-equiv="refresh" content="0; url=\/guides\/getting-started\/">/);
+      const noJsAlias = await fs.readFile(path.join(result.noJsOutDir, 'old-guide', 'index.html'), 'utf8');
+      assert.match(noJsAlias, /<article class="nd-article">/);
+      assert.match(noJsAlias, /id="heading"/);
+    });
+  });
+
   it('keeps the previous output when No-JS verification fails', async () => {
     await withTempDir(async (tmp) => {
       const projectDir = path.join(tmp, 'project');

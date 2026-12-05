@@ -350,7 +350,8 @@ export async function startDevServer(options = {}) {
       if (indexCandidate) {
         const indexStat = await fsp.stat(indexCandidate).catch(() => null);
         if (indexStat?.isFile() && !urlObj.pathname.endsWith('/')) {
-          res.writeHead(302, { Location: `${urlObj.pathname}/${urlObj.search}` });
+          const canonicalPath = urlObj.pathname.replace(/\/{2,}/g, '/');
+          res.writeHead(302, { Location: `${canonicalPath}/${urlObj.search}` });
           res.end();
           return;
         }
