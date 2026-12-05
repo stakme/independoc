@@ -10,6 +10,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 
 在 `independoc` 中，可以直接使用浏览器标准的 Custom Elements，在 Markdown 中嵌入自定义交互组件。
 
+<div id="3-步添加自定义组件"></div>
+
 ## 添加步骤
 
 ### 1. 在 `static/` 下放置 Custom Element
@@ -80,6 +82,8 @@ if (!customElements.get('hello-counter')) {
   <p>在禁用 JavaScript 的环境中，这段回退文本会原样显示。</p>
 </hello-counter>
 ```
+
+<div id="在线演示hello-counter"></div>
 
 ## 示例（`<hello-counter>`）
 

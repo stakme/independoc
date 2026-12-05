@@ -10,6 +10,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/gui
 
 With `independoc`, you can embed custom interactive UI components directly in Markdown using standard browser Custom Elements.
 
+<div id="add-a-component-in-3-steps"></div>
+
 ## Steps
 
 ### 1. Place a Custom Element in `static/`
@@ -80,6 +82,8 @@ if (!customElements.get('hello-counter')) {
   <p>When JavaScript is disabled, this fallback text is displayed as-is.</p>
 </hello-counter>
 ```
+
+<div id="live-demo-hello-counter"></div>
 
 ## Example (`<hello-counter>`)
 

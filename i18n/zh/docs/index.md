@@ -11,12 +11,18 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/ind
 
 本站自身即由 `independoc` 构建，包含多语言切换（日本語 / English / 中文）、`⌘K`（`Ctrl+K`）本地全文搜索、深色模式、[标签页](/tags/) 与 [llms.txt](/llms.txt)。
 
+<div id="零依赖在当下的价值"></div>
+
+<div id="日常用-markdown有需要就写-html"></div>
+
 ## 设计原则
 
 - **无外部包依赖**：构建、开发服务器、测试与浏览器端资源均仅依赖标准能力与内置实现，减少因依赖升级或破坏性变更带来的维护负担，便于长期以相同方式重新构建。
 - **日常用 Markdown，按需使用 HTML / Web Components**：常规文档内容用 Markdown 编写，仅在需要额外排版或交互 UI 时直接编写标准 HTML 或 Web Components。使用 AI 编写和维护文档时，也无需额外学习专用模板语法。
 
 详细说明见 [零依赖设计](./guides/01-zero-dependency-design.md)。
+
+<div id="核心特性"></div>
 
 ## 主要功能
 
@@ -30,6 +36,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/ind
 | 导航与运维辅助 | 基于目录结构的自动侧边栏、面包屑、目录滚动联动、编辑链接、最后更新时间与版本管理 |
 | SEO 与 AI 输出 | `sitemap.xml`、canonical / OGP 元标签、`llms.txt` 与 `llms-full.txt` |
 | 链接检查与开发服务器 | 内部链接与标题锚点校验，以及 `node:http` + `fs.watch` + SSE 自动刷新 |
+
+<div id="文档导览"></div>
 
 ## 文档目录
 

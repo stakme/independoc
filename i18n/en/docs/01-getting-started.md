@@ -41,6 +41,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/01-
 
 To pin `independoc` in a project, run `npm install -D independoc` (only `independoc` itself is installed because it has no dependencies). If you cloned the `independoc` repository directly, you can run `node ./bin/independoc.js ...`, `npm run serve`, or `npm run build` without `npm install`.
 
+<div id="core-workflow"></div>
+
 ## Core Commands
 
 ### Initialize (`init`)

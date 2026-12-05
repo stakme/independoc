@@ -9,9 +9,13 @@ tags: [deployment, github-pages, seo]
 
 `independoc build` の出力（`dist/`）は静的ファイル（HTML / CSS / JS / JSON / XML / TXT）のみです。サーバー側の Node.js 実行環境は不要で、静的ホスティングサービスや Web サーバーに配置して公開できます。
 
+<div id="github-pagesgithub-actionsで自動公開する"></div>
+
 ## GitHub Pages（GitHub Actions）
 
 このリポジトリには、`npm install` を実行しない GitHub Pages デプロイ用ワークフロー（`.github/workflows/pages.yml`）が含まれています。
+
+<div id="1-リポジトリ側の初期設定1-回のみ"></div>
 
 ### 1. リポジトリ側の設定（初回のみ）
 

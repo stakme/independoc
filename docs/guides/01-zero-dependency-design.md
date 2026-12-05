@@ -9,6 +9,8 @@ tags: [architecture, zero-dependency]
 
 `independoc` は、外部パッケージ依存を持たない構成と、Markdown を中心に必要に応じて標準 HTML / Web Components を記述する方式を採用しています。
 
+<div id="1-現代において依存がないことの価値"></div>
+
 ## 1. 外部パッケージ依存を持たない理由
 
 ドキュメント基盤が多数の外部パッケージに依存していると、文書を少し修正したい場合でも、依存関係の更新、メジャーバージョン変更への追従、脆弱性アラートへの対応が発生しやすくなります。
@@ -18,6 +20,8 @@ tags: [architecture, zero-dependency]
 - 機能を標準技術で扱える範囲に絞る
 - 長期間経過した後でも同じ手順でビルドできる状態を保ちやすくする
 - ツール自体の依存管理にかかる手間を減らす
+
+<div id="2-基本は-markdown何かあれば-html-web-components"></div>
 
 ## 2. Markdown と HTML / Web Components の使い分け
 
@@ -29,6 +33,8 @@ tags: [architecture, zero-dependency]
 - **HTML / Web Components**: タブ、カード、手順リスト、折りたたみ、独自の対話 UI が必要な箇所だけ直接記述する
 - 組み込みの `components.js` は `<nd-*>` を含むページでのみ読み込まれ、独自のカスタム要素も `static/` に JS ファイルを 1 つ置くだけで追加できます（[独自 Web Components の作り方](./02-custom-components.md)）
 
+<div id="3-3-レイヤーすべてで本当のゼロ依存を保つ"></div>
+
 ## 3. 各レイヤーの構成
 
 バンドルによる依存の隠蔽や外部 CDN の読み込みを行わず、以下の各層を標準機能と自前実装で構成しています。
@@ -37,11 +43,15 @@ tags: [architecture, zero-dependency]
 - **開発・テスト時**: `node:http` + `fs.watch` + SSE による開発サーバーと、`node --test` によるテストを使用します。`devDependencies` は 0 です。
 - **ブラウザ配信時**: 外部フォント・外部 CDN・外部フレームワークを使用しません。記事本文とナビゲーションは静的 HTML / CSS として出力します。
 
+<div id="4-javascript-無効環境でも破綻しない設計"></div>
+
 ## 4. JavaScript 無効時の挙動
 
 - **本文・見出し・目次・シンタックスハイライト・Admonitions・パンくずリスト・タグ一覧**: ビルド時に静的 HTML として出力します。
 - **サイドバーカテゴリ開閉と言語／バージョン切替**: 標準の `<details>` / `<summary>` と通常の `<a href>` リンクで動作します。
 - **モバイルのサイドバードロワー**: 非表示チェックボックスと `<label>`、CSS だけで開閉・背景クリック閉じを実装しています。
+
+<div id="5-開発ビルド時の安全性"></div>
 
 ## 5. ビルドと開発サーバーの安全策
 

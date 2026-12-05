@@ -10,9 +10,13 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/gui
 
 `independoc build` outputs static files (`HTML` / `CSS` / `JS` / `JSON` / `XML` / `TXT`) into `dist/`. No server-side Node.js runtime is required; the output can be deployed to static hosting services or standard web servers.
 
+<div id="automatic-deployment-to-github-pages"></div>
+
 ## GitHub Pages (GitHub Actions)
 
 This repository includes a GitHub Pages workflow (`.github/workflows/pages.yml`) that runs without `npm install`.
+
+<div id="1-one-time-repository-setup"></div>
 
 ### 1. Repository Setup (One-Time)
 
@@ -21,6 +25,8 @@ This repository includes a GitHub Pages workflow (`.github/workflows/pages.yml`)
 3. If you changed Source after merging the workflow, trigger the initial deployment manually from **Actions → Deploy Docs to GitHub Pages → Run workflow** (subsequent pushes to `main` deploy automatically).
 
 GitHub Pages for private repositories requires a GitHub Pro, Team, or Enterprise plan. Public repositories can use GitHub Pages on the free tier.
+
+<div id="2-how-the-workflow-works-githubworkflowspagesyml"></div>
 
 ### 2. Workflow Configuration (`.github/workflows/pages.yml`)
 

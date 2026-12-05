@@ -10,6 +10,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/01-
 
 需要 **Node.js 22.0.0 及以上版本**（推荐 Node.js 22 / 24 LTS）。可通过 npm（`npx independoc`）或直接克隆仓库来创建、预览和构建文档站点。
 
+<div id="快速上手步骤"></div>
+
 ## 初始化与构建步骤
 
 1. 确认 Node.js 版本。
@@ -40,6 +42,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/01-
    ```
 
 如需在项目中固定版本，可执行 `npm install -D independoc`（无外部依赖，仅安装本体）。如果直接克隆了 `independoc` 仓库，无需执行 `npm install`，可直接运行 `node ./bin/independoc.js ...`、`npm run serve` 或 `npm run build`。
+
+<div id="核心工作流"></div>
 
 ## 基本命令
 

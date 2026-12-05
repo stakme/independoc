@@ -11,12 +11,18 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/ind
 
 This site itself is built with `independoc`, including language switching (日本語 / English / 中文), local full-text search via `⌘K` (`Ctrl+K`), dark mode, [Tags](/tags/), and [llms.txt](/llms.txt).
 
+<div id="why-zero-dependencies-matters-today"></div>
+
+<div id="markdown-by-default-html-when-you-need-more"></div>
+
 ## Design Principles
 
 - **Zero external package dependencies**: Build, dev server, tests, and browser assets rely only on platform standards and built-in code. The goal is to reduce maintenance overhead from dependency upgrades and breaking changes so sites can be rebuilt consistently over time.
 - **Markdown by default, HTML / Web Components when needed**: Everyday documentation is written in Markdown, while custom layouts or interactive UI are written directly as standard HTML or Web Components. This also avoids custom template syntax when documentation is authored or updated with AI.
 
 See [Zero-Dependency Design](./guides/01-zero-dependency-design.md) for details.
+
+<div id="key-features"></div>
 
 ## Features
 
@@ -30,6 +36,8 @@ See [Zero-Dependency Design](./guides/01-zero-dependency-design.md) for details.
 | Navigation & Operations | Auto-generated sidebar, breadcrumbs, ToC scroll tracking, edit links, last updated dates, and versioning |
 | SEO & AI Outputs | `sitemap.xml`, canonical / OGP meta tags, `llms.txt`, and `llms-full.txt` |
 | Link Check & Dev Server | Internal link and heading anchor verification, plus `node:http` + `fs.watch` + SSE live reload |
+
+<div id="documentation-guide"></div>
 
 ## Documentation
 
