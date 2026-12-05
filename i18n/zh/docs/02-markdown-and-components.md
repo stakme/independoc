@@ -6,8 +6,6 @@ tags: [markdown, web-components, 代码高亮]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-markdown-and-components.md
 ---
 
-<div id="markdown-与-html-web-components"></div>
-
 # Markdown 语法与组件示例
 
 本页汇总 `independoc` 支持的 Markdown 语法以及内置 Web Components 的显示示例。
@@ -29,8 +27,6 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-
 :::warning[Warning — 链接校验]
 配置 `onBrokenLinks: "error"`（或传入 `--strict-links`）后，若存在损坏的内部链接或标题锚点，构建会失败。
 :::
-
-<div id="选项卡组件nd-tabs"></div>
 
 ## 选项卡（`<nd-tabs>`）
 
@@ -93,8 +89,6 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-
 - `// [!code highlight]` / `// [!code ++]` / `// [!code --]`：行尾标记用于高亮、新增或删除装饰（标记本身不会出现在输出中）
 - `diff` / `diff-<lang>`：对行首 `+` / `-` / `@@` 进行 diff 样式高亮（复制时忽略删除行）
 
-<div id="实际效果行号行高亮与增删标记"></div>
-
 ### 示例：行号、行高亮与增删标记
 
 ```js title="src/example.js" {1,4} showLineNumbers=10
@@ -104,8 +98,6 @@ export function greet(name) {
   return `${prefix}, ${name}!`;
 }
 ```
-
-<div id="实际效果diff-代码块"></div>
 
 ### 示例：`diff` 代码块
 

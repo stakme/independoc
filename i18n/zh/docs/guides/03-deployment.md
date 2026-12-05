@@ -10,13 +10,9 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 
 `independoc build` 的输出目录（`dist/`）仅包含静态文件（`HTML` / `CSS` / `JS` / `JSON` / `XML` / `TXT`），无需服务端 Node.js 运行环境，可部署到静态托管平台或常规 Web 服务器。
 
-<div id="使用-github-actions-自动发布到-github-pages"></div>
-
 ## GitHub Pages（GitHub Actions）
 
 本仓库自带无需执行 `npm install` 的 GitHub Pages 部署工作流（`.github/workflows/pages.yml`）。
-
-<div id="1-仓库一次性初始配置"></div>
 
 ### 1. 仓库初始配置（仅需一次）
 

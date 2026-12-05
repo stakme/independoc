@@ -9,8 +9,6 @@ tags: [getting-started, cli]
 
 **Node.js 22.0.0 以上**（Node.js 22 / 24 LTS 推奨）が必要です。npm 経由（`npx independoc`）またはリポジトリをそのまま実行して、ドキュメントサイトの作成・プレビュー・ビルドを行えます。
 
-<div id="最短セットアップ手順"></div>
-
 ## セットアップ手順
 
 1. Node.js のバージョンを確認します。
@@ -41,8 +39,6 @@ tags: [getting-started, cli]
    ```
 
 プロジェクトに固定して導入する場合は `npm install -D independoc` を実行します（依存パッケージがないため本体のみ入ります）。`independoc` リポジトリ自体を clone している場合は `npm install` なしで `node ./bin/independoc.js ...` や `npm run serve` / `npm run build` を実行できます。
-
-<div id="基本ワークフロー詳細"></div>
 
 ## 基本コマンド
 
