@@ -1,9 +1,9 @@
 ---
 title: 配置参考
-sidebar_position: 3
+sidebar_position: 4
 description: independoc.config.json、Frontmatter 与 _category.json 的完整配置项说明
 tags: [配置, 多语言, seo, 版本管理]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-configuration.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/04-configuration.md
 ---
 
 # 配置参考
@@ -78,7 +78,7 @@ sidebar_hidden: false
 ```json title="i18n/zh/docs/guides/_category.json"
 {
   "label": "设计与运维指南",
-  "position": 5,
+  "position": 6,
   "collapsed": false
 }
 ```

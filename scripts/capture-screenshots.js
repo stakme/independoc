@@ -26,7 +26,8 @@ const MIME_TYPES = {
 const DEFAULT_ROUTES = [
   '/',
   '/getting-started/',
-  '/markdown-and-components/',
+  '/markdown/',
+  '/components/',
   '/configuration/',
   '/cli-and-api/',
   '/guides/zero-dependency-design/',

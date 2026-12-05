@@ -1,9 +1,9 @@
 ---
 title: Configuration Reference
-sidebar_position: 3
+sidebar_position: 4
 description: Complete reference for independoc.config.json, Frontmatter, and _category.json
 tags: [configuration, i18n, seo, versioning]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/03-configuration.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/04-configuration.md
 ---
 
 # Configuration Reference
@@ -78,7 +78,7 @@ Place `_category.json` inside a subdirectory of `docs/` to customize how that ca
 ```json title="i18n/en/docs/guides/_category.json"
 {
   "label": "Guides",
-  "position": 5,
+  "position": 6,
   "collapsed": false
 }
 ```

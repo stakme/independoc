@@ -33,9 +33,10 @@ tags: [overview, zero-dependency]
 ## ドキュメント一覧
 
 - [クイックスタート](./01-getting-started.md) — 動作要件、`init` / `serve` / `build` / `check` の使い方、ディレクトリ規則
-- [Markdown 記法とコンポーネントサンプル](./02-markdown-and-components.md) — 対応 Markdown 記法と組み込み Web Components の表示サンプル
-- [設定リファレンス](./03-configuration.md) — `independoc.config.json`、Frontmatter、多言語・タグ・検索・SEO・バージョニングの設定
-- [CLI と API](./04-cli-and-api.md) — コマンド・オプション一覧、バージョンスナップショット、Node.js ESM API
+- [Markdown サポート](./02-markdown.md) — 対応 Markdown 記法、シンタックスハイライトの仕組み（CSS・外部依存）、未対応構文
+- [組み込みコンポーネント](./03-components.md) — `<nd-tabs>`、`<nd-callout>`、`<nd-card-grid>` などの組み込み Web Components とサンプル
+- [設定リファレンス](./04-configuration.md) — `independoc.config.json`、Frontmatter、多言語・タグ・検索・SEO・バージョニングの設定
+- [CLI と API](./05-cli-and-api.md) — コマンド・オプション一覧、バージョンスナップショット、Node.js ESM API
 - [ゼロ依存設計の考え方](./guides/01-zero-dependency-design.md) — 外部依存を持たない構成とビルド・開発サーバーの仕様
 - [独自 Web Components の作り方](./guides/02-custom-components.md) — バニラ JS でのカスタム要素追加手順と動作例
 - [GitHub Pages・静的ホスティングへのデプロイ](./guides/03-deployment.md) — GitHub Actions および各種静的ホスティングでの公開手順

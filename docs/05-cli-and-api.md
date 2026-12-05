@@ -1,6 +1,6 @@
 ---
 title: CLI と API
-sidebar_position: 4
+sidebar_position: 5
 description: independoc CLI コマンド・オプション一覧と Node.js プログラマブル API
 tags: [cli, api, versioning]
 ---

@@ -34,9 +34,10 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/ind
 ## 文档目录
 
 - [快速开始](./01-getting-started.md) — 运行要求、`init` / `serve` / `build` / `check` 命令与目录规则
-- [Markdown 语法与组件示例](./02-markdown-and-components.md) — 支持的 Markdown 语法与内置 Web Components 示例
-- [配置参考](./03-configuration.md) — `independoc.config.json`、Frontmatter、多语言、标签、SEO 与版本管理配置
-- [CLI 与 API](./04-cli-and-api.md) — 命令行选项、版本快照与 Node.js ESM API
+- [Markdown 支持](./02-markdown.md) — 支持的 Markdown 语法、语法高亮与 CSS 机制，以及未支持语法
+- [内置组件](./03-components.md) — `<nd-tabs>`、`<nd-callout>`、`<nd-card-grid>` 等内置 Web Components 说明与示例
+- [配置参考](./04-configuration.md) — `independoc.config.json`、Frontmatter、多语言、标签、SEO 与版本管理配置
+- [CLI 与 API](./05-cli-and-api.md) — 命令行选项、版本快照与 Node.js ESM API
 - [零依赖设计](./guides/01-zero-dependency-design.md) — 无外部依赖结构以及构建与开发服务器说明
 - [自定义 Web Components 指南](./guides/02-custom-components.md) — 使用单个原生 JS 文件添加自定义元素的步骤与示例
 - [部署到 GitHub Pages 与静态托管平台](./guides/03-deployment.md) — GitHub Actions 与常见静态托管配置
