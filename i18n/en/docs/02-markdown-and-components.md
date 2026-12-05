@@ -6,8 +6,6 @@ tags: [markdown, web-components, syntax-highlighting]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/02-markdown-and-components.md
 ---
 
-<div id="markdown-html-web-components"></div>
-
 # Markdown & Component Samples
 
 This page lists supported Markdown syntax and rendering samples for built-in Web Components.
@@ -91,8 +89,6 @@ Supported languages: `js` / `ts` / `json` / `bash` / `html` / `css` / `go` / `ru
 - `// [!code highlight]` / `// [!code ++]` / `// [!code --]`: Line-end markers for highlight, addition, or deletion (stripped from rendered output)
 - `diff` / `diff-<lang>`: Highlight leading `+`, `-`, and `@@` lines (deleted lines are skipped when copying)
 
-<div id="live-example-line-numbers-line-highlights-and-addremove-markers"></div>
-
 ### Example: Line Numbers, Line Highlights, and Add/Remove Markers
 
 ```js title="src/example.js" {1,4} showLineNumbers=10
@@ -102,8 +98,6 @@ export function greet(name) {
   return `${prefix}, ${name}!`;
 }
 ```
-
-<div id="live-example-diff-code-block"></div>
 
 ### Example: `diff` Code Block
 

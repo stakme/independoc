@@ -9,8 +9,6 @@ tags: [web-components, guide]
 
 `independoc` では、ブラウザ標準の Custom Elements を使って、独自のインタラクティブなコンポーネントを Markdown 内にそのまま埋め込めます。
 
-<div id="3-ステップで追加する"></div>
-
 ## 追加手順
 
 ### 1. `static/` に Custom Element を配置する
@@ -81,8 +79,6 @@ if (!customElements.get('hello-counter')) {
   <p>JavaScript が無効な環境では、このフォールバック説明文が表示されます。</p>
 </hello-counter>
 ```
-
-<div id="実際に動いている例hello-counter"></div>
 
 ## 動作例（`<hello-counter>`）
 

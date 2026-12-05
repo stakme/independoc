@@ -10,18 +10,12 @@ tags: [overview, zero-dependency]
 
 このサイト自体も `independoc` でビルドしており、多言語切替（日本語 / English / 中文）、`⌘K`（`Ctrl+K`）によるローカル全文検索、ダークモード切替、[タグ一覧](/tags/)、[llms.txt](/llms.txt) を含みます。
 
-<div id="依存がないことの価値"></div>
-
-<div id="基本は-markdown何かあれば-html"></div>
-
 ## 設計方針
 
 - **外部パッケージ依存を持たない**: ビルド・開発サーバー・テスト・クライアント配信のすべてを標準機能と自前実装で構成しています。依存パッケージの更新や破壊的変更への追従を減らし、長期間同じ手順でビルドできる状態を維持することが目的です。
 - **基本は Markdown、必要時のみ HTML / Web Components**: 日常的な文書は Markdown で記述し、追加のレイアウトや対話 UI が必要な箇所だけ標準の HTML や Web Components をそのまま埋め込みます。AI がドキュメントを記述・編集する場合でも、独自テンプレート構文ではなく標準仕様のまま扱えます。
 
 背景や構成の詳細は [ゼロ依存設計の考え方](./guides/01-zero-dependency-design.md) を参照してください。
-
-<div id="主な特徴"></div>
 
 ## 主な機能
 
@@ -35,8 +29,6 @@ tags: [overview, zero-dependency]
 | ナビゲーション・運用補助 | ディレクトリ構成からの自動サイドバー、パンくずリスト、ToC スクロール連動、編集リンク、最終更新日、バージョニング |
 | SEO・AI 向け出力 | `sitemap.xml`、canonical / OGP メタタグ、`llms.txt` / `llms-full.txt` の生成 |
 | リンク検査・開発サーバー | 内部リンク・見出しアンカー検証と、`node:http` + `fs.watch` + SSE による自動リロード |
-
-<div id="ドキュメント案内"></div>
 
 ## ドキュメント一覧
 

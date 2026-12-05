@@ -5,8 +5,6 @@ description: 対応している Markdown 記法と、標準 HTML・組み込み 
 tags: [markdown, web-components, syntax-highlighting]
 ---
 
-<div id="markdown-と-html-web-components"></div>
-
 # Markdown 記法とコンポーネントサンプル
 
 このページは、`independoc` が対応している Markdown 記法と組み込み Web Components の仕様および表示サンプルです。
@@ -28,8 +26,6 @@ tags: [markdown, web-components, syntax-highlighting]
 :::warning[Warning — 注意事項]
 内部リンクや見出しアンカーが切れている場合、`onBrokenLinks: "error"`（または `--strict-links`）でビルドを失敗させられます。
 :::
-
-<div id="タブコンポーネントnd-tabs"></div>
 
 ## タブ（`<nd-tabs>`）
 
@@ -66,8 +62,6 @@ tags: [markdown, web-components, syntax-highlighting]
   </nd-tab>
 </nd-tabs>
 
-<div id="コールアウトバッジ折りたたみ要素"></div>
-
 ## コールアウト・バッジ・折りたたみ
 
 - **インラインバッジ（`<nd-badge>`）**: <nd-badge>Default</nd-badge> <nd-badge variant="success">Stable</nd-badge> <nd-badge variant="warn">Experimental</nd-badge> <nd-badge variant="danger">Breaking</nd-badge>
@@ -94,8 +88,6 @@ tags: [markdown, web-components, syntax-highlighting]
 - `// [!code highlight]` / `// [!code ++]` / `// [!code --]`: 行末マーカーによる強調・追加・削除の装飾（マーカー自体は出力から除去）
 - `diff` / `diff-<lang>`: 行頭 `+` / `-` / `@@` の diff 装飾（コピー時は削除行を除外）
 
-<div id="ライブ表示例行番号行ハイライト追加削除マーカー"></div>
-
 ### 表示例: 行番号・行ハイライト・追加/削除マーカー
 
 ```js title="src/example.js" {1,4} showLineNumbers=10
@@ -105,8 +97,6 @@ export function greet(name) {
   return `${prefix}, ${name}!`;
 }
 ```
-
-<div id="ライブ表示例diff-コードブロック"></div>
 
 ### 表示例: `diff` コードブロック
 

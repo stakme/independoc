@@ -6,13 +6,9 @@ tags: [架构, 零依赖]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/01-zero-dependency-design.md
 ---
 
-<div id="零依赖设计理念"></div>
-
 # 零依赖设计
 
 `independoc` 采用无外部包依赖的架构，并以 Markdown 为主、按需直接使用标准 HTML 与 Web Components。
-
-<div id="1-零依赖在当下的价值"></div>
 
 ## 1. 不引入外部包依赖的原因
 
@@ -24,8 +20,6 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 - 便于多年后仍以相同命令稳定重新构建
 - 减少工具链自身的依赖维护成本
 
-<div id="2-基本用-markdown有需要就写-html-web-components"></div>
-
 ## 2. Markdown 与 HTML / Web Components 的分工
 
 以往文档工具常为了避免手写 HTML 或 Web Components，而设计专用扩展语法或模板编译器。
@@ -36,8 +30,6 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 - **HTML / Web Components**：仅在需要选项卡、卡片、步骤列表、折叠面板或交互界面时直接编写
 - 内置的 `components.js` 仅在包含 `<nd-*>` 元素的页面加载；自定义元素也只需在 `static/` 放置单个原生 JS 文件（见 [自定义 Web Components 指南](./02-custom-components.md)）
 
-<div id="3-在三个层面坚持真正的零依赖"></div>
-
 ## 3. 各层实现方式
 
 不通过预打包隐藏依赖，也不引入外部 CDN：
@@ -46,15 +38,11 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 - **开发与测试阶段**：使用基于 `node:http` + `fs.watch` + SSE 的开发服务器和 `node --test`。`devDependencies` 为 0。
 - **浏览器交付阶段**：不使用外部字体、外部 CDN 或前端框架。正文和导航均以静态 HTML 与 CSS 输出。
 
-<div id="4-禁用-javascript-依然可用的渐进增强"></div>
-
 ## 4. 禁用 JavaScript 时的行为
 
 - **正文、标题、目录、语法高亮、提示框、面包屑与标签页**：在构建时生成静态 HTML。
 - **侧边栏分类折叠与语言/版本切换器**：使用原生 `<details>` / `<summary>` 和普通 `<a href>` 链接。
 - **移动端抽屉导航**：通过隐藏复选框、`<label>` 与 CSS 实现。
-
-<div id="5-构建与开发服务器安全防护"></div>
 
 ## 5. 构建与开发服务器安全措施
 

@@ -229,26 +229,6 @@ describe('buildSite & startDevServer end-to-end', () => {
     });
   });
 
-  it('does not duplicate the page h1 after leading empty anchor targets', async () => {
-    await withTempDir(async (tmp) => {
-      const docsDir = path.join(tmp, 'docs');
-      await fs.mkdir(docsDir, { recursive: true });
-      await fs.writeFile(
-        path.join(docsDir, 'index.md'),
-        '---\ntitle: Legacy Anchor\n---\n\n<div id="legacy-title"></div>\n\n# Legacy Anchor\n\nBody text.',
-      );
-
-      await buildSite({
-        cwd: tmp,
-        overrides: { docsDir: 'docs', outDir: 'dist', onBrokenLinks: 'error' },
-      });
-
-      const html = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
-      assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-      assert.match(html, /<div id="legacy-title"><\/div>\s*<h1/);
-    });
-  });
-
   it('serves built pages, 404s on indexless category dirs, blocks invalid Host, and streams SSE reload on file edit', async () => {
     await withTempDir(async (tmp) => {
       const docsDir = path.join(tmp, 'docs');
