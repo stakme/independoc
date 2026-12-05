@@ -148,6 +148,7 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
           assert.doesNotMatch(html, /<script(?:\s|>|\/)/i, `${htmlFile} must not contain <script>`);
           assert.doesNotMatch(html, /id="nd-search-dialog"/);
           assert.match(html, /<html\b[^>]*\bdata-no-js="true"/);
+          assert.match(html, /<title>\[No-JS\] /);
           assert.match(html, /<meta http-equiv="Content-Security-Policy" content="script-src 'none'">/);
           assert.match(html, /<meta name="robots" content="noindex">/);
           assert.match(html, /class="nd-callout nd-callout--info nd-nojs-banner"/);

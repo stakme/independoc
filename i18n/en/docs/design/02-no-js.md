@@ -41,14 +41,3 @@ Open any card below to inspect the live `/no-js/` build of these exact pages—s
 | Built-in `<nd-*>` components | `<nd-badge>`, `<nd-card-grid>`, `<nd-steps>`, and `<nd-file-tree>` look identical; `<nd-tab>`, `<nd-callout>`, and `<nd-details>` stack cleanly with CSS `attr(...)` titles | Interactive tab switching, `group-id` sync, and `<nd-details>` toggle |
 | Custom Web Components | Displays static fallback markup placed inside the element | Upgrades to interactive Custom Elements via `customScripts` |
 | Local full-text search | Search button is hidden via `<noscript>` / `data-no-js="true"` so no dead controls appear | `⌘K` / `Ctrl+K` modal `<dialog>` search |
-
-## How the `/no-js/` Preview Is Built
-
-During the GitHub Pages build (`scripts/build-pages.js`), the standard site is written to `dist/` and the exact same Markdown sources are built again into `dist/no-js/` with a `/no-js/` base path, then post-processed:
-
-1. All `.js` / `.mjs` files and generated search index JSON files inside `dist/no-js/` are deleted.
-2. Every `<script>` tag and `<dialog id="nd-search-dialog">` element is removed from every HTML page in `dist/no-js/`.
-3. `<html data-no-js="true">`, `<meta http-equiv="Content-Security-Policy" content="script-src 'none'">`, and `<meta name="robots" content="noindex">` are added.
-4. A banner is inserted at the top of each article linking directly back to the matching page on the standard site.
-
-Using `<noscript>` and `html[data-no-js="true"]` CSS rules ensures JS-dependent controls (search, manual theme toggle, and code copy buttons) are hidden cleanly rather than appearing as non-functional buttons.

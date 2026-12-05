@@ -151,6 +151,11 @@ function transformNoJsHtml(html, relPosix, normalizedBase, noJsBasePath) {
     out = out.replace(/<head\b[^>]*>/i, (tag) => `${tag}\n${headInject}`);
   }
 
+  out = out.replace(/<title>([\s\S]*?)<\/title>/i, (full, title) => {
+    if (title.startsWith('[No-JS] ')) return full;
+    return `<title>[No-JS] ${title}</title>`;
+  });
+
   out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script>\s*/gi, '');
   out = out.replace(/<dialog\b[^>]*id=["']nd-search-dialog["'][^>]*>[\s\S]*?<\/dialog>\s*/gi, '');
   out = rewriteNoJsLinks(out, noJsBasePath);
