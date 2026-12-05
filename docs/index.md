@@ -1,72 +1,49 @@
 ---
 title: independoc
-description: 依存ゼロ。基本は Markdown、何かあれば HTML / Web Components で書ける静的ドキュメントサイトジェネレータ
+description: 外部パッケージ依存なしで動作する静的ドキュメントサイトジェネレータ
 tags: [overview, zero-dependency]
 ---
 
 # independoc
 
-<div class="site-hero">
-  <span class="site-hero__eyebrow">0 npm dependencies · Node.js 22+ · Markdown + HTML</span>
-  <p class="site-hero__title">依存ゼロで動く、静的ドキュメントサイトジェネレータ</p>
-  <p class="site-hero__lead">
-    Node.js 標準 API と Web 標準だけで動作します。基本は Markdown、何かあれば標準の HTML や Web Components をそのまま書くだけで、長く運用できるドキュメントサイトが作れます。
-  </p>
-  <div class="site-hero__actions">
-    <a class="site-btn site-btn--primary" href="getting-started/">クイックスタート →</a>
-    <a class="site-btn" href="guides/zero-dependency-design/">設計の考え方を読む</a>
-    <a class="site-btn" href="markdown-and-components/">記法・HTML / コンポーネント</a>
-  </div>
-</div>
+`independoc` は、Node.js 22 以上の標準 API と Web 標準（HTML / CSS / Web Components）のみで動作する静的ドキュメントサイトジェネレータです。`package.json` の `dependencies` と `devDependencies` はどちらも 0 です。
 
-:::tip[このサイト自体が independoc でビルドされています]
-現在閲覧している公式ドキュメントサイト自体が、外部パッケージ 0 件の `independoc` で生成されています。右上の言語スイッチャー（日本語 / English / 中文）、`⌘K`（または `Ctrl+K`）による `tag:` 対応ローカル全文検索、ダークモード切替、パンくずリスト、[タグ一覧](/tags/)、[llms.txt](/llms.txt) を実際に試せます。
-:::
+このサイト自体も `independoc` でビルドしており、多言語切替（日本語 / English / 中文）、`⌘K`（`Ctrl+K`）によるローカル全文検索、ダークモード切替、[タグ一覧](/tags/)、[llms.txt](/llms.txt) を含みます。
 
-## 依存がないことの価値
+<div id="依存がないことの価値"></div>
 
-`independoc` は **`dependencies: 0`・`devDependencies: 0`** の完全ゼロ依存で構成されています。
+<div id="基本は-markdown何かあれば-html"></div>
 
-現代のソフトウェア開発では、ドキュメントサイトのためだけに大量の依存パッケージを抱え、頻繁なバージョンアップや破壊的変更、サプライチェーンリスクに対応し続けることが少なくありません。`independoc` は外部依存を持たず、Node.js 標準 API とブラウザ標準技術だけに絞ってシンプルに割り切っています。その割り切りがあるからこそ、数年後でもそのままビルドでき、最小限の手間で便利に使い続けられます。
+## 設計方針
 
-## 基本は Markdown、何かあれば HTML
+- **外部パッケージ依存を持たない**: ビルド・開発サーバー・テスト・クライアント配信のすべてを標準機能と自前実装で構成しています。依存パッケージの更新や破壊的変更への追従を減らし、長期間同じ手順でビルドできる状態を維持することが目的です。
+- **基本は Markdown、必要時のみ HTML / Web Components**: 日常的な文書は Markdown で記述し、追加のレイアウトや対話 UI が必要な箇所だけ標準の HTML や Web Components をそのまま埋め込みます。AI がドキュメントを記述・編集する場合でも、独自テンプレート構文ではなく標準仕様のまま扱えます。
 
-Web Components や HTML を手書きするのは手間がかかるため、ドキュメント向けにさまざまな独自記法や変換の仕組みが考えられてきました。しかし現代では、ドキュメントを書く作業そのものを AI が担う場面が増えています。
+背景や構成の詳細は [ゼロ依存設計の考え方](./guides/01-zero-dependency-design.md) を参照してください。
 
-AI が書くのであれば、標準の HTML や Web Components をベタで書いても負担になりません。**基本は Markdown で書き、少し凝った表現が必要なら HTML や Web Components をそのまま書く** — それだけで十分実用的です。詳しくは [ゼロ依存設計の考え方](./guides/01-zero-dependency-design.md) をご覧ください。
+<div id="主な特徴"></div>
 
-## 主な特徴
+## 主な機能
 
-| 機能 | 仕組み | 外部 npm 依存 |
-|---|---|---:|
-| **Markdown + HTML** | CommonMark コア＋GFM＋Admonitions 自前パーサ＋生 HTML / Web Components | **0** |
-| **組み込みコンポーネント** | 標準 Web Components（`<nd-tabs>`, `<nd-card-grid>`, `<nd-steps>`, `<nd-file-tree>` 等）＋独自要素 | **0** |
-| **シンタックスハイライト** | ビルド時トークナイザ・行ハイライト・行番号・diff 表示（クライアント JS 0） | **0** |
-| **多言語対応（i18n）** | ロケール別ビルド・言語切替 UI・`hreflang`・ロケール別検索インデックス | **0** |
-| **ローカル全文検索＆タグ** | ビルド時静的 JSON インデックス・`<dialog>`・CJK 2-gram・`tag:` 検索・`/tags/` 静的生成 | **0** |
-| **閲覧・運用 UX** | 自動サイドバー・パンくずリスト・ToC スクロール連動・編集リンク・最終更新日・バージョニング | **0** |
-| **SEO / AI エージェント出力** | `sitemap.xml`・canonical / OGP メタタグ・`llms.txt` / `llms-full.txt` 自動生成 | **0** |
-| **リンク検査＆開発サーバー** | 内部リンク・アンカー検証と `node:http` + `fs.watch` + SSE 自動リロード | **0** |
+| 機能 | 概要 |
+|---|---|
+| Markdown + HTML | CommonMark コア・GFM・Admonitions の自前パーサ、および生 HTML / Web Components の記述 |
+| 組み込みコンポーネント | `<nd-tabs>`、`<nd-callout>`、`<nd-card-grid>`、`<nd-steps>`、`<nd-file-tree>`、`<nd-details>`、`<nd-badge>`（該当要素を含むページのみ `components.js` を読み込み） |
+| シンタックスハイライト | ビルド時トークナイザによる静的出力、行ハイライト、行番号、diff 表示 |
+| 多言語対応（i18n） | ロケール別ビルド、言語切替 UI、`hreflang` 出力、ロケール別検索インデックス |
+| ローカル全文検索・タグ | ビルド時静的 JSON インデックス（`simple` / `sharded`）、`<dialog>` 検索 UI、CJK 2-gram、`tag:` 絞り込み、`/tags/` 生成 |
+| ナビゲーション・運用補助 | ディレクトリ構成からの自動サイドバー、パンくずリスト、ToC スクロール連動、編集リンク、最終更新日、バージョニング |
+| SEO・AI 向け出力 | `sitemap.xml`、canonical / OGP メタタグ、`llms.txt` / `llms-full.txt` の生成 |
+| リンク検査・開発サーバー | 内部リンク・見出しアンカー検証と、`node:http` + `fs.watch` + SSE による自動リロード |
 
-## ドキュメント案内
+<div id="ドキュメント案内"></div>
 
-<nd-card-grid cols="2">
-  <nd-card title="1. クイックスタート" href="./01-getting-started.md">
-    `init` / `serve` / `build` / `check` の基本操作とディレクトリ規則を確認します。
-  </nd-card>
-  <nd-card title="2. Markdown と HTML / コンポーネント" href="./02-markdown-and-components.md">
-    Admonitions・タブ・カード・ステップ・ファイルツリー・生 HTML・コード行ハイライトの書き方。
-  </nd-card>
-  <nd-card title="3. 設定リファレンス" href="./03-configuration.md">
-    `independoc.config.json`・多言語（i18n）・タグ・SEO・バージョニング・Frontmatter 一覧。
-  </nd-card>
-  <nd-card title="4. CLI と API" href="./04-cli-and-api.md">
-    全コマンドオプション・バージョンスナップショット・Node.js プログラマブル API の利用方法。
-  </nd-card>
-  <nd-card title="5. ゼロ依存設計の考え方" href="./guides/01-zero-dependency-design.md">
-    依存を持たない価値と、AI 時代における「基本は Markdown、何かあれば HTML」という発想。
-  </nd-card>
-  <nd-card title="6. 独自 Web Components ガイド" href="./guides/02-custom-components.md">
-    チーム独自の対話 UI をバニラ JS 1 ファイルで追加する手順とライブデモ。
-  </nd-card>
-</nd-card-grid>
+## ドキュメント一覧
+
+- [クイックスタート](./01-getting-started.md) — 動作要件、`init` / `serve` / `build` / `check` の使い方、ディレクトリ規則
+- [Markdown 記法とコンポーネントサンプル](./02-markdown-and-components.md) — 対応 Markdown 記法と組み込み Web Components の表示サンプル
+- [設定リファレンス](./03-configuration.md) — `independoc.config.json`、Frontmatter、多言語・タグ・検索・SEO・バージョニングの設定
+- [CLI と API](./04-cli-and-api.md) — コマンド・オプション一覧、バージョンスナップショット、Node.js ESM API
+- [ゼロ依存設計の考え方](./guides/01-zero-dependency-design.md) — 外部依存を持たない構成とビルド・開発サーバーの仕様
+- [独自 Web Components の作り方](./guides/02-custom-components.md) — バニラ JS でのカスタム要素追加手順と動作例
+- [GitHub Pages・静的ホスティングへのデプロイ](./guides/03-deployment.md) — GitHub Actions および各種静的ホスティングでの公開手順

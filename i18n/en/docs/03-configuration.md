@@ -15,7 +15,7 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
 ```json title="independoc.config.json" {9,11,12} showLineNumbers
 {
   "title": "independoc",
-  "tagline": "Zero-dependency static documentation site generator",
+  "tagline": "Static documentation site generator with zero external dependencies.",
   "docsDir": "docs",
   "staticDir": "static",
   "outDir": "dist",
@@ -29,7 +29,7 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
     { "label": "Getting Started", "href": "/getting-started/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "Built with independoc — 0 npm dependencies."
+  "footer": "Built with independoc."
 }
 ```
 
@@ -39,7 +39,7 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
 | `tagline` | `string` | `""` | Fallback `<meta name="description">` when a page has no `description` |
 | `docsDir` | `string` | `"docs"` | Root directory for Markdown documents |
 | `staticDir` | `string` | `"static"` | Static asset directory copied verbatim into `outDir` |
-| `outDir` | `string` | `"dist"` | Output directory (paths overlapping source/root are rejected for safety) |
+| `outDir` | `string` | `"dist"` | Output directory (paths overlapping source/root are rejected) |
 | `basePath` | `string` | `"/"` | Base URL prefix for sub-path hosting (e.g. `"/independoc/"`) |
 | `lang` | `string` | `"en"` | `<html lang="...">` attribute value |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | Behavior when broken internal links, anchors, or nav links are detected |
@@ -69,9 +69,7 @@ sidebar_hidden: false
 ---
 ```
 
-:::warning[Output Path Safety Checks]
 Slugs containing `.` or `..` segments, or duplicate routes/output paths (including collisions between `static/` and `docs/` assets), fail the build before writing anything to disk.
-:::
 
 ## Category Configuration (`_category.json`)
 

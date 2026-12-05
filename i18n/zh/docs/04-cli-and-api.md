@@ -20,8 +20,8 @@ independoc <command> [options]
 |---|---|
 | `build` | 生成静态文档站点（`HTML` / `CSS` / `JS` / 搜索索引 / `sitemap.xml` / `llms.txt` / `404.html`） |
 | `serve` | 启动支持文件监听与 SSE 实时重载的本地预览服务器 |
-| `check` | 不输出文件，严格校验 Markdown、重复路由、内部链接、锚点与导航配置 |
-| `init [dir]` | 快速生成最小化的 `independoc.config.json` 与示例 `docs/` 目录 |
+| `check` | 不输出文件，校验 Markdown、重复路由、内部链接、锚点与导航配置 |
+| `init [dir]` | 生成最小化的 `independoc.config.json` 与示例 `docs/` 目录 |
 | `version <name>` | 将当前 `docsDir` 快照复制到 `versioned_docs/<name>/` |
 
 ### 常用选项
