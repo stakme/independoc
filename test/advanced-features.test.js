@@ -7,7 +7,8 @@ import vm from 'node:vm';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { buildSite } from '../src/builder.js';
-import { resolveMessages } from '../src/i18n.js';
+import { loadConfig } from '../src/config.js';
+import { normalizeI18nConfig, resolveMessages } from '../src/i18n.js';
 import { renderMarkdown, parseLineRanges } from '../src/markdown.js';
 import { htmlToPlainText } from '../src/search.js';
 
@@ -1063,3 +1064,225 @@ describe('llms.txt and llms-full.txt', () => {
     });
   });
 });
+
+describe('footer configuration and validation', () => {
+  it('omits the footer by default and renders it when configured with a string', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({ title: 'Docs' }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      const defaultHtml = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
+      assert.doesNotMatch(defaultHtml, /<footer class="nd-footer">/);
+      assert.doesNotMatch(defaultHtml, /Built with/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({ title: 'Docs', footer: '© 2026 Example' }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      const customHtml = await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8');
+      assert.match(customHtml, /<footer class="nd-footer">© 2026 Example<\/footer>/);
+    });
+  });
+
+  it('disables the footer globally and per locale when set to false, null, or empty string', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# JA',
+        'i18n/en/docs/index.md': '# EN',
+        'i18n/zh/docs/index.md': '# ZH',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          lang: 'ja',
+          footer: false,
+        }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          lang: 'ja',
+          footer: 'Global Footer',
+          i18n: {
+            defaultLocale: 'ja',
+            locales: ['ja', 'en', 'zh'],
+            localeConfigs: {
+              ja: { label: '日本語', footer: false },
+              en: { label: 'English', footer: null },
+              zh: { label: '中文', footer: '' },
+            },
+          },
+        }),
+      });
+      await buildSite({ cwd: tmp, write: true });
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'en', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+      assert.doesNotMatch(await fs.readFile(path.join(tmp, 'dist', 'zh', 'index.html'), 'utf8'), /<footer class="nd-footer">/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          footer: null,
+        }),
+      });
+      const loadedNull = await loadConfig({ cwd: tmp });
+      assert.equal(loadedNull.footer, '');
+    });
+  });
+
+  it('rejects non-string/non-null/non-false footer values in config and localeConfigs', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({ title: 'Docs', footer: 123 }),
+      });
+      await assert.rejects(() => loadConfig({ cwd: tmp }), /Invalid config footer/);
+
+      await writeDocs(tmp, {
+        'independoc.config.json': JSON.stringify({ title: 'Docs', footer: { text: 'bad' } }),
+      });
+      await assert.rejects(() => loadConfig({ cwd: tmp }), /Invalid config footer/);
+
+      assert.throws(
+        () =>
+          normalizeI18nConfig({
+            cwd: tmp,
+            docsDir: 'docs',
+            title: 'Docs',
+            tagline: '',
+            footer: '',
+            lang: 'en',
+            i18n: {
+              defaultLocale: 'en',
+              locales: ['en'],
+              localeConfigs: {
+                en: { footer: 42 },
+              },
+            },
+          }),
+        /Invalid i18n\.localeConfigs\.en\.footer/,
+      );
+    });
+  });
+});
+
+describe('redirect configuration', () => {
+  it('builds base-path-aware redirect pages that forward fragments with JavaScript', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home\n\n[old](/old-guide/#heading)\n[old file](/old-guide/index.html#heading)',
+        'docs/guides/01-target.md': '# Target\n\n## Heading',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          basePath: '/docs-base/',
+          onBrokenLinks: 'error',
+          redirects: {
+            '/old-guide/': '/guides/target/',
+          },
+        }),
+      });
+
+      await buildSite({ cwd: tmp, write: true });
+      const redirectHtml = await fs.readFile(path.join(tmp, 'dist', 'old-guide', 'index.html'), 'utf8');
+      assert.match(redirectHtml, /<meta http-equiv="refresh" content="0; url=\/docs-base\/guides\/target\/">/);
+      assert.match(redirectHtml, /location\.replace\("\/docs-base\/guides\/target\/"\+location\.hash\)/);
+      assert.match(redirectHtml, /<meta name="robots" content="noindex">/);
+
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home\n\n[missing](/old-guide/#missing)',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          basePath: '/docs-base/',
+          onBrokenLinks: 'warn',
+          redirects: { '/old-guide/': '/guides/target/' },
+        }),
+      });
+      const result = await buildSite({ cwd: tmp, write: false });
+      assert.ok(
+        result.brokenLinks.some((issue) => issue.reason.includes('Anchor "#missing" not found')),
+        'unknown fragments on redirect sources must still be reported',
+      );
+    });
+  });
+
+  it('normalizes percent-encoded redirect paths to canonical decoded routes', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'docs/guides/01-日本語.md': '# Japanese target\n\n## Heading',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          basePath: '/docs-base/',
+          onBrokenLinks: 'error',
+          redirects: {
+            '/%E6%97%A7%E3%82%AC%E3%82%A4%E3%83%89/': '/guides/%E6%97%A5%E6%9C%AC%E8%AA%9E/',
+          },
+        }),
+      });
+
+      await buildSite({ cwd: tmp, write: true });
+      const redirectHtml = await fs.readFile(path.join(tmp, 'dist', '旧ガイド', 'index.html'), 'utf8');
+      assert.match(redirectHtml, /<meta http-equiv="refresh" content="0; url=\/docs-base\/guides\/%E6%97%A5%E6%9C%AC%E8%AA%9E\/">/);
+      assert.doesNotMatch(redirectHtml, /url=\/docs-base\/guides\/日本語\//);
+
+      await writeDocs(tmp, {
+        'docs/guides/02-100%.md': '# Percent target\n',
+      });
+      for (const basePath of ['/team%20docs/', '/日本語/']) {
+        await writeDocs(tmp, {
+          'independoc.config.json': JSON.stringify({
+            title: 'Docs',
+            basePath,
+            onBrokenLinks: 'error',
+            redirects: { '/old-percent/': '/guides/100%25/' },
+          }),
+        });
+        await buildSite({ cwd: tmp, write: true });
+        const percentRedirect = await fs.readFile(path.join(tmp, 'dist', 'old-percent', 'index.html'), 'utf8');
+        assert.match(
+          percentRedirect,
+          new RegExp(`<meta http-equiv="refresh" content="0; url=${basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}guides/100%25/"`),
+        );
+        assert.doesNotMatch(percentRedirect, /%2520docs|%25E6%2597%25A5%25E6%259C%25AC%25E8%25AA%259E/);
+      }
+    });
+  });
+
+  it('validates redirect targets and rejects malformed redirect config', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          onBrokenLinks: 'error',
+          redirects: { '/old/': '/missing/' },
+        }),
+      });
+      await assert.rejects(() => buildSite({ cwd: tmp, write: false }), /Target page or asset not found/);
+
+      for (const redirects of [
+        ['not-an-object'],
+        { '/old/': 'https://example.com/target/' },
+        { '/old/': '/target/#fragment' },
+        { '/old/': '/target/?query=1' },
+        { '/old/../secret/': '/target/' },
+        { '/%2e%2e/': '/target/' },
+        { '/%E6%97%A7%2Fevil/': '/target/' },
+        { '/%E6%97/': '/target/' },
+        { '/old/': '/target/%3Fquery/' },
+        { '/old/': '/old/' },
+        { '/old': '/target/', '/old/': '/other/' },
+        { '/old/': '/middle/', '/middle/': '/target/' },
+      ]) {
+        await writeDocs(tmp, {
+          'independoc.config.json': JSON.stringify({ title: 'Docs', redirects }),
+        });
+        await assert.rejects(() => loadConfig({ cwd: tmp }), /Invalid redirects|Invalid config redirects/);
+      }
+    });
+  });
+});
+

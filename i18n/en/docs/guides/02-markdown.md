@@ -3,7 +3,7 @@ title: Markdown Support
 sidebar_position: 2
 description: Supported Markdown syntax in independoc, how syntax highlighting and CSS work without external dependencies, and differences from full CommonMark/GFM
 tags: [markdown, syntax-highlighting]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/02-markdown.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/02-markdown.md
 ---
 
 # Markdown Support

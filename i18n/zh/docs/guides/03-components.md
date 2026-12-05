@@ -3,7 +3,7 @@ title: 内置组件
 sidebar_position: 3
 description: independoc 内置 Web Components（<nd-tabs>、<nd-callout>、<nd-badge>、<nd-details>、<nd-card-grid>、<nd-steps>、<nd-file-tree>）的用法说明与展示示例
 tags: [web-components, 组件]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-components.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/03-components.md
 ---
 
 # 内置组件
@@ -22,13 +22,15 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
 
 | 组件 | 用途 | 主要属性 | 禁用 JavaScript 时的表现 |
 |---|---|---|---|
-| `<nd-tabs>` / `<nd-tab>` | 选项卡切换 | `group-id` / `label`, `value`, `default` | 各选项卡内容按顺序全部展开显示 |
-| `<nd-callout>` | 组件形式提示框 | `type`, `title` | 通过 CSS 显示边框与背景（`title` 属性标题由 JS 渲染） |
+| `<nd-tabs>` / `<nd-tab>` | 选项卡切换 | `group-id` / `label`, `value`, `default` | 按顺序展开全部面板，并通过纯 CSS 显示 `label` 标题 |
+| `<nd-callout>` | 组件形式提示框 | `type`, `title` | 纯 CSS 显示边框、背景色与 `title` 属性标题 |
 | `<nd-badge>` | 行内徽章 | `variant` | 完全一致（纯 CSS 实现） |
-| `<nd-details>` | 折叠面板 | `summary`, `open` | 内部内容保持可见 |
+| `<nd-details>` | 折叠面板 | `summary`, `open` | 通过纯 CSS 显示 `summary` 标题并展开内部内容 |
 | `<nd-card-grid>` / `<nd-card>` | 卡片网格 | `cols` / `title`, `href` | 完全一致（构建时生成静态 HTML + CSS） |
 | `<nd-steps>` | 步骤列表 | — | 完全一致（纯 CSS 计数器实现） |
 | `<nd-file-tree>` | 目录文件树 | — | 完全一致（纯 CSS 实现，也可作为标准列表阅读） |
+
+可以直接打开 [No-JS 实时预览（内置组件）](https://independoc.stak.me/no-js/zh/guides/components/)，查看本页在完全禁用 JavaScript 时的实际渲染效果。
 
 ## 选项卡（`<nd-tabs>` / `<nd-tab>`）
 
@@ -175,7 +177,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
   <nd-card title="Markdown 支持" href="./02-markdown.md">
     支持的 Markdown 语法以及语法高亮与 CSS 机制说明。
   </nd-card>
-  <nd-card title="配置参考" href="./04-configuration.md">
+  <nd-card title="配置参考" href="../reference/01-configuration.md">
     `independoc.config.json` 与 Frontmatter 选项说明。
   </nd-card>
 </nd-card-grid>
@@ -187,7 +189,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
   <nd-card title="Markdown 支持" href="./02-markdown.md">
     支持的 Markdown 语法以及语法高亮与 CSS 机制说明。
   </nd-card>
-  <nd-card title="配置参考" href="./04-configuration.md">
+  <nd-card title="配置参考" href="../reference/01-configuration.md">
     `independoc.config.json` 与 Frontmatter 选项说明。
   </nd-card>
 </nd-card-grid>
@@ -242,7 +244,10 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
   - **index.md** 首页
   - guides/
     - `_category.json`
-    - 01-zero-dependency-design.md
+    - 01-getting-started.md
+  - design/
+    - `_category.json`
+    - 01-zero-dependency.md
 - independoc.config.json
 </nd-file-tree>
 ```
@@ -254,10 +259,13 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
   - **index.md** 首页
   - guides/
     - `_category.json`
-    - 01-zero-dependency-design.md
+    - 01-getting-started.md
+  - design/
+    - `_category.json`
+    - 01-zero-dependency.md
 - independoc.config.json
 </nd-file-tree>
 
 ## 添加自定义 Web Components
 
-如果需要在内置组件之外添加自定义交互 UI，只需将原生 JS 编写的 Custom Element 放入 `static/` 并在 `customScripts` 中注册即可。详细步骤与示例见 [自定义 Web Components 指南](./guides/02-custom-components.md)。
+如果需要在内置组件之外添加自定义交互 UI，只需将原生 JS 编写的 Custom Element 放入 `static/` 并在 `customScripts` 中注册即可。详细步骤与示例见 [自定义 Web Components 指南](./04-custom-components.md)。

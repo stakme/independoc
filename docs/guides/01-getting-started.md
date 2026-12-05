@@ -88,14 +88,18 @@ npx independoc check
 ```text
 docs/
   index.md                          -> /
-  01-getting-started.md             -> /getting-started/
-  02-markdown.md                    -> /markdown/
-  03-components.md                  -> /components/
-  04-configuration.md               -> /configuration/
   guides/
     _category.json                  # カテゴリ表示名・並び順・初期折りたたみ
-    01-zero-dependency-design.md    -> /guides/zero-dependency-design/
-    03-deployment.md                -> /guides/deployment/
+    01-getting-started.md           -> /guides/getting-started/
+    02-markdown.md                  -> /guides/markdown/
+    03-components.md                -> /guides/components/
+  reference/
+    _category.json
+    01-configuration.md             -> /reference/configuration/
+    02-cli-and-api.md               -> /reference/cli-and-api/
+  design/
+    _category.json
+    01-zero-dependency.md           -> /design/zero-dependency/
 i18n/
   en/docs/                          -> /en/...
   zh/docs/                          -> /zh/...
@@ -105,7 +109,7 @@ independoc.config.json              # サイト設定
 
 - **先頭連番の除去**: `01-getting-started.md` の `01-` は並び順として使われ、URL からは除かれます。
 - **インデックスページ**: `index.md`（または `README.md`）はそのディレクトリのトップ URL になります。
-- **相対 `.md` リンクの変換**: `[設定リファレンス](./04-configuration.md)` のような相対パスリンクは、ビルド時に `basePath` とロケールを考慮した URL に変換されます。
+- **相対 `.md` リンクの変換**: `[設定リファレンス](../reference/01-configuration.md)` のような相対パスリンクは、ビルド時に `basePath` とロケールを考慮した URL に変換されます。
 - **下書きの除外**: Frontmatter に `draft: true` を付けたページは通常のビルド・検索インデックス・`llms.txt` から除外されます（`--include-drafts` 指定時のみ対象）。
 
 対応している Markdown 記法やコードハイライトの仕組みは [Markdown サポート](./02-markdown.md)、組み込みの `<nd-*>` コンポーネントは [組み込みコンポーネント](./03-components.md) を参照してください。

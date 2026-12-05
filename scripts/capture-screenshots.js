@@ -25,17 +25,18 @@ const MIME_TYPES = {
 
 const DEFAULT_ROUTES = [
   '/',
-  '/getting-started/',
-  '/markdown/',
-  '/components/',
-  '/configuration/',
-  '/cli-and-api/',
-  '/guides/zero-dependency-design/',
+  '/guides/getting-started/',
+  '/guides/markdown/',
+  '/guides/components/',
+  '/reference/configuration/',
+  '/reference/cli-and-api/',
+  '/design/zero-dependency/',
+  '/design/no-js/',
   '/tags/',
   '/en/',
-  '/en/getting-started/',
+  '/en/guides/getting-started/',
   '/zh/',
-  '/zh/getting-started/',
+  '/zh/guides/getting-started/',
 ];
 
 const DEFAULT_VIEWPORTS = [

@@ -3,7 +3,7 @@ title: Zero-Dependency Design
 sidebar_position: 1
 description: Dependency-free architecture and how Markdown and HTML / Web Components are combined
 tags: [architecture, zero-dependency]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/01-zero-dependency-design.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/design/01-zero-dependency.md
 ---
 
 # Zero-Dependency Design
@@ -28,7 +28,7 @@ As AI is increasingly used to draft and maintain documentation, generating stand
 
 - **Markdown**: Used for headings, paragraphs, lists, code blocks, tables, and Admonitions
 - **HTML / Web Components**: Used directly only where tabs, cards, step lists, collapsible sections, or interactive widgets are needed
-- The built-in `components.js` script loads only on pages containing `<nd-*>` elements, and custom elements can be added with a single vanilla JS file in `static/` (see [Custom Web Components Guide](./02-custom-components.md))
+- The built-in `components.js` script loads only on pages containing `<nd-*>` elements, and custom elements can be added with a single vanilla JS file in `static/` (see [Custom Web Components Guide](../guides/04-custom-components.md))
 
 ## 3. Architecture Across Layers
 
@@ -43,6 +43,8 @@ External packages are neither pre-bundled nor loaded from external CDNs:
 - **Content, headings, ToC, syntax highlighting, Admonitions, breadcrumbs, and tag lists**: Generated as static HTML at build time.
 - **Sidebar categories & language/version switchers**: Built with native `<details>` / `<summary>` and standard `<a href>` links.
 - **Mobile navigation drawer**: Implemented with a hidden checkbox, `<label>`, and CSS.
+
+For component-level CSS fallbacks and the live `/no-js/` mirror served with zero `<script>` tags, see [No-JS Behavior](./02-no-js.md).
 
 ## 5. Build & Dev Server Safeguards
 

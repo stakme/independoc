@@ -3,7 +3,7 @@ title: Built-in Components
 sidebar_position: 3
 description: Reference and live samples for independoc built-in Web Components (<nd-tabs>, <nd-callout>, <nd-badge>, <nd-details>, <nd-card-grid>, <nd-steps>, <nd-file-tree>)
 tags: [web-components, components]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/03-components.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/guides/03-components.md
 ---
 
 # Built-in Components
@@ -22,13 +22,15 @@ Instead of introducing custom template syntax, `independoc` lets you place stand
 
 | Component | Purpose | Key Attributes | Without JavaScript |
 |---|---|---|---|
-| `<nd-tabs>` / `<nd-tab>` | Tabbed panels | `group-id` / `label`, `value`, `default` | All tab panels stay visible sequentially |
-| `<nd-callout>` | Component-style callout | `type`, `title` | Styled box via CSS (`title` attribute label requires JS) |
+| `<nd-tabs>` / `<nd-tab>` | Tabbed panels | `group-id` / `label`, `value`, `default` | Stacks all tab panels vertically with `label` headings (CSS only) |
+| `<nd-callout>` | Component-style callout | `type`, `title` | Styled box with `title` heading rendered via CSS `attr(title)` |
 | `<nd-badge>` | Inline status badge | `variant` | Identical (CSS only) |
-| `<nd-details>` | Collapsible disclosure | `summary`, `open` | Inner content remains visible |
+| `<nd-details>` | Collapsible disclosure | `summary`, `open` | Displays `summary` heading and expanded body (CSS only) |
 | `<nd-card-grid>` / `<nd-card>` | Responsive card grid | `cols` / `title`, `href` | Identical (static HTML + CSS) |
 | `<nd-steps>` | Numbered step list | — | Identical (CSS counters only) |
 | `<nd-file-tree>` | Directory tree display | — | Identical (falls back cleanly to standard list) |
+
+To see how this exact page renders without any JavaScript, open the [No-JS Live Preview (Built-in Components)](https://independoc.stak.me/no-js/en/guides/components/).
 
 ## Tabs (`<nd-tabs>` / `<nd-tab>`)
 
@@ -175,7 +177,7 @@ Grid layout component for linked or static cards. Titles and links are expanded 
   <nd-card title="Markdown Support" href="./02-markdown.md">
     Supported Markdown syntax, build-time syntax highlighting, and CSS internals.
   </nd-card>
-  <nd-card title="Configuration Reference" href="./04-configuration.md">
+  <nd-card title="Configuration Reference" href="../reference/01-configuration.md">
     Reference for `independoc.config.json` and Frontmatter options.
   </nd-card>
 </nd-card-grid>
@@ -187,7 +189,7 @@ Grid layout component for linked or static cards. Titles and links are expanded 
   <nd-card title="Markdown Support" href="./02-markdown.md">
     Supported Markdown syntax, build-time syntax highlighting, and CSS internals.
   </nd-card>
-  <nd-card title="Configuration Reference" href="./04-configuration.md">
+  <nd-card title="Configuration Reference" href="../reference/01-configuration.md">
     Reference for `independoc.config.json` and Frontmatter options.
   </nd-card>
 </nd-card-grid>
@@ -242,7 +244,10 @@ Renders nested Markdown lists as a monospace directory tree using CSS, remaining
   - **index.md** Homepage
   - guides/
     - `_category.json`
-    - 01-zero-dependency-design.md
+    - 01-getting-started.md
+  - design/
+    - `_category.json`
+    - 01-zero-dependency.md
 - independoc.config.json
 </nd-file-tree>
 ```
@@ -254,10 +259,13 @@ Renders nested Markdown lists as a monospace directory tree using CSS, remaining
   - **index.md** Homepage
   - guides/
     - `_category.json`
-    - 01-zero-dependency-design.md
+    - 01-getting-started.md
+  - design/
+    - `_category.json`
+    - 01-zero-dependency.md
 - independoc.config.json
 </nd-file-tree>
 
 ## Creating Custom Web Components
 
-To add your own interactive UI beyond the built-in elements, place a vanilla JS Custom Element in `static/` and register it under `customScripts`. See [Custom Web Components Guide](./guides/02-custom-components.md) for a step-by-step example.
+To add your own interactive UI beyond the built-in elements, place a vanilla JS Custom Element in `static/` and register it under `customScripts`. See [Custom Web Components Guide](./04-custom-components.md) for a step-by-step example.

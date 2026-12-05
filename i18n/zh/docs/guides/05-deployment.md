@@ -1,9 +1,10 @@
 ---
 title: 部署到 GitHub Pages 与静态托管平台
-sidebar_position: 3
+sidebar_label: 部署指南
+sidebar_position: 5
 description: 使用 GitHub Actions 部署到 GitHub Pages 及其他静态托管配置
 tags: [部署, github-pages, seo]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/03-deployment.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/05-deployment.md
 ---
 
 # 部署到 GitHub Pages 与静态托管平台
@@ -81,6 +82,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 ```
+
+本仓库自身的发布工作流会在上述标准构建的基础上调用 `scripts/build-pages.js`，在同一站点中额外生成无任何 JavaScript 的 `/no-js/` 镜像（详见 [无 JavaScript 表现](../design/02-no-js.md)）。
 
 ## 其他静态托管平台
 

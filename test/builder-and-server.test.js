@@ -251,14 +251,31 @@ describe('buildSite & startDevServer end-to-end', () => {
         assert.match(body, /Initial version/);
         assert.match(body, /__independoc_sse/);
 
-        // 2. Category directory without index.md returns 404 (not 500 with local paths)
+        // 2. Clean page URLs without a trailing slash are normalized before relative links resolve
+        const cleanRes = await rawHttpRequest({
+          port: dev.port,
+          reqPath: '/guides/intro?from=test',
+        });
+        assert.equal(cleanRes.status, 302);
+        assert.equal(cleanRes.headers.location, '/guides/intro/?from=test');
+        const repeatedSlashRes = await rawHttpRequest({
+          port: dev.port,
+          reqPath: '/guides//intro?from=test',
+        });
+        assert.equal(repeatedSlashRes.status, 302);
+        assert.equal(repeatedSlashRes.headers.location, '/guides/intro/?from=test');
+        assert.ok(!repeatedSlashRes.headers.location.startsWith('//'));
+        const cleanBody = await fetch(`${dev.url}guides/intro/`);
+        assert.match(await cleanBody.text(), /Guide Intro/);
+
+        // 3. Category directory without index.md returns 404 (not 500 with local paths)
         const catRes = await fetch(`${dev.url}guides/`);
         assert.equal(catRes.status, 404);
         const catBody = await catRes.text();
         assert.match(catBody, /404 — Page Not Found/);
         assert.doesNotMatch(catBody, new RegExp(tmp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 
-        // 3. Invalid Host header is rejected with 403 (DNS rebinding defense)
+        // 4. Invalid Host header is rejected with 403 (DNS rebinding defense)
         const badHostRes = await rawHttpRequest({
           port: dev.port,
           reqPath: '/',
@@ -266,7 +283,7 @@ describe('buildSite & startDevServer end-to-end', () => {
         });
         assert.equal(badHostRes.status, 403);
 
-        // 4. Starting a second server on the same occupied port fails cleanly without leaking watchers
+        // 5. Starting a second server on the same occupied port fails cleanly without leaking watchers
         await assert.rejects(
           () =>
             startDevServer({
@@ -278,7 +295,7 @@ describe('buildSite & startDevServer end-to-end', () => {
           /EADDRINUSE/,
         );
 
-        // 5. Real SSE live-reload integration test: connect, edit file, receive `event: reload`
+        // 6. Real SSE live-reload integration test: connect, edit file, receive `event: reload`
         const ac = new AbortController();
         const sseRes = await fetch(`${dev.url}__independoc_sse`, { signal: ac.signal });
         assert.equal(sseRes.status, 200);

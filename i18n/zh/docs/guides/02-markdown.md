@@ -3,7 +3,7 @@ title: Markdown 支持
 sidebar_position: 2
 description: independoc 支持的 Markdown 语法、无外部依赖的语法高亮与 CSS 机制，以及与完整 CommonMark/GFM 的差异
 tags: [markdown, 代码高亮]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/02-markdown.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/02-markdown.md
 ---
 
 # Markdown 支持

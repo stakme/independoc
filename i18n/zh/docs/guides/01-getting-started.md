@@ -3,7 +3,7 @@ title: 快速开始
 sidebar_position: 1
 description: independoc 的运行要求、基本命令、目录结构与 URL 规则
 tags: [快速开始, cli]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/01-getting-started.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/guides/01-getting-started.md
 ---
 
 # 快速开始
@@ -89,14 +89,18 @@ npx independoc check
 ```text
 docs/
   index.md                          -> /
-  01-getting-started.md             -> /getting-started/
-  02-markdown.md                    -> /markdown/
-  03-components.md                  -> /components/
-  04-configuration.md               -> /configuration/
   guides/
     _category.json                  # 分类名称、排序及默认折叠状态
-    01-zero-dependency-design.md    -> /guides/zero-dependency-design/
-    03-deployment.md                -> /guides/deployment/
+    01-getting-started.md           -> /guides/getting-started/
+    02-markdown.md                  -> /guides/markdown/
+    03-components.md                -> /guides/components/
+  reference/
+    _category.json
+    01-configuration.md             -> /reference/configuration/
+    02-cli-and-api.md               -> /reference/cli-and-api/
+  design/
+    _category.json
+    01-zero-dependency.md           -> /design/zero-dependency/
 i18n/
   en/docs/                          -> /en/...
   zh/docs/                          -> /zh/...
@@ -106,7 +110,7 @@ independoc.config.json              # 站点配置
 
 - **移除数字前缀**：`01-getting-started.md` 中的 `01-` 用于排序，并会从最终 URL 中移除。
 - **索引页**：`index.md`（或 `README.md`）对应所在目录的根 URL。
-- **相对 `.md` 链接重写**：诸如 `[配置参考](./04-configuration.md)` 的相对链接会在构建时转换为包含 `basePath` 与语言前缀的 URL。
+- **相对 `.md` 链接重写**：诸如 `[配置参考](../reference/01-configuration.md)` 的相对链接会在构建时转换为包含 `basePath` 与语言前缀的 URL。
 - **草稿排除**：Frontmatter 中设置 `draft: true` 的页面不会出现在正式构建、搜索索引及 `llms.txt` 中（仅在传入 `--include-drafts` 时包含）。
 
 支持的 Markdown 语法与语法高亮说明见 [Markdown 支持](./02-markdown.md)，内置 `<nd-*>` 组件见 [内置组件](./03-components.md)。

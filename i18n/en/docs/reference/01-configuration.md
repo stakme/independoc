@@ -1,9 +1,9 @@
 ---
 title: Configuration Reference
-sidebar_position: 4
+sidebar_position: 1
 description: Complete reference for independoc.config.json, Frontmatter, and _category.json
 tags: [configuration, i18n, seo, versioning]
-custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/04-configuration.md
+custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/reference/01-configuration.md
 ---
 
 # Configuration Reference
@@ -26,10 +26,9 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
   "customScripts": ["/hello-counter.js"],
   "showLastUpdated": true,
   "nav": [
-    { "label": "Getting Started", "href": "/getting-started/" },
+    { "label": "Guides", "href": "/guides/getting-started/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
-  ],
-  "footer": "Built with independoc."
+  ]
 }
 ```
 
@@ -45,7 +44,8 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | Behavior when broken internal links, anchors, or nav links are detected |
 | `includeDrafts` | `boolean` | `false` | Include documents with `draft: true` |
 | `nav` | `Array<{ label, href }>` | `[]` | Top navbar links |
-| `footer` | `string` | `""` | Footer text displayed below article content |
+| `redirects` | `Object<string, string>` | `{}` | Static redirects from old paths to new paths. Generates `basePath`-aware redirect pages and preserves `#fragment` when JavaScript is available. Chains, external URLs, and paths with query strings/fragments are rejected |
+| `footer` | `string \| false \| null` | `""` | Optional footer text below article content (off by default; set a string to show, or `""`, `false`, or `null` to disable globally or per locale) |
 | `bottomLink` | `{ label, href } \| null` | `null` | Optional link displayed below pagination |
 | `customCss` | `string` | `""` | Additional stylesheet path (e.g. under `static/`) |
 | `customScripts` | `string[]` | `[]` | ESM script paths for custom Web Components |
@@ -78,7 +78,7 @@ Place `_category.json` inside a subdirectory of `docs/` to customize how that ca
 ```json title="i18n/en/docs/guides/_category.json"
 {
   "label": "Guides",
-  "position": 6,
+  "position": 1,
   "collapsed": false
 }
 ```
@@ -160,21 +160,21 @@ This official site itself is built in three languages: Japanese (`ja`), English 
         "htmlLang": "ja",
         "docsDir": "docs",
         "title": "independoc",
-        "nav": [{ "label": "はじめに", "href": "/getting-started/" }]
+        "nav": [{ "label": "使い方", "href": "/guides/getting-started/" }]
       },
       "en": {
         "label": "English",
         "htmlLang": "en",
         "docsDir": "i18n/en/docs",
         "title": "independoc",
-        "nav": [{ "label": "Getting Started", "href": "/getting-started/" }]
+        "nav": [{ "label": "Guides", "href": "/guides/getting-started/" }]
       },
       "zh": {
         "label": "中文",
         "htmlLang": "zh-CN",
         "docsDir": "i18n/zh/docs",
         "title": "independoc",
-        "nav": [{ "label": "快速开始", "href": "/getting-started/" }]
+        "nav": [{ "label": "使用指南", "href": "/guides/getting-started/" }]
       }
     }
   }
