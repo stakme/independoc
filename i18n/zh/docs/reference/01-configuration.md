@@ -44,6 +44,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/ref
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 检测到损坏链接、锚点或导航链接时的处理策略 |
 | `includeDrafts` | `boolean` | `false` | 是否包含 `draft: true` 的草稿文档 |
 | `nav` | `Array<{ label, href }>` | `[]` | 顶部导航栏链接列表 |
+| `redirects` | `Object<string, string>` | `{}` | 从旧路径到新路径的静态跳转。生成考虑 `basePath` 的跳转页面，并在 JavaScript 可用时保留 `#fragment`。拒绝链式跳转、外部 URL 以及带 query/fragment 的路径 |
 | `footer` | `string \| false \| null` | `""` | 正文最底部显示的可选页脚文本（默认隐藏；仅在传入非空字符串时显示，可用 `""`、`false` 或 `null` 在全局或单语言下关闭） |
 | `bottomLink` | `{ label, href } \| null` | `null` | 分页导航下方显示的可选底部链接 |
 | `customCss` | `string` | `""` | 额外加载的自定义样式路径（如 `static/` 下的文件） |

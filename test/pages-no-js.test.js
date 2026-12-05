@@ -9,20 +9,19 @@ import { buildPages } from '../scripts/build-pages.js';
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 const LEGACY_REDIRECTS = [
-  ['getting-started', '../guides/getting-started/'],
-  ['markdown', '../guides/markdown/'],
-  ['components', '../guides/components/'],
-  ['configuration', '../reference/configuration/'],
-  ['cli-and-api', '../reference/cli-and-api/'],
-  ['guides/zero-dependency-design', '../../design/zero-dependency/'],
+  ['getting-started', '/guides/getting-started/'],
+  ['markdown', '/guides/markdown/'],
+  ['components', '/guides/components/'],
+  ['configuration', '/reference/configuration/'],
+  ['cli-and-api', '/reference/cli-and-api/'],
+  ['guides/zero-dependency-design', '/design/zero-dependency/'],
 ];
 const REDIRECT_CASES = ['', 'en', 'zh'].flatMap((locale) =>
   LEGACY_REDIRECTS.map(([legacyPath, target]) => ({
     rel: locale ? `${locale}/${legacyPath}` : legacyPath,
-    target,
+    target: locale ? `/${locale}${target}` : target,
   })),
 );
-const REDIRECT_OUTPUT_RELS = new Set(REDIRECT_CASES.map(({ rel }) => `${rel}/index.html`));
 
 async function withTempDir(fn) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'independoc-pages-nojs-'));
@@ -98,18 +97,26 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
         assert.match(jaNoJsDoc, new RegExp(`href="${result.noJsBasePath.replace(/\//g, '\\/')}guides\\/components\\/"`));
         assert.doesNotMatch(jaNoJsDoc, /href="https:\/\/independoc\.stak\.me\/no-js\//);
 
-        // Legacy documentation URLs redirect to the reorganized pages in both site variants
+        // Legacy documentation URLs redirect with hash forwarding in the standard site
+        // and are static aliases in the No-JS mirror so heading fragments remain available.
         for (const redirectCase of REDIRECT_CASES) {
-          const expectedRefresh = `<meta http-equiv="refresh" content="0; url=${redirectCase.target}">`;
-          const expectedLink = `href="${redirectCase.target}"`;
-          for (const rootDir of [outDir, result.noJsOutDir]) {
-            const redirectHtml = await fs.readFile(
-              path.join(rootDir, ...redirectCase.rel.split('/'), 'index.html'),
-              'utf8',
-            );
-            assert.match(redirectHtml, new RegExp(expectedRefresh.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-            assert.match(redirectHtml, new RegExp(expectedLink.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-          }
+          const targetWithBase = `${basePath}${redirectCase.target.slice(1)}`;
+          const redirectRel = redirectCase.rel.split('/');
+          const standardRedirect = await fs.readFile(
+            path.join(outDir, ...redirectRel, 'index.html'),
+            'utf8',
+          );
+          const escapedTarget = targetWithBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          assert.match(standardRedirect, new RegExp(`<meta http-equiv="refresh" content="0; url=${escapedTarget}">`));
+          assert.match(standardRedirect, new RegExp(`location\\.replace\\("${escapedTarget}"\\+location\\.hash\\)`));
+
+          const noJsAlias = await fs.readFile(
+            path.join(result.noJsOutDir, ...redirectRel, 'index.html'),
+            'utf8',
+          );
+          assert.doesNotMatch(noJsAlias, /<meta http-equiv="refresh"/);
+          assert.match(noJsAlias, /<article class="nd-article">/);
+          assert.match(noJsAlias, new RegExp(`href="${escapedTarget}"`));
         }
 
         // 2. No-JS mirror file checks
@@ -138,15 +145,12 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
 
         for (const htmlFile of htmlFiles) {
           const html = await fs.readFile(htmlFile, 'utf8');
-          const relHtml = path.relative(result.noJsOutDir, htmlFile).split(path.sep).join('/');
           assert.doesNotMatch(html, /<script(?:\s|>|\/)/i, `${htmlFile} must not contain <script>`);
           assert.doesNotMatch(html, /id="nd-search-dialog"/);
           assert.match(html, /<html\b[^>]*\bdata-no-js="true"/);
           assert.match(html, /<meta http-equiv="Content-Security-Policy" content="script-src 'none'">/);
           assert.match(html, /<meta name="robots" content="noindex">/);
-          if (!REDIRECT_OUTPUT_RELS.has(relHtml)) {
-            assert.match(html, /class="nd-callout nd-callout--info nd-nojs-banner"/);
-          }
+          assert.match(html, /class="nd-callout nd-callout--info nd-nojs-banner"/);
           assert.doesNotMatch(html, /\/no-js\/no-js\//);
         }
 
@@ -208,6 +212,25 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
 
       assert.equal(await fs.readFile(path.join(outDir, 'sentinel.txt'), 'utf8'), 'previous good output\n');
       assert.deepEqual(await fs.readdir(outDir), ['sentinel.txt']);
+    });
+  });
+
+  it('refuses final outputs that overlap docs or the project root before replacing them', async () => {
+    await withTempDir(async (tmp) => {
+      const projectDir = path.join(tmp, 'project');
+      const docsDir = path.join(projectDir, 'docs');
+      await fs.mkdir(docsDir, { recursive: true });
+      await fs.writeFile(path.join(docsDir, 'index.md'), '# Home\n');
+      await fs.writeFile(path.join(projectDir, 'package.json'), '{"type":"module"}\n');
+
+      for (const outDir of ['docs', '.']) {
+        await assert.rejects(
+          () => buildPages({ cwd: projectDir, basePath: '/', outDir }),
+          /overlaps or contains/,
+        );
+        assert.equal(await fs.readFile(path.join(docsDir, 'index.md'), 'utf8'), '# Home\n');
+        assert.equal(await fs.readFile(path.join(projectDir, 'package.json'), 'utf8'), '{"type":"module"}\n');
+      }
     });
   });
 });

@@ -44,6 +44,7 @@ tags: [configuration, i18n, seo, versioning]
 | `includeDrafts` | `boolean` | `false` | `draft: true` のページを出力対象に含めるかどうか |
 | `search.mode` | `"simple" \| "sharded"` | `"simple"` | 静的全文検索インデックスの配信方式 |
 | `nav` | `Array<{ label, href }>` | `[]` | 上部ナビゲーションバーのリンク一覧 |
+| `redirects` | `Object<string, string>` | `{}` | 旧パスから新パスへの静的転送。`basePath` を考慮した転送ページを生成し、JavaScript では `#fragment` も引き継ぐ。チェーン・外部URL・query/fragment付きパスは拒否 |
 | `footer` | `string \| false \| null` | `""` | 記事最下部に表示する任意のフッター文字列（既定は非表示。文字列指定時のみ表示し、`""` / `false` / `null` で全体またはロケール単位の無効化が可能） |
 | `bottomLink` | `{ label, href } \| null` | `null` | ページネーション下部に表示する任意リンク |
 | `customCss` | `string` | `""` | 追加読み込むカスタム CSS のパス（`static/` 配下など） |

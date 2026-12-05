@@ -493,11 +493,34 @@ export async function buildSite(options = {}) {
     ? renderRootRedirect(config, contexts, defaultLocaleContext)
     : null;
 
+  const redirectOutputs = Object.entries(config.redirects || {}).map(([sourceRoute, targetRoute]) => {
+    const targetHref = withBaseUrlSafe(config, targetRoute);
+    const html = renderRedirectPage(config, sourceRoute, targetHref);
+    const output = {
+      route: sourceRoute,
+      targetRoute,
+      outRelPath: routeToOutputRelPath(sourceRoute),
+      html,
+      kind: 'redirect',
+    };
+    allOutputPages.push(output);
+    allCheckPages.push({
+      route: sourceRoute,
+      outRelPath: output.outRelPath,
+      html,
+      checkHtml: html,
+      headings: [],
+      links: [],
+      relFromDocs: `generated redirect "${sourceRoute}"`,
+    });
+    return output;
+  });
+
   const generateSitemap = Boolean(config.siteUrl) && config.seo?.sitemap !== false;
   const sitemapXml = generateSitemap
     ? buildSitemapXml(
         allOutputPages
-          .filter((entry) => entry.kind !== '404')
+          .filter((entry) => entry.kind !== '404' && entry.kind !== 'redirect')
           .map((entry) => ({ route: entry.route || entry.page?.route, lastUpdated: entry.page?.lastUpdated })),
         config,
       )
@@ -519,6 +542,10 @@ export async function buildSite(options = {}) {
     })),
     { outRelPath: '404.html', source: 'generated 404 page' },
     ...(needsRootRedirect ? [{ outRelPath: 'index.html', source: 'generated locale redirect' }] : []),
+    ...redirectOutputs.map((output) => ({
+      outRelPath: output.outRelPath,
+      source: `generated redirect "${output.route}"`,
+    })),
     ...(sitemapXml ? [{ outRelPath: 'sitemap.xml', source: 'generated sitemap' }] : []),
     ...llmsOutputs.map((output) => ({
       outRelPath: output.outRelPath,
@@ -910,6 +937,19 @@ async function attachLastUpdated(contextData, config) {
       page.lastUpdated = cache.get(page.absPath) || null;
     }
   }
+}
+
+function inlineJsonForScript(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+function renderRedirectPage(config, sourceRoute, targetHref) {
+  const escapedTarget = escapeHtml(targetHref);
+  const title = `Redirecting — ${config.title}`;
+  const targetJson = inlineJsonForScript(targetHref);
+  const firstSegment = sourceRoute.split('/').filter(Boolean)[0] || '';
+  const htmlLang = config.i18n?.localeConfigs?.[firstSegment]?.htmlLang || config.lang || 'en';
+  return `<!DOCTYPE html><html lang="${escapeHtml(htmlLang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${escapedTarget}"><title>${escapeHtml(title)}</title><script>location.replace(${targetJson}+location.hash);</script></head><body><p><a href="${escapedTarget}">${escapeHtml(title)}</a></p></body></html>`;
 }
 
 function renderRootRedirect(config, contexts, defaultLocaleContext) {

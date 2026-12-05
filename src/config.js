@@ -35,6 +35,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     baseRoute: '/tags/',
   },
   search: { mode: 'simple' },
+  redirects: {},
   i18n: null,
   versions: null,
 });
@@ -75,6 +76,48 @@ async function fileExists(filePath) {
   } catch {
     return false;
   }
+}
+
+function normalizeRedirectPath(value, label) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`Invalid redirects ${label}: expected a non-empty internal path string.`);
+  }
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('?') || trimmed.includes('#')) {
+    throw new Error(`Invalid redirects ${label} "${value}": expected a site-internal path without query or fragment.`);
+  }
+  const segments = trimmed.replace(/\\/g, '/').split('/').filter((segment) => segment.length > 0);
+  for (const segment of segments) {
+    if (segment === '.' || segment === '..') {
+      throw new Error(`Invalid redirects ${label} "${value}": dot segments are not allowed.`);
+    }
+  }
+  return segments.length > 0 ? `/${segments.join('/')}/` : '/';
+}
+
+function normalizeRedirectsConfig(raw) {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid config redirects: expected an object mapping source paths to target paths.');
+  }
+  const normalized = {};
+  for (const [source, target] of Object.entries(raw)) {
+    const from = normalizeRedirectPath(source, 'source');
+    const to = normalizeRedirectPath(target, `target for "${source}"`);
+    if (from === to) {
+      throw new Error(`Invalid redirects source "${source}": source and target must differ.`);
+    }
+    if (Object.hasOwn(normalized, from)) {
+      throw new Error(`Invalid redirects source "${source}": duplicate normalized source "${from}".`);
+    }
+    normalized[from] = to;
+  }
+  for (const [from, to] of Object.entries(normalized)) {
+    if (Object.hasOwn(normalized, to)) {
+      throw new Error(`Invalid redirects source "${from}": redirect chains are not allowed.`);
+    }
+  }
+  return normalized;
 }
 
 /**
@@ -184,6 +227,8 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
   if (merged.bottomLink !== null && (typeof merged.bottomLink !== 'object' || Array.isArray(merged.bottomLink))) {
     throw new Error('Invalid config bottomLink: expected an object with label and href, or null.');
   }
+
+  merged.redirects = normalizeRedirectsConfig(merged.redirects);
 
   return {
     ...merged,

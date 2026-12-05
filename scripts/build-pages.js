@@ -3,9 +3,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildSite } from '../src/builder.js';
+import { buildSite, assertSafeOutDir } from '../src/builder.js';
 import { normalizeBasePath } from '../src/config.js';
 import { escapeHtml } from '../src/highlight.js';
+import { routeToOutputRelPath } from '../src/sidebar.js';
 
 const NO_JS_LIVE_ORIGIN = 'https://independoc.stak.me/no-js/';
 const NO_JS_LINK_RE = /<(a|nd-card)\b([^>]*?)href="https:\/\/independoc\.stak\.me\/no-js\/([^"]*)"([^>]*)>/gi;
@@ -42,6 +43,23 @@ async function walkDir(rootDir, visitor) {
         await walkDir(absPath, visitor);
       }
     }
+  }
+}
+
+async function applyNoJsRedirectAliases(noJsOutDir, redirects) {
+  for (const [sourceRoute, targetRoute] of Object.entries(redirects || {})) {
+    const sourceAbs = path.join(noJsOutDir, routeToOutputRelPath(sourceRoute));
+    const targetAbs = path.join(noJsOutDir, routeToOutputRelPath(targetRoute));
+    let targetHtml;
+    try {
+      targetHtml = await fs.readFile(targetAbs, 'utf8');
+    } catch (err) {
+      throw new Error(
+        `Cannot create No-JS alias "${sourceRoute}" because redirect target "${targetRoute}" was not generated.`,
+        { cause: err },
+      );
+    }
+    await fs.writeFile(sourceAbs, targetHtml, 'utf8');
   }
 }
 
@@ -302,6 +320,8 @@ export async function buildPages({
       );
     }
 
+    await assertSafeOutDir({ ...mainResult.config, outDirAbs: finalOutDirAbs });
+
     const noJsResult = await buildSite({
       cwd,
       write: true,
@@ -325,6 +345,8 @@ export async function buildPages({
       const updated = transformNoJsHtml(original, relPosix, normalizedBase, noJsBasePath);
       await fs.writeFile(htmlFile, updated, 'utf8');
     }
+
+    await applyNoJsRedirectAliases(noJsOutDir, mainResult.config.redirects);
 
     const mainHtmlFiles = await listHtmlFiles(outDirAbs, noJsOutDir);
     for (const htmlFile of mainHtmlFiles) {

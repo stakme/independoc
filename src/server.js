@@ -333,17 +333,28 @@ export async function startDevServer(options = {}) {
       }
 
       let fileToServe = candidate;
+      let indexCandidate = null;
       try {
         const stat = await fsp.stat(candidate);
         if (stat.isDirectory()) {
-          fileToServe = path.join(candidate, 'index.html');
+          indexCandidate = path.join(candidate, 'index.html');
         }
       } catch (statErr) {
         if (statErr.code !== 'ENOENT' && statErr.code !== 'ENOTDIR') {
           throw statErr;
         }
         // Try appending `/index.html` for clean URLs without trailing slash
-        fileToServe = path.join(candidate, 'index.html');
+        indexCandidate = path.join(candidate, 'index.html');
+      }
+
+      if (indexCandidate) {
+        const indexStat = await fsp.stat(indexCandidate).catch(() => null);
+        if (indexStat?.isFile() && !urlObj.pathname.endsWith('/')) {
+          res.writeHead(302, { Location: `${urlObj.pathname}/${urlObj.search}` });
+          res.end();
+          return;
+        }
+        fileToServe = indexCandidate;
       }
 
       let content;

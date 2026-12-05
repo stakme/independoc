@@ -44,6 +44,7 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | Behavior when broken internal links, anchors, or nav links are detected |
 | `includeDrafts` | `boolean` | `false` | Include documents with `draft: true` |
 | `nav` | `Array<{ label, href }>` | `[]` | Top navbar links |
+| `redirects` | `Object<string, string>` | `{}` | Static redirects from old paths to new paths. Generates `basePath`-aware redirect pages and preserves `#fragment` when JavaScript is available. Chains, external URLs, and paths with query strings/fragments are rejected |
 | `footer` | `string \| false \| null` | `""` | Optional footer text below article content (off by default; set a string to show, or `""`, `false`, or `null` to disable globally or per locale) |
 | `bottomLink` | `{ label, href } \| null` | `null` | Optional link displayed below pagination |
 | `customCss` | `string` | `""` | Additional stylesheet path (e.g. under `static/`) |

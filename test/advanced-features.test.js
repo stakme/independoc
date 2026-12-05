@@ -1169,3 +1169,58 @@ describe('footer configuration and validation', () => {
   });
 });
 
+describe('redirect configuration', () => {
+  it('builds base-path-aware redirect pages that forward fragments with JavaScript', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'docs/guides/01-target.md': '# Target\n\n## Heading',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          basePath: '/docs-base/',
+          onBrokenLinks: 'error',
+          redirects: {
+            '/old-guide/': '/guides/target/',
+          },
+        }),
+      });
+
+      await buildSite({ cwd: tmp, write: true });
+      const redirectHtml = await fs.readFile(path.join(tmp, 'dist', 'old-guide', 'index.html'), 'utf8');
+      assert.match(redirectHtml, /<meta http-equiv="refresh" content="0; url=\/docs-base\/guides\/target\/">/);
+      assert.match(redirectHtml, /location\.replace\("\/docs-base\/guides\/target\/"\+location\.hash\)/);
+      assert.match(redirectHtml, /<meta name="robots" content="noindex">/);
+    });
+  });
+
+  it('validates redirect targets and rejects malformed redirect config', async () => {
+    await withTempDir(async (tmp) => {
+      await writeDocs(tmp, {
+        'docs/index.md': '# Home',
+        'independoc.config.json': JSON.stringify({
+          title: 'Docs',
+          onBrokenLinks: 'error',
+          redirects: { '/old/': '/missing/' },
+        }),
+      });
+      await assert.rejects(() => buildSite({ cwd: tmp, write: false }), /Target page or asset not found/);
+
+      for (const redirects of [
+        ['not-an-object'],
+        { '/old/': 'https://example.com/target/' },
+        { '/old/': '/target/#fragment' },
+        { '/old/': '/target/?query=1' },
+        { '/old/../secret/': '/target/' },
+        { '/old/': '/old/' },
+        { '/old': '/target/', '/old/': '/other/' },
+        { '/old/': '/middle/', '/middle/': '/target/' },
+      ]) {
+        await writeDocs(tmp, {
+          'independoc.config.json': JSON.stringify({ title: 'Docs', redirects }),
+        });
+        await assert.rejects(() => loadConfig({ cwd: tmp }), /Invalid redirects|Invalid config redirects/);
+      }
+    });
+  });
+});
+

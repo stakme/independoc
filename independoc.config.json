@@ -38,6 +38,26 @@
     { "label": "タグ", "href": "/tags/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
+  "redirects": {
+    "/getting-started/": "/guides/getting-started/",
+    "/markdown/": "/guides/markdown/",
+    "/components/": "/guides/components/",
+    "/configuration/": "/reference/configuration/",
+    "/cli-and-api/": "/reference/cli-and-api/",
+    "/guides/zero-dependency-design/": "/design/zero-dependency/",
+    "/en/getting-started/": "/en/guides/getting-started/",
+    "/en/markdown/": "/en/guides/markdown/",
+    "/en/components/": "/en/guides/components/",
+    "/en/configuration/": "/en/reference/configuration/",
+    "/en/cli-and-api/": "/en/reference/cli-and-api/",
+    "/en/guides/zero-dependency-design/": "/en/design/zero-dependency/",
+    "/zh/getting-started/": "/zh/guides/getting-started/",
+    "/zh/markdown/": "/zh/guides/markdown/",
+    "/zh/components/": "/zh/guides/components/",
+    "/zh/configuration/": "/zh/reference/configuration/",
+    "/zh/cli-and-api/": "/zh/reference/cli-and-api/",
+    "/zh/guides/zero-dependency-design/": "/zh/design/zero-dependency/"
+  },
   "i18n": {
     "defaultLocale": "ja",
     "locales": ["ja", "en", "zh"],
