@@ -1,34 +1,36 @@
 ---
-title: Markdown & HTML / Web Components
+title: Markdown & Component Samples
 sidebar_position: 2
-description: Supported Markdown syntax, standard HTML, and built-in Web Components
+description: Supported Markdown syntax, standard HTML, and built-in Web Components samples
 tags: [markdown, web-components, syntax-highlighting]
 custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/en/docs/02-markdown-and-components.md
 ---
 
-# Markdown & HTML / Web Components
+# Markdown & Component Samples
 
-`independoc` follows a straightforward model: **write Markdown by default, and use standard HTML or Web Components whenever you need more**. Alongside CommonMark core syntax, GFM extensions, and Admonitions, you can embed standard HTML elements and browser-native **Web Components (Custom Elements)** directly inside Markdown.
+This page lists supported Markdown syntax and rendering samples for built-in Web Components.
+
+Everyday content is written in Markdown (CommonMark core, GFM, and Admonitions), while standard HTML elements and Web Components can be placed directly in Markdown when additional UI is needed.
 
 ## Admonitions (Callouts)
 
-`:::` directives are rendered to static `<aside>` HTML at build time with zero client JavaScript.
+`:::` directives render to static `<aside>` HTML at build time (no client JavaScript required).
 
 :::note[Note — Additional context]
 Six admonition types are supported: `:::note`, `:::tip`, `:::info`, `:::warning`, `:::caution`, and `:::danger`.
 :::
 
-:::tip[Tip — Practical hint]
-If you omit the custom title, the default label (`Note`, `Tip`, etc.) is used automatically.
+:::tip[Tip — Hint]
+If you omit the custom title, the default label (`Note`, `Tip`, etc.) is displayed.
 :::
 
-:::warning[Warning — Link safety]
-Use `onBrokenLinks: "error"` (or `--strict-links`) to fail the build whenever an internal link or heading anchor is broken.
+:::warning[Warning — Link checking]
+Use `onBrokenLinks: "error"` (or `--strict-links`) to fail the build when an internal link or heading anchor is broken.
 :::
 
 ## Tabs (`<nd-tabs>`)
 
-Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd-tabs>` and `<nd-tab>`. Adding `group-id` synchronizes tab selection across instances and pages via `localStorage`.
+Standard Markdown (code blocks, lists, links) can be nested inside `<nd-tabs>` and `<nd-tab>`. Adding `group-id` synchronizes tab selection across instances and pages via `localStorage`.
 
 <nd-tabs group-id="lang">
   <nd-tab label="JavaScript" value="javascript">
@@ -63,22 +65,22 @@ Standard Markdown (code blocks, lists, links) can be nested directly inside `<nd
 
 ## Callouts, Badges, and Collapsible Details
 
-- **Inline badges**: <nd-badge>Zero Dep</nd-badge> <nd-badge variant="success">Stable</nd-badge> <nd-badge variant="warn">Experimental</nd-badge> <nd-badge variant="danger">Breaking</nd-badge>
-- **Component-style callout**:
+- **Inline badges (`<nd-badge>`)**: <nd-badge>Default</nd-badge> <nd-badge variant="success">Stable</nd-badge> <nd-badge variant="warn">Experimental</nd-badge> <nd-badge variant="danger">Breaking</nd-badge>
+- **Component-style callout (`<nd-callout>`)**:
 
 <nd-callout type="info" title="Conditional script loading">
-  The built-in `components.js` bundle is only included on pages that actually contain `<nd-*>` elements. Plain Markdown pages ship zero component script.
+  The built-in `components.js` script is loaded only on pages that contain `<nd-*>` elements. Plain text pages do not load it.
 </nd-callout>
 
 - **Collapsible details (`<nd-details>` or native `<details>`)**:
 
 <nd-details summary="Click to expand details">
-  Expands into a native HTML `<details>` element for accessible keyboard and screen-reader interaction. Nested `<nd-tabs>` keep their group sync intact.
+  Renders as a native HTML `<details>` element. Nested `<nd-tabs>` preserve group synchronization.
 </nd-details>
 
 ## Syntax Highlighting & Code Block Line Decorations
 
-Fenced code blocks (```` ```lang title="filename" ````) are highlighted at build time with zero client-side syntax-highlighting JS.
+Fenced code blocks (```` ```lang title="filename" ````) are highlighted at build time (no client-side syntax-highlighting JS).
 
 Supported languages: `js` / `ts` / `json` / `bash` / `html` / `css` / `go` / `rust` / `python` / `yaml` / `markdown` / `diff` / `diff-<lang>`
 
@@ -87,7 +89,7 @@ Supported languages: `js` / `ts` / `json` / `bash` / `html` / `css` / `go` / `ru
 - `// [!code highlight]` / `// [!code ++]` / `// [!code --]`: Line-end markers for highlight, addition, or deletion (stripped from rendered output)
 - `diff` / `diff-<lang>`: Highlight leading `+`, `-`, and `@@` lines (deleted lines are skipped when copying)
 
-### Live Example: Line Numbers, Line Highlights, and Add/Remove Markers
+### Example: Line Numbers, Line Highlights, and Add/Remove Markers
 
 ```js title="src/example.js" {1,4} showLineNumbers=10
 export function greet(name) {
@@ -97,7 +99,7 @@ export function greet(name) {
 }
 ```
 
-### Live Example: `diff` Code Block
+### Example: `diff` Code Block
 
 ```diff title="independoc.config.json"
 @@ -5,3 +5,4 @@
@@ -109,24 +111,24 @@ export function greet(name) {
 
 ## Card Grids (`<nd-card-grid>` / `<nd-card>`)
 
-Responsive cards for landing pages and feature overviews. `href` resolves relative Markdown paths at build time and strips dangerous schemes such as `javascript:`. Set `cols` to `2`, `3`, or `4`, or omit for `auto-fit`.
+Grid layout component for linked or static cards. `href` resolves relative Markdown paths at build time and strips dangerous schemes such as `javascript:`. Set `cols` to `2`, `3`, or `4`, or omit for `auto-fit`.
 
 <nd-card-grid cols="2">
   <nd-card title="Quick Start" href="./01-getting-started.md">
-    Launch a zero-dependency documentation site in minutes.
+    Requirements, core commands, and directory conventions.
   </nd-card>
   <nd-card title="Configuration Reference" href="./03-configuration.md">
-    Full reference for `independoc.config.json` and Frontmatter.
+    Reference for `independoc.config.json` and Frontmatter options.
   </nd-card>
 </nd-card-grid>
 
 ## Step Lists (`<nd-steps>`)
 
-Renders an ordered list as a numbered step-by-step timeline using pure CSS (no client JS required).
+Renders an ordered list as a numbered step-by-step layout using CSS (no client JS required).
 
 <nd-steps>
 
-1. Scaffold a new project.
+1. Initialize a new project.
 
    ```bash
    npx independoc init ./my-docs
@@ -142,7 +144,7 @@ Renders an ordered list as a numbered step-by-step timeline using pure CSS (no c
 
 ## File Trees (`<nd-file-tree>`)
 
-Renders nested Markdown lists as a monospace directory tree while remaining readable as standard lists without JS.
+Renders nested Markdown lists as a monospace directory tree and remains readable as standard lists without JS.
 
 <nd-file-tree>
 - docs/
@@ -160,10 +162,10 @@ Renders nested Markdown lists as a monospace directory tree while remaining read
 | Markdown → HTML | 0 | None |
 | Syntax highlighting & line decorations | 0 | None (build-time) |
 | Mobile drawer & language/version switchers | 0 | None (HTML/CSS) |
-| Tabs, search, theme toggle, ToC scroll spy | 0 | Minimal vanilla JS |
+| Tabs, search, theme toggle, ToC tracking | 0 | Vanilla JS |
 
 - [x] Build, preview, and test using only Node.js standard APIs
-- [x] Automatic blocking of dangerous URL schemes (`javascript:`, `vbscript:`, `data:text/html`)
+- [x] Blocking of dangerous URL schemes (`javascript:`, `vbscript:`, `data:text/html`)
 - [x] Unicode heading slugs and CJK 2-gram local full-text search
 
-To add your own interactive components, see [Custom Web Components Guide](./guides/02-custom-components.md).
+To add custom interactive components, see [Custom Web Components Guide](./guides/02-custom-components.md).

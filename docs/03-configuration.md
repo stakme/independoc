@@ -14,7 +14,7 @@ tags: [configuration, i18n, seo, versioning]
 ```json title="independoc.config.json" {9,11,12} showLineNumbers
 {
   "title": "independoc",
-  "tagline": "完全ゼロ依存の静的ドキュメントサイト生成基盤",
+  "tagline": "外部パッケージ依存なしで動作する静的ドキュメントサイトジェネレータ",
   "docsDir": "docs",
   "staticDir": "static",
   "outDir": "dist",
@@ -28,7 +28,7 @@ tags: [configuration, i18n, seo, versioning]
     { "label": "はじめに", "href": "/getting-started/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "Built with independoc — 0 npm dependencies."
+  "footer": "Built with independoc."
 }
 ```
 
@@ -38,7 +38,7 @@ tags: [configuration, i18n, seo, versioning]
 | `tagline` | `string` | `""` | ページ固有の `description` がない場合の `<meta name="description">` |
 | `docsDir` | `string` | `"docs"` | Markdown 文書のルートディレクトリ |
 | `staticDir` | `string` | `"static"` | そのまま `outDir` へコピーされる静的アセットディレクトリ |
-| `outDir` | `string` | `"dist"` | 静的サイト出力先（原本やルートと重なるパスは安全のため拒否） |
+| `outDir` | `string` | `"dist"` | 静的サイト出力先（原本やルートと重なるパスは拒否） |
 | `basePath` | `string` | `"/"` | サブパス公開用のベースパス（例：`"/independoc/"`） |
 | `lang` | `string` | `"en"` | `<html lang="...">` 属性値 |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 内部リンク・アンカー・`nav` リンク切れ検知時の挙動 |
@@ -69,9 +69,7 @@ sidebar_hidden: false
 ---
 ```
 
-:::warning[出力パスの安全性チェック]
 `slug` に `.` / `..` セグメントを含めた場合や、異なるファイルが同一ルート／同一出力パス（`static/` と `docs/` の同名アセット衝突を含む）にマッピングされた場合は、書き込み前にビルドエラーで停止します。
-:::
 
 ## カテゴリ設定（`_category.json`）
 

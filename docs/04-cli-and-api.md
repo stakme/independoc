@@ -19,8 +19,8 @@ independoc <command> [options]
 |---|---|
 | `build` | 静的ドキュメントサイト（HTML / CSS / JS / 検索インデックス / `sitemap.xml` / `llms.txt` / `404.html`）を生成 |
 | `serve` | ファイル変更監視＋SSE ライブリロード付きのローカルプレビューサーバーを起動 |
-| `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を厳格検証 |
-| `init [dir]` | 最小構成の `independoc.config.json` とサンプル `docs/` をスキャフォールド |
+| `check` | ファイルを出力せず、Markdown・重複ルート・内部リンク・アンカー・`nav` を検証 |
+| `init [dir]` | 最小構成の `independoc.config.json` とサンプル `docs/` を作成 |
 | `version <name>` | 現在の `docsDir` を `versioned_docs/<name>/` へスナップショット複製 |
 
 ### 主なオプション

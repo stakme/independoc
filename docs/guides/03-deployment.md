@@ -1,31 +1,25 @@
 ---
 title: GitHub Pages・静的ホスティングへのデプロイ
 sidebar_position: 3
-description: GitHub Actions を使った npm install 不要の GitHub Pages 自動公開と各種静的ホスティング手順
+description: GitHub Actions を使った GitHub Pages 公開と各種静的ホスティング手順
 tags: [deployment, github-pages, seo]
 ---
 
 # GitHub Pages・静的ホスティングへのデプロイ
 
-`independoc build` の生成物（`dist/`）は純粋な静的ファイル（HTML / CSS / JS / JSON / XML / TXT）のみです。サーバーサイドの Node.js 実行環境は不要で、あらゆる静的ホスティングにそのまま配置できます。
+`independoc build` の出力（`dist/`）は静的ファイル（HTML / CSS / JS / JSON / XML / TXT）のみです。サーバー側の Node.js 実行環境は不要で、静的ホスティングサービスや Web サーバーに配置して公開できます。
 
-## GitHub Pages（GitHub Actions）で自動公開する
+## GitHub Pages（GitHub Actions）
 
-このリポジトリには、**`npm install` を一切実行しない** GitHub Pages デプロイ用ワークフロー（`.github/workflows/pages.yml`）が含まれています。
+このリポジトリには、`npm install` を実行しない GitHub Pages デプロイ用ワークフロー（`.github/workflows/pages.yml`）が含まれています。
 
-### 1. リポジトリ側の初期設定（1 回のみ）
-
-<nd-steps>
+### 1. リポジトリ側の設定（初回のみ）
 
 1. GitHub リポジトリの **Settings → Pages** を開きます。
 2. **Build and deployment → Source** を **GitHub Actions** に変更します。
 3. ワークフローのマージ後に Source を変更した場合は自動起動されないため、**Actions → Deploy Docs to GitHub Pages → Run workflow** で初回デプロイを手動実行します（以降は `main` への push ごとに自動公開されます）。
 
-</nd-steps>
-
-:::note[プライベートリポジトリでの利用について]
-GitHub Pages をプライベートリポジトリで公開するには GitHub Pro / Team / Enterprise プランが必要です。公開リポジトリ（Public）であれば無料プランでも利用できます。
-:::
+GitHub Pages をプライベートリポジトリで公開する場合は GitHub Pro / Team / Enterprise プランが必要です。公開リポジトリ（Public）であれば無料プランで利用できます。
 
 ### 2. ワークフローの仕組み（`.github/workflows/pages.yml`）
 
@@ -91,18 +85,17 @@ jobs:
 
 canonical・sitemap・`llms.txt` の絶対 URL を公開ホストに合わせる場合は、ビルド時に `--site-url https://docs.example.com` のように公開オリジンを渡してください。
 
-<nd-tabs group-id="hosting">
-  <nd-tab label="Cloudflare Pages / Netlify" value="static-hosting">
-    - **Build command**: `node ./bin/independoc.js build --strict-links`
-    - **Output directory**: `dist`
-    - **Node.js version**: `22` 以上（依存インストール設定は不要）
-  </nd-tab>
-  <nd-tab label="社内 Nginx / Apache / S3" value="self-hosted">
-    `dist/` をそのままドキュメントルートまたはサブパスへ配置します。全ページが `<route>/index.html` のクリーン URL 構造のため、SPA 用のリライト設定は不要です。S3 で公開する場合は、REST エンドポイントではなく静的ウェブサイトホスティングを有効化したウェブサイトエンドポイントを使用し、インデックスドキュメントに `index.html` を設定してください。
+### Cloudflare Pages / Netlify
 
-    ```bash
-    # 例：社内ポータルの /docs/ 配下へ配置する場合
-    node ./bin/independoc.js build --base /docs/ --strict-links
-    ```
-  </nd-tab>
-</nd-tabs>
+- **Build command**: `node ./bin/independoc.js build --strict-links`
+- **Output directory**: `dist`
+- **Node.js version**: `22` 以上（依存インストール設定は不要）
+
+### 社内 Nginx / Apache / S3
+
+`dist/` をそのままドキュメントルートまたはサブパスへ配置します。全ページが `<route>/index.html` の構造のため、SPA 用のリライト設定は不要です。S3 で公開する場合は、REST エンドポイントではなく静的ウェブサイトホスティングを有効化したウェブサイトエンドポイントを使用し、インデックスドキュメントに `index.html` を設定してください。
+
+```bash
+# 例: 社内ポータルの /docs/ 配下へ配置する場合
+node ./bin/independoc.js build --base /docs/ --strict-links
+```

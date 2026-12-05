@@ -15,7 +15,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
 ```json title="independoc.config.json" {9,11,12} showLineNumbers
 {
   "title": "independoc",
-  "tagline": "完全零依赖的静态文档站点生成器",
+  "tagline": "无外部依赖的静态文档站点生成器。",
   "docsDir": "docs",
   "staticDir": "static",
   "outDir": "dist",
@@ -29,7 +29,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
     { "label": "快速开始", "href": "/getting-started/" },
     { "label": "GitHub", "href": "https://github.com/stakme/independoc" }
   ],
-  "footer": "由 independoc 自身构建 — 0 个 npm 依赖。"
+  "footer": "由 independoc 构建。"
 }
 ```
 
@@ -39,7 +39,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/03-
 | `tagline` | `string` | `""` | 页面未定义 `description` 时的默认 `<meta name="description">` |
 | `docsDir` | `string` | `"docs"` | Markdown 文档根目录 |
 | `staticDir` | `string` | `"static"` | 原样复制到 `outDir` 的静态资源目录 |
-| `outDir` | `string` | `"dist"` | 静态输出目录（与源码或项目根目录重叠的路径会被安全拒绝） |
+| `outDir` | `string` | `"dist"` | 静态输出目录（与源码或项目根目录重叠的路径会被拒绝） |
 | `basePath` | `string` | `"/"` | 子路径部署前缀（例如 `"/independoc/"`） |
 | `lang` | `string` | `"en"` | `<html lang="...">` 属性值 |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 检测到损坏链接、锚点或导航链接时的处理策略 |
@@ -69,9 +69,7 @@ sidebar_hidden: false
 ---
 ```
 
-:::warning[输出路径安全检查]
 若 `slug` 中包含 `.` 或 `..` 路径段，或者不同文件映射到相同的路由/输出路径（包括 `static/` 与 `docs/` 同名资源冲突），构建会在写入磁盘前报错中止。
-:::
 
 ## 分类配置（`_category.json`）
 
