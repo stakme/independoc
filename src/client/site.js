@@ -92,12 +92,29 @@ import { findLanguageTarget } from './language-match.js';
         dismiss.addEventListener('click', () => {
           markLanguageBannerSeen();
           banner.remove();
+          root.style.setProperty('--nd-language-banner-offset', '0px');
         });
 
         banner.append(text, link, dismiss);
         const skipLink = document.body.querySelector(':scope > .nd-skip-link');
         if (skipLink) skipLink.after(banner);
         else document.body.prepend(banner);
+
+        const updateBannerOffset = () => {
+          if (!banner.isConnected) {
+            root.style.setProperty('--nd-language-banner-offset', '0px');
+            return;
+          }
+          const height = banner.getBoundingClientRect().height;
+          const visibleHeight = Math.max(0, Math.min(height, height - window.scrollY));
+          root.style.setProperty('--nd-language-banner-offset', `${visibleHeight}px`);
+        };
+        updateBannerOffset();
+        window.addEventListener('scroll', updateBannerOffset, { passive: true });
+        window.addEventListener('resize', updateBannerOffset);
+        if ('ResizeObserver' in window) {
+          new ResizeObserver(updateBannerOffset).observe(banner);
+        }
       }
     }
   }

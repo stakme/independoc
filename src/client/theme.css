@@ -1189,7 +1189,8 @@ nd-details,
   .nd-sidebar {
     position: fixed;
     left: 0;
-    top: var(--nd-nav-height);
+    top: calc(var(--nd-nav-height) + var(--nd-language-banner-offset, 0px));
+    height: calc(100vh - var(--nd-nav-height) - var(--nd-language-banner-offset, 0px));
     width: min(300px, 84vw);
     z-index: 90;
     transform: translateX(-100%);
@@ -1205,7 +1206,7 @@ nd-details,
   #nd-nav-drawer:checked ~ .nd-shell .nd-sidebar-backdrop {
     display: block;
     position: fixed;
-    inset: var(--nd-nav-height) 0 0 0;
+    inset: calc(var(--nd-nav-height) + var(--nd-language-banner-offset, 0px)) 0 0 0;
     z-index: 80;
     background: rgba(15, 23, 42, 0.35);
     cursor: pointer;

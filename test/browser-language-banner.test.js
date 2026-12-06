@@ -100,6 +100,15 @@ describe('browser language banner', () => {
     });
   });
 
+  it('keeps the mobile drawer below the visible banner area', async () => {
+    const siteJs = await fs.readFile(path.resolve('src/client/site.js'), 'utf8');
+    const themeCss = await fs.readFile(path.resolve('src/client/theme.css'), 'utf8');
+    assert.match(siteJs, /--nd-language-banner-offset/);
+    assert.match(siteJs, /window\.addEventListener\('scroll', updateBannerOffset/);
+    assert.match(themeCss, /top:\s*calc\(var\(--nd-nav-height\) \+ var\(--nd-language-banner-offset, 0px\)\)/);
+    assert.match(themeCss, /height:\s*calc\(100vh - var\(--nd-nav-height\) - var\(--nd-language-banner-offset, 0px\)\)/);
+  });
+
   it('rejects a non-boolean browserLanguageBanner value', async () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, { 'docs/index.md': '# Home' });
