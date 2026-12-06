@@ -65,6 +65,13 @@ describe('browser language banner', () => {
       ]).locale,
       'en-GB',
     );
+    assert.equal(
+      findLanguageTarget(['en'], [
+        { locale: 'en-GB', htmlLang: 'en' },
+        { locale: 'en-US', htmlLang: 'en', current: true },
+      ]),
+      null,
+    );
     assert.equal(findLanguageTarget(['ja', 'en'], targets), null);
     assert.equal(findLanguageTarget(['fr', 'de'], targets), null);
   });

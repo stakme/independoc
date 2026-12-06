@@ -7,8 +7,7 @@ function targetTags(target) {
   const htmlTag = normalizeLanguageTag(target.htmlLang);
   if (!localeTag) return htmlTag ? [htmlTag] : [];
   if (!htmlTag || localeTag === htmlTag) return [localeTag];
-  if (localeTag.startsWith(`${htmlTag}-`)) return [localeTag];
-  if (htmlTag.startsWith(`${localeTag}-`)) return [htmlTag];
+  if (localeTag.startsWith(`${htmlTag}-`)) return [localeTag, htmlTag];
   return [htmlTag];
 }
 
@@ -50,26 +49,29 @@ function compatibleLanguage(tag, candidate) {
   return true;
 }
 
-function exactMatch(tag, target) {
-  return targetTags(target).includes(tag);
+function tagScore(tag, candidate) {
+  if (!compatibleLanguage(tag, candidate)) return 0;
+  if (tag === candidate) return 4;
+  if (tag.startsWith(`${candidate}-`)) return 3;
+  if (candidate.startsWith(`${tag}-`)) return 2;
+  return 1;
 }
 
-function prefixMatch(tag, target) {
-  return targetTags(target).some((candidate) =>
-    (tag.startsWith(`${candidate}-`) || candidate.startsWith(`${tag}-`)) && compatibleLanguage(tag, candidate),
-  );
-}
-
-function primaryMatch(tag, target) {
-  return targetTags(target).some((candidate) => compatibleLanguage(tag, candidate));
+function targetScore(tag, target) {
+  return Math.max(...targetTags(target).map((candidate) => tagScore(tag, candidate)), 0);
 }
 
 function matchTag(tag, targets) {
-  for (const matcher of [exactMatch, prefixMatch, primaryMatch]) {
-    const match = targets.find((target) => matcher(tag, target));
-    if (match) return match;
+  let best = null;
+  let bestScore = 0;
+  for (const target of targets) {
+    const score = targetScore(tag, target);
+    if (score > bestScore || (score > 0 && score === bestScore && target.current && !best.current)) {
+      best = target;
+      bestScore = score;
+    }
   }
-  return null;
+  return best;
 }
 
 /**
