@@ -57,10 +57,11 @@ function compatibleLanguage(tag, candidate) {
 
 function tagScore(tag, candidate) {
   if (!compatibleLanguage(tag, candidate)) return 0;
-  if (tag === candidate.tag) return 4;
-  if (tag.startsWith(`${candidate.tag}-`)) return 3;
-  if (candidate.tag.startsWith(`${tag}-`)) return 2;
-  return 1;
+  const specificity = candidate.tag.split('-').length;
+  if (tag === candidate.tag) return 400 + specificity;
+  if (tag.startsWith(`${candidate.tag}-`)) return 300 + specificity;
+  if (candidate.tag.startsWith(`${tag}-`)) return 200 + specificity;
+  return 100 + specificity;
 }
 
 function targetScore(tag, target) {

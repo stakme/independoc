@@ -79,6 +79,13 @@ describe('browser language banner', () => {
       ]).locale,
       'en',
     );
+    assert.equal(
+      findLanguageTarget(['zh-Hant-HK'], [
+        { locale: 'zh-TW', htmlLang: 'zh' },
+        { locale: 'zh-Hant', htmlLang: 'zh-Hant' },
+      ]).locale,
+      'zh-Hant',
+    );
     assert.equal(findLanguageTarget(['ja', 'en'], targets), null);
     assert.equal(findLanguageTarget(['fr', 'de'], targets), null);
   });
