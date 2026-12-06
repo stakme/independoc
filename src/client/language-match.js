@@ -3,7 +3,13 @@ export function normalizeLanguageTag(value) {
 }
 
 function targetTags(target) {
-  return [...new Set([target.htmlLang || target.locale].map(normalizeLanguageTag).filter(Boolean))];
+  const localeTag = normalizeLanguageTag(target.locale);
+  const htmlTag = normalizeLanguageTag(target.htmlLang);
+  if (!localeTag) return htmlTag ? [htmlTag] : [];
+  if (!htmlTag || localeTag === htmlTag) return [localeTag];
+  if (localeTag.startsWith(`${htmlTag}-`)) return [localeTag];
+  if (htmlTag.startsWith(`${localeTag}-`)) return [htmlTag];
+  return [htmlTag];
 }
 
 function fallbackLocaleInfo(tag) {
