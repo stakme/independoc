@@ -88,7 +88,10 @@ describe('browser language banner', () => {
       assert.equal(en.dismiss, 'Dismiss language suggestion');
 
       const untranslatedGuide = await fs.readFile(path.join(out, 'guide', 'index.html'), 'utf8');
-      assert.doesNotMatch(untranslatedGuide, /nd-language-banner-data/);
+      const untranslatedMatch = untranslatedGuide.match(/<script type="application\/json" id="nd-language-banner-data">([\s\S]*?)<\/script>/);
+      assert.ok(untranslatedMatch, 'expected marker data so manual language switches are remembered');
+      const untranslatedPayload = JSON.parse(untranslatedMatch[1]);
+      assert.deepEqual(untranslatedPayload.targets.map((target) => target.locale), ['ja']);
 
       await fs.writeFile(
         path.join(tmp, 'independoc.config.json'),

@@ -297,7 +297,6 @@ function renderBrowserLanguageBannerData(config, context, languageTargets, baseP
       action: target.languageSuggestionAction,
       dismiss: target.languageSuggestionDismiss,
     }));
-  if (targets.length < 2) return '';
   return `<script type="application/json" id="nd-language-banner-data">${inlineJsonForScript({
     currentLocale: context.locale?.locale || '',
     currentHtmlLang: context.locale?.htmlLang || '',
