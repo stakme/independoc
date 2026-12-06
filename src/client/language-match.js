@@ -19,13 +19,18 @@ function targetCandidates(target) {
 function fallbackLocaleInfo(tag) {
   const parts = tag.split('-');
   const primary = parts[0] || '';
-  const script = parts[1]?.length === 4 ? parts[1] : null;
-  const region = script ? parts[2] : parts[1];
+  let index = 1;
+  let script = null;
+  if (/^[a-z]{4}$/.test(parts[index] || '')) script = parts[index++];
+  let region = null;
+  if (/^([a-z]{2}|[0-9]{3})$/.test(parts[index] || '')) region = parts[index++];
+  const variants = [];
+  while (/^([a-z0-9]{5,8}|[0-9][a-z0-9]{3})$/.test(parts[index] || '')) variants.push(parts[index++]);
   let inferredScript = script;
   if (!inferredScript && primary === 'zh') {
     inferredScript = ['tw', 'hk', 'mo'].includes(region) ? 'hant' : 'hans';
   }
-  return { primary, script: inferredScript, region: region || null, maximizedRegion: region || null };
+  return { primary, script: inferredScript, region, variants, maximizedRegion: region };
 }
 
 function localeInfo(tag) {
@@ -39,6 +44,7 @@ function localeInfo(tag) {
           primary: maximized.language.toLowerCase(),
           script: maximized.script?.toLowerCase() || fallback.script,
           region: fallback.region,
+          variants: fallback.variants,
           maximizedRegion: maximized.region?.toLowerCase() || fallback.region,
         };
       }
@@ -66,8 +72,9 @@ function tagScore(tag, candidate) {
   if (tag === candidate.tag) return 1000 + specificity;
   if (
     browser.script === target.script
-    && browser.maximizedRegion
-    && browser.maximizedRegion === target.maximizedRegion
+    && browser.region
+    && browser.region === target.region
+    && browser.variants.join('-') === target.variants.join('-')
   ) return 900 + specificity;
   if (tag.startsWith(`${candidate.tag}-`)) return 700 + specificity;
   if (candidate.tag.startsWith(`${tag}-`)) return 400 + specificity;
