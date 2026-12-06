@@ -2,13 +2,18 @@ export function normalizeLanguageTag(value) {
   return String(value || '').trim().toLowerCase().replace(/_/g, '-');
 }
 
-function targetTags(target) {
+function targetCandidates(target) {
   const localeTag = normalizeLanguageTag(target.locale);
   const htmlTag = normalizeLanguageTag(target.htmlLang);
-  if (!localeTag) return htmlTag ? [htmlTag] : [];
-  if (!htmlTag || localeTag === htmlTag) return [localeTag];
-  if (localeTag.startsWith(`${htmlTag}-`)) return [localeTag, htmlTag];
-  return [htmlTag];
+  if (!localeTag) return htmlTag ? [{ tag: htmlTag }] : [];
+  if (!htmlTag || localeTag === htmlTag) return [{ tag: localeTag }];
+  if (localeTag.startsWith(`${htmlTag}-`)) {
+    return [
+      { tag: localeTag },
+      { tag: htmlTag, script: localeInfo(localeTag).script },
+    ];
+  }
+  return [{ tag: htmlTag }];
 }
 
 function fallbackLocaleInfo(tag) {
@@ -43,22 +48,23 @@ function localeInfo(tag) {
 
 function compatibleLanguage(tag, candidate) {
   const browser = localeInfo(tag);
-  const target = localeInfo(candidate);
+  const target = localeInfo(candidate.tag);
+  const targetScript = candidate.script || target.script;
   if (browser.primary !== target.primary) return false;
-  if (browser.script && target.script && browser.script !== target.script) return false;
+  if (browser.script && targetScript && browser.script !== targetScript) return false;
   return true;
 }
 
 function tagScore(tag, candidate) {
   if (!compatibleLanguage(tag, candidate)) return 0;
-  if (tag === candidate) return 4;
-  if (tag.startsWith(`${candidate}-`)) return 3;
-  if (candidate.startsWith(`${tag}-`)) return 2;
+  if (tag === candidate.tag) return 4;
+  if (tag.startsWith(`${candidate.tag}-`)) return 3;
+  if (candidate.tag.startsWith(`${tag}-`)) return 2;
   return 1;
 }
 
 function targetScore(tag, target) {
-  return Math.max(...targetTags(target).map((candidate) => tagScore(tag, candidate)), 0);
+  return Math.max(...targetCandidates(target).map((candidate) => tagScore(tag, candidate)), 0);
 }
 
 function matchTag(tag, targets) {
