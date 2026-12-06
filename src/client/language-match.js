@@ -25,10 +25,11 @@ function fallbackLocaleInfo(tag) {
   if (!inferredScript && primary === 'zh') {
     inferredScript = ['tw', 'hk', 'mo'].includes(region) ? 'hant' : 'hans';
   }
-  return { primary, script: inferredScript };
+  return { primary, script: inferredScript, region: region || null, maximizedRegion: region || null };
 }
 
 function localeInfo(tag) {
+  const fallback = fallbackLocaleInfo(tag);
   try {
     if (typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
       const locale = new Intl.Locale(tag);
@@ -36,14 +37,16 @@ function localeInfo(tag) {
       if (maximized.language) {
         return {
           primary: maximized.language.toLowerCase(),
-          script: maximized.script?.toLowerCase() || fallbackLocaleInfo(tag).script,
+          script: maximized.script?.toLowerCase() || fallback.script,
+          region: fallback.region,
+          maximizedRegion: maximized.region?.toLowerCase() || fallback.region,
         };
       }
     }
   } catch {
     // Fall back to the small parser below for older browsers.
   }
-  return fallbackLocaleInfo(tag);
+  return fallback;
 }
 
 function compatibleLanguage(tag, candidate) {
@@ -57,11 +60,22 @@ function compatibleLanguage(tag, candidate) {
 
 function tagScore(tag, candidate) {
   if (!compatibleLanguage(tag, candidate)) return 0;
+  const browser = localeInfo(tag);
+  const target = localeInfo(candidate.tag);
   const specificity = candidate.tag.split('-').length;
-  if (tag === candidate.tag) return 400 + specificity;
-  if (tag.startsWith(`${candidate.tag}-`)) return 300 + specificity;
-  if (candidate.tag.startsWith(`${tag}-`)) return 200 + specificity;
-  return 100 + specificity;
+  if (tag === candidate.tag) return 1000 + specificity;
+  if (
+    browser.script === target.script
+    && browser.maximizedRegion
+    && browser.maximizedRegion === target.maximizedRegion
+  ) return 900 + specificity;
+  if (tag.startsWith(`${candidate.tag}-`)) return 700 + specificity;
+  if (candidate.tag.startsWith(`${tag}-`)) return 400 + specificity;
+  let score = 100 + specificity;
+  if (browser.region && target.region) {
+    score += browser.region === target.region ? 300 : -75;
+  }
+  return score;
 }
 
 function targetScore(tag, target) {
