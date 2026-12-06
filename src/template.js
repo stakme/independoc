@@ -11,7 +11,7 @@ function renderDevReloadScript(basePath) {
   return `<script>(function(){var es=new EventSource(${JSON.stringify(ssePath)});es.addEventListener('reload',function(){location.reload();});})();</script>`;
 }
 
-function renderSidebarNodes(nodes, currentRoute, basePath) {
+function renderSidebarNodes(nodes, currentRoute, basePath, collapseAll = false) {
   if (!nodes || nodes.length === 0) return '';
 
   const lis = nodes
@@ -24,13 +24,13 @@ function renderSidebarNodes(nodes, currentRoute, basePath) {
 
       if (node.type === 'category') {
         const containsCurrent = categoryContainsRoute(node, currentRoute);
-        const openAttr = containsCurrent || !node.collapsed ? ' open' : '';
+        const openAttr = containsCurrent || (!collapseAll && !node.collapsed) ? ' open' : '';
         const summaryContent = node.href
           ? `<a class="nd-sidebar__link" href="${escapeHtml(withBasePath(node.href, basePath))}"${
               node.href === currentRoute ? ' aria-current="page"' : ''
             }>${escapeHtml(node.label)}</a>`
           : escapeHtml(node.label);
-        const childrenHtml = renderSidebarNodes(node.items, currentRoute, basePath);
+        const childrenHtml = renderSidebarNodes(node.items, currentRoute, basePath, collapseAll);
         return (
           `<li><details class="nd-sidebar__group"${openAttr}>` +
           `<summary>${summaryContent}</summary>` +
@@ -356,7 +356,12 @@ export function renderPage({
     ? `<script type="module" src="${escapeHtml(componentsJsSrc)}"></script>`
     : '';
 
-  const sidebarHtml = renderSidebarNodes(sidebar, page.route, basePath);
+  const sidebarHtml = renderSidebarNodes(
+    sidebar,
+    page.route,
+    basePath,
+    localizedConfig.sidebar?.initialState === 'collapsed',
+  );
   const tocHtml = renderToc(page.headings, messages);
   const paginationHtml = renderPagination(nav, basePath, messages);
   const footerText = typeof localizedConfig.footer === 'string' ? localizedConfig.footer.trim() : '';

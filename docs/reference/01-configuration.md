@@ -43,6 +43,7 @@ tags: [configuration, i18n, seo, versioning]
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 内部リンク・アンカー・`nav` リンク切れ検知時の挙動 |
 | `includeDrafts` | `boolean` | `false` | `draft: true` のページを出力対象に含めるかどうか |
 | `search.mode` | `"simple" \| "sharded"` | `"simple"` | 静的全文検索インデックスの配信方式 |
+| `sidebar.initialState` | `"expanded" \| "collapsed"` | `"expanded"` | サイドバーのカテゴリ初期状態。`collapsed` では最上位カテゴリだけが見える状態から始まる |
 | `nav` | `Array<{ label, href }>` | `[]` | 上部ナビゲーションバーのリンク一覧 |
 | `redirects` | `Object<string, string>` | `{}` | 旧パスから新パスへの静的転送。`basePath` を考慮した転送ページを生成し、JavaScript では `#fragment` も引き継ぐ。チェーン・外部URL・query/fragment付きパスは拒否 |
 | `footer` | `string \| false \| null` | `""` | 記事最下部に表示する任意のフッター文字列（既定は非表示。文字列指定時のみ表示し、`""` / `false` / `null` で全体またはロケール単位の無効化が可能） |
@@ -70,6 +71,18 @@ sidebar_hidden: false
 ```
 
 `slug` に `.` / `..` セグメントを含めた場合や、異なるファイルが同一ルート／同一出力パス（`static/` と `docs/` の同名アセット衝突を含む）にマッピングされた場合は、書き込み前にビルドエラーで停止します。
+
+## サイドバー初期状態
+
+```json
+{
+  "sidebar": {
+    "initialState": "collapsed"
+  }
+}
+```
+
+`sidebar.initialState` の既定値は `"expanded"` で、従来どおり `_category.json` の `collapsed` が `false` のカテゴリを開いた状態で表示します。`"collapsed"` を指定すると、個別の `_category.json` に関係なく全カテゴリを閉じた初期状態にできるため、最上位のカテゴリだけが見えるサイドバーにできます。現在表示中のページを含むカテゴリは、そのページへ辿れるように自動で開きます。
 
 ## カテゴリ設定（`_category.json`）
 

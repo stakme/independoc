@@ -35,6 +35,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     baseRoute: '/tags/',
   },
   search: { mode: 'simple' },
+  sidebar: { initialState: 'expanded' },
   redirects: {},
   i18n: null,
   versions: null,
@@ -222,6 +223,14 @@ export async function loadConfig({ cwd = process.cwd(), configPath, overrides = 
   merged.search = { ...DEFAULT_CONFIG.search, ...merged.search };
   if (!['simple', 'sharded'].includes(merged.search.mode)) {
     throw new Error('Invalid config search.mode: expected "simple" or "sharded".');
+  }
+
+  if (!merged.sidebar || typeof merged.sidebar !== 'object' || Array.isArray(merged.sidebar)) {
+    throw new Error('Invalid config sidebar: expected an object with an optional initialState.');
+  }
+  merged.sidebar = { ...DEFAULT_CONFIG.sidebar, ...merged.sidebar };
+  if (!['expanded', 'collapsed'].includes(merged.sidebar.initialState)) {
+    throw new Error('Invalid config sidebar.initialState: expected "expanded" or "collapsed".');
   }
 
   if (merged.editBaseUrl) {
