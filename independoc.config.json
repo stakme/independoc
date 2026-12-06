@@ -63,6 +63,7 @@
     "locales": ["ja", "en", "zh"],
     "prefixDefaultLocale": false,
     "fallbackToDefault": false,
+    "browserLanguageBanner": true,
     "localeConfigs": {
       "ja": {
         "label": "日本語",

@@ -169,6 +169,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
     "locales": ["ja", "en", "zh"],
     "prefixDefaultLocale": false,
     "fallbackToDefault": false,
+    "browserLanguageBanner": true,
     "localeConfigs": {
       "ja": {
         "label": "日本語",
@@ -199,6 +200,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 - `defaultLocale` は既定では `/` 配下、他ロケールは `/<locale>/` 配下に出力されます。
 - `prefixDefaultLocale: true` では全ロケールが `/<locale>/` 配下になり、ルートに言語判定付きリダイレクトページを生成します。
 - `fallbackToDefault: true` では、非デフォルトロケールに無い同相対パス文書をデフォルトロケールから生成し、未翻訳バナーと `data-fallback-locale` を付けます。
+- `browserLanguageBanner: true` では、ブラウザの優先言語が現在のページ言語と異なる場合に、対応言語ページへの案内バーを1回だけ表示します。強制リダイレクトはせず、表示したことを `localStorage` に記録して再表示しません。既定は無効で、無効時はバー用のデータも出力しません。
 - 検索インデックスはロケールごとに分離されます（例：`/search-index.json` と `/en/search-index.json`、分割モードでは `search-manifest.json`）。言語切替 UI と `hreflang` メタが自動出力されます。
 - ロケールコードは `../` や `/` を含められません。UI 文言は `localeConfigs.<locale>.messages` で上書きできます。
 

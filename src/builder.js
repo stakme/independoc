@@ -10,14 +10,14 @@ import { createLinkResolver, checkLinks } from './link-checker.js';
 import { buildSearchIndex } from './search.js';
 import { buildShardedSearchAssets } from './sharded-search.js';
 import { createBuildContexts } from './contexts.js';
-import { joinRoutePrefix, joinUrlPrefix } from './i18n.js';
+import { formatMessage, joinRoutePrefix, joinUrlPrefix } from './i18n.js';
 import { slugify } from './markdown.js';
 import { buildSitemapXml } from './seo.js';
 import { buildLlmsOutputs } from './llms.js';
 import { renderPage, render404Page, renderTagsIndexPage, renderTagPage } from './template.js';
 
 const CLIENT_DIR = fileURLToPath(new URL('./client', import.meta.url));
-const BUILTIN_CLIENT_ASSETS = ['theme.css', 'site.js', 'components.js', 'search.js'];
+const BUILTIN_CLIENT_ASSETS = ['theme.css', 'site.js', 'components.js', 'search.js', 'language-match.js'];
 
 /**
  * Ensure `targetAbs` stays strictly inside `rootAbs` (prevents path traversal).
@@ -321,6 +321,13 @@ export async function buildSite(options = {}) {
     return findExactTarget(targetData, logicalRoute)?.route || targetData.context.rootRoute;
   }
 
+  function targetHasOwnExactContent(targetData, logicalRoute) {
+    const exact = findExactTarget(targetData, logicalRoute);
+    if (!exact || exact.fallbackFrom) return false;
+    if (exact.generated) return generatedTargetHasOwnContent(targetData, logicalRoute);
+    return true;
+  }
+
   function buildTargets(data, page, axis) {
     const targets = [];
     for (const otherData of contextData) {
@@ -329,10 +336,19 @@ export async function buildSite(options = {}) {
         : otherData.context.locale.locale === data.context.locale.locale;
       if (!sameSlot) continue;
       const isCurrent = otherData.context.key === data.context.key;
+      const label = axis === 'language' ? otherData.context.locale.label : otherData.context.version.label;
       targets.push({
-        label: axis === 'language' ? otherData.context.locale.label : otherData.context.version.label,
+        label,
         route: findTargetRoute(otherData, page.logicalRoute || '/'),
         current: isCurrent,
+        ...(axis === 'language' ? {
+          locale: otherData.context.locale.locale,
+          htmlLang: otherData.context.locale.htmlLang,
+          exact: targetHasOwnExactContent(otherData, page.logicalRoute || '/'),
+          languageSuggestion: otherData.context.locale.messages.languageSuggestion,
+          languageSuggestionAction: formatMessage(otherData.context.locale.messages.languageSuggestionAction, { language: label }),
+          languageSuggestionDismiss: otherData.context.locale.messages.languageSuggestionDismiss,
+        } : {}),
       });
     }
     return targets.length > 1 ? targets : [];

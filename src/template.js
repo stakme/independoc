@@ -278,6 +278,32 @@ function renderBottomLink(config, context, contexts, basePath) {
   return `<div class="nd-bottom-link"><a href="${escapeHtml(finalHref)}"${external}>${escapeHtml(link.label)}</a></div>`;
 }
 
+function inlineJsonForScript(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}
+
+function renderBrowserLanguageBannerData(config, context, languageTargets, basePath) {
+  if (config.i18n?.browserLanguageBanner !== true || languageTargets.length < 2) return '';
+  const targets = languageTargets
+    .filter((target) => target.locale && (target.current || target.exact))
+    .map((target) => ({
+      locale: target.locale,
+      htmlLang: target.htmlLang || target.locale,
+      label: target.label,
+      href: withBasePath(target.route, basePath),
+      current: Boolean(target.current),
+      exact: Boolean(target.exact),
+      suggestion: target.languageSuggestion,
+      action: target.languageSuggestionAction,
+      dismiss: target.languageSuggestionDismiss,
+    }));
+  return `<script type="application/json" id="nd-language-banner-data">${inlineJsonForScript({
+    currentLocale: context.locale?.locale || '',
+    currentHtmlLang: context.locale?.htmlLang || '',
+    targets,
+  })}</script>`;
+}
+
 /**
  * Render a full documentation HTML page.
  * @param {object} params
@@ -371,6 +397,7 @@ export function renderPage({
   const searchIndexRoute = ctx.searchIndexRoute || '/search-index.json';
   const seoHead = renderSeoHead({ page, config: localizedConfig });
   const alternateHead = renderAlternateLinks(alternateLinks, localizedConfig);
+  const browserLanguageBannerData = renderBrowserLanguageBannerData(localizedConfig, ctx, languageTargets, basePath);
 
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(htmlLang)}" dir="${htmlDir}" data-base-path="${escapeHtml(basePath)}" data-search-index="${escapeHtml(searchIndexRoute)}" data-i18n-search-empty="${escapeHtml(messages.searchEmpty)}" data-i18n-search-no-results="${escapeHtml(messages.searchNoResults)}" data-i18n-search-loading="${escapeHtml(messages.searchLoading)}" data-i18n-search-error="${escapeHtml(messages.searchError)}" data-i18n-copied="${escapeHtml(messages.copied)}" data-i18n-copy-error="${escapeHtml(messages.copyError)}" data-i18n-light="${escapeHtml(messages.light)}" data-i18n-dark="${escapeHtml(messages.dark)}" data-i18n-switch-to-light-mode="${escapeHtml(messages.switchToLightMode)}" data-i18n-switch-to-dark-mode="${escapeHtml(messages.switchToDarkMode)}">
@@ -439,6 +466,7 @@ export function renderPage({
     <div id="nd-search-results" class="nd-search-dialog__results" role="listbox" aria-live="polite"></div>
   </dialog>
 
+  ${browserLanguageBannerData}
   <script type="module" src="${escapeHtml(siteJsSrc)}"></script>
   ${componentsScript}
   ${customScripts}

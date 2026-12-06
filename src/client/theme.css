@@ -157,6 +157,58 @@ body {
   left: 12px;
 }
 
+/* Browser language suggestion banner */
+.nd-language-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 8px 44px 8px 16px;
+  border-bottom: 1px solid var(--nd-border);
+  background: var(--nd-accent-soft);
+  color: var(--nd-text);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  position: relative;
+}
+
+.nd-language-banner__action {
+  color: var(--nd-accent);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nd-language-banner__action:hover {
+  text-decoration: underline;
+}
+
+.nd-language-banner__dismiss {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nd-text-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nd-language-banner__dismiss:hover {
+  background: var(--nd-bg-soft);
+  color: var(--nd-text);
+}
+
 /* Top Navbar */
 .nd-navbar {
   position: sticky;
@@ -1137,7 +1189,8 @@ nd-details,
   .nd-sidebar {
     position: fixed;
     left: 0;
-    top: var(--nd-nav-height);
+    top: calc(var(--nd-nav-height) + var(--nd-language-banner-offset, 0px));
+    height: calc(100vh - var(--nd-nav-height) - var(--nd-language-banner-offset, 0px));
     width: min(300px, 84vw);
     z-index: 90;
     transform: translateX(-100%);
@@ -1153,7 +1206,7 @@ nd-details,
   #nd-nav-drawer:checked ~ .nd-shell .nd-sidebar-backdrop {
     display: block;
     position: fixed;
-    inset: var(--nd-nav-height) 0 0 0;
+    inset: calc(var(--nd-nav-height) + var(--nd-language-banner-offset, 0px)) 0 0 0;
     z-index: 80;
     background: rgba(15, 23, 42, 0.35);
     cursor: pointer;

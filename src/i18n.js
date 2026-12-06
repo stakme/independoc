@@ -52,6 +52,9 @@ export const UI_MESSAGES = Object.freeze({
     admonitionWarning: 'Warning',
     admonitionCaution: 'Caution',
     admonitionDanger: 'Danger',
+    languageSuggestion: 'This page is available in another language.',
+    languageSuggestionAction: 'View in {language}',
+    languageSuggestionDismiss: 'Dismiss language suggestion',
   }),
   ja: Object.freeze({
     skipToContent: '本文へスキップ',
@@ -104,6 +107,9 @@ export const UI_MESSAGES = Object.freeze({
     admonitionWarning: '警告',
     admonitionCaution: '注意',
     admonitionDanger: '危険',
+    languageSuggestion: 'このページは他の言語でも利用できます。',
+    languageSuggestionAction: '{language}で表示',
+    languageSuggestionDismiss: '言語案内を閉じる',
   }),
   zh: Object.freeze({
     skipToContent: '跳转到正文',
@@ -156,6 +162,9 @@ export const UI_MESSAGES = Object.freeze({
     admonitionWarning: '警告',
     admonitionCaution: '注意',
     admonitionDanger: '危险',
+    languageSuggestion: '此页面提供其他语言版本。',
+    languageSuggestionAction: '以{language}查看',
+    languageSuggestionDismiss: '关闭语言提示',
   }),
 });
 
@@ -254,6 +263,10 @@ export function normalizeI18nConfig(config) {
     };
   }
 
+  if (raw.browserLanguageBanner !== undefined && typeof raw.browserLanguageBanner !== 'boolean') {
+    throw new Error('Invalid i18n.browserLanguageBanner: expected a boolean.');
+  }
+
   const defaultLocale = raw.defaultLocale || config.lang || 'en';
   assertSafeSegment(defaultLocale, 'locale');
   const localeNames = Array.isArray(raw.locales) ? raw.locales.map(String) : [];
@@ -311,6 +324,7 @@ export function normalizeI18nConfig(config) {
     defaultLocale,
     prefixDefaultLocale: raw.prefixDefaultLocale === true,
     fallbackToDefault: raw.fallbackToDefault !== false,
+    browserLanguageBanner: raw.browserLanguageBanner === true,
     locales,
   };
 }

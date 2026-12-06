@@ -154,6 +154,7 @@ sidebar_hidden: false
     "locales": ["ja", "en", "zh"],
     "prefixDefaultLocale": false,
     "fallbackToDefault": false,
+    "browserLanguageBanner": true,
     "localeConfigs": {
       "ja": {
         "label": "日本語",
@@ -184,6 +185,7 @@ sidebar_hidden: false
 - 默认语言（`defaultLocale`）默认输出在 `/` 下，其余语言输出在 `/<locale>/` 下。
 - 设置 `prefixDefaultLocale: true` 时，所有语言都会加上 `/<locale>/` 前缀，并在 `/` 生成语言自动跳转页。
 - 设置 `fallbackToDefault: true` 时，未翻译的页面会自动回退到默认语言并显示未翻译提示横幅。
+- 设置 `browserLanguageBanner: true` 时，如果浏览器语言与当前页面语言不同，会显示一次指向匹配语言页面的提示条。不会强制重定向；显示一次后会记录在 `localStorage` 中，之后不再显示。默认关闭，关闭时不会输出提示条数据。
 - 每种语言拥有独立的搜索索引（`/search-index.json`、`/en/search-index.json`、`/zh/search-index.json`），并自动生成语言切换器与 `hreflang` 标签。
 - 可通过 `localeConfigs.<locale>.messages` 自定义各语言界面文案。
 
