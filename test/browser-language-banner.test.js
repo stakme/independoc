@@ -62,6 +62,7 @@ describe('browser language banner', () => {
     await withTempDir(async (tmp) => {
       await writeDocs(tmp, {
         'docs/index.md': '# ホーム',
+        'docs/guide.md': '# ガイド',
         'i18n/en/docs/index.md': '# Home',
         'i18n/zh/docs/index.md': '# 主页',
         'independoc.config.json': JSON.stringify(configWithBanner(true)),
@@ -83,6 +84,9 @@ describe('browser language banner', () => {
       assert.equal(en.href, '/docs/en/');
       assert.equal(en.action, 'View in English');
       assert.equal(en.dismiss, 'Dismiss language suggestion');
+
+      const untranslatedGuide = await fs.readFile(path.join(out, 'guide', 'index.html'), 'utf8');
+      assert.doesNotMatch(untranslatedGuide, /nd-language-banner-data/);
 
       await fs.writeFile(
         path.join(tmp, 'independoc.config.json'),

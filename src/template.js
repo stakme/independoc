@@ -285,13 +285,14 @@ function inlineJsonForScript(value) {
 function renderBrowserLanguageBannerData(config, context, languageTargets, basePath) {
   if (config.i18n?.browserLanguageBanner !== true || languageTargets.length < 2) return '';
   const targets = languageTargets
-    .filter((target) => target.locale)
+    .filter((target) => target.locale && (target.current || target.exact))
     .map((target) => ({
       locale: target.locale,
       htmlLang: target.htmlLang || target.locale,
       label: target.label,
       href: withBasePath(target.route, basePath),
       current: Boolean(target.current),
+      exact: Boolean(target.exact),
       suggestion: target.languageSuggestion,
       action: target.languageSuggestionAction,
       dismiss: target.languageSuggestionDismiss,

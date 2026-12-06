@@ -321,6 +321,13 @@ export async function buildSite(options = {}) {
     return findExactTarget(targetData, logicalRoute)?.route || targetData.context.rootRoute;
   }
 
+  function targetHasOwnExactContent(targetData, logicalRoute) {
+    const exact = findExactTarget(targetData, logicalRoute);
+    if (!exact || exact.fallbackFrom) return false;
+    if (exact.generated) return generatedTargetHasOwnContent(targetData, logicalRoute);
+    return true;
+  }
+
   function buildTargets(data, page, axis) {
     const targets = [];
     for (const otherData of contextData) {
@@ -337,6 +344,7 @@ export async function buildSite(options = {}) {
         ...(axis === 'language' ? {
           locale: otherData.context.locale.locale,
           htmlLang: otherData.context.locale.htmlLang,
+          exact: targetHasOwnExactContent(otherData, page.logicalRoute || '/'),
           languageSuggestion: otherData.context.locale.messages.languageSuggestion,
           languageSuggestionAction: formatMessage(otherData.context.locale.messages.languageSuggestionAction, { language: label }),
           languageSuggestionDismiss: otherData.context.locale.messages.languageSuggestionDismiss,
