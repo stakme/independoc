@@ -1,6 +1,7 @@
 /* independoc minimal site runtime — theme toggle, mobile drawer, code copy, local search, scroll spy */
 
 import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSearchResults } from './search.js';
+import { findLanguageTarget } from './language-match.js';
 
 (() => {
   const root = document.documentElement;
@@ -23,6 +24,82 @@ import { createSearchEngine, MissingSearchAssetError, parseSearchQuery, renderSe
     if (/^(?:https?:|mailto:|tel:|#|\/\/)/i.test(route)) return route;
     const clean = route.startsWith('/') ? route.slice(1) : route;
     return `${basePath}${clean}`;
+  }
+
+  // Browser language banner progressive enhancement. This is emitted only when
+  // i18n.browserLanguageBanner is enabled and never rewrites the current URL.
+  const languageBannerStorageKey = `nd-language-banner-seen:${basePath}`;
+  const languageBannerDataElement = document.getElementById('nd-language-banner-data');
+  let languageBannerData = null;
+  if (languageBannerDataElement) {
+    try {
+      languageBannerData = JSON.parse(languageBannerDataElement.textContent || '{}');
+    } catch {
+      languageBannerData = null;
+    }
+  }
+
+  function markLanguageBannerSeen() {
+    try {
+      localStorage.setItem(languageBannerStorageKey, '1');
+    } catch {
+      // ignore
+    }
+  }
+
+  function languageBannerSeen() {
+    try {
+      return localStorage.getItem(languageBannerStorageKey) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  if (languageBannerData) {
+    document.addEventListener('click', (event) => {
+      if (event.target.closest?.('.nd-lang-switcher .nd-switcher__menu a')) {
+        markLanguageBannerSeen();
+      }
+    });
+
+    if (!languageBannerSeen()) {
+      const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length > 0
+        ? navigator.languages
+        : [navigator.language];
+      const target = findLanguageTarget(browserLanguages, languageBannerData.targets || []);
+      if (target && target.href) {
+        markLanguageBannerSeen();
+        const banner = document.createElement('div');
+        banner.className = 'nd-language-banner';
+        banner.setAttribute('role', 'region');
+        banner.setAttribute('aria-label', target.suggestion || target.label || 'Language suggestion');
+
+        const text = document.createElement('span');
+        text.className = 'nd-language-banner__message';
+        text.textContent = target.suggestion || '';
+
+        const link = document.createElement('a');
+        link.className = 'nd-language-banner__action';
+        link.href = target.href;
+        link.textContent = target.action || target.label;
+        link.addEventListener('click', markLanguageBannerSeen);
+
+        const dismiss = document.createElement('button');
+        dismiss.type = 'button';
+        dismiss.className = 'nd-language-banner__dismiss';
+        dismiss.setAttribute('aria-label', target.dismiss || 'Dismiss');
+        dismiss.textContent = '×';
+        dismiss.addEventListener('click', () => {
+          markLanguageBannerSeen();
+          banner.remove();
+        });
+
+        banner.append(text, link, dismiss);
+        const skipLink = document.body.querySelector(':scope > .nd-skip-link');
+        if (skipLink) skipLink.after(banner);
+        else document.body.prepend(banner);
+      }
+    }
   }
 
   // 1. Theme toggle

@@ -154,6 +154,7 @@ This official site itself is built in three languages: Japanese (`ja`), English 
     "locales": ["ja", "en", "zh"],
     "prefixDefaultLocale": false,
     "fallbackToDefault": false,
+    "browserLanguageBanner": true,
     "localeConfigs": {
       "ja": {
         "label": "日本語",
@@ -184,6 +185,7 @@ This official site itself is built in three languages: Japanese (`ja`), English 
 - `defaultLocale` is served at `/` by default; other locales are served at `/<locale>/`.
 - Setting `prefixDefaultLocale: true` places all locales under `/<locale>/` and generates a language-detecting redirect page at `/`.
 - Setting `fallbackToDefault: true` populates untranslated pages from the default locale with a fallback banner and `data-fallback-locale`.
+- Setting `browserLanguageBanner: true` shows a one-time banner linking to the matching language page when the browser language differs from the current page language. It never force-redirects; once shown, it is remembered in `localStorage` and not shown again. It is off by default, and no banner data is emitted while disabled.
 - Search indexes are generated per locale (`/search-index.json`, `/en/search-index.json`, `/zh/search-index.json`), along with a language switcher and `hreflang` link tags.
 - UI strings can be overridden per locale via `localeConfigs.<locale>.messages`.
 

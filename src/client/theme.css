@@ -157,6 +157,58 @@ body {
   left: 12px;
 }
 
+/* Browser language suggestion banner */
+.nd-language-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 8px 44px 8px 16px;
+  border-bottom: 1px solid var(--nd-border);
+  background: var(--nd-accent-soft);
+  color: var(--nd-text);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  position: relative;
+}
+
+.nd-language-banner__action {
+  color: var(--nd-accent);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nd-language-banner__action:hover {
+  text-decoration: underline;
+}
+
+.nd-language-banner__dismiss {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--nd-text-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nd-language-banner__dismiss:hover {
+  background: var(--nd-bg-soft);
+  color: var(--nd-text);
+}
+
 /* Top Navbar */
 .nd-navbar {
   position: sticky;
