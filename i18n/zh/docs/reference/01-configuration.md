@@ -43,6 +43,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/ref
 | `lang` | `string` | `"en"` | `<html lang="...">` 属性值 |
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | 检测到损坏链接、锚点或导航链接时的处理策略 |
 | `includeDrafts` | `boolean` | `false` | 是否包含 `draft: true` 的草稿文档 |
+| `search.mode` | `"simple" \| "sharded"` | `"simple"` | 静态全文搜索索引的传输方式 |
 | `nav` | `Array<{ label, href }>` | `[]` | 顶部导航栏链接列表 |
 | `redirects` | `Object<string, string>` | `{}` | 从旧路径到新路径的静态跳转。生成考虑 `basePath` 的跳转页面，并在 JavaScript 可用时保留 `#fragment`。拒绝链式跳转、外部 URL 以及带 query/fragment 的路径 |
 | `footer` | `string \| false \| null` | `""` | 正文最底部显示的可选页脚文本（默认隐藏；仅在传入非空字符串时显示，可用 `""`、`false` 或 `null` 在全局或单语言下关闭） |
@@ -114,6 +115,26 @@ sidebar_hidden: false
 
 当文档包含 Frontmatter `tags` 时，会自动生成页内标签徽章、`/tags/` 标签总览页与 `/tags/<slug>/` 标签文章列表页。标签经过 `slugify()` 规范化，原生支持中文与日文标签，并支持在搜索框中使用 `tag:<关键词>` 进行筛选。
 
+| 配置项 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `tags.enabled` | `boolean` | `true` | 是否生成标签页与标签徽章。也可以直接设置 `tags: false` 禁用 |
+| `tags.baseRoute` | `string` | `"/tags/"` | 标签总览页与单个标签页的基础路径 |
+
+## 静态全文搜索
+
+```json
+{
+  "search": { "mode": "sharded" }
+}
+```
+
+- **`simple`（默认）** — 打开搜索时，会一次下载当前语言与版本的 `search-index.json`。适合文档量较小的网站。
+- **`sharded`** — 打开搜索时只下载 `search-manifest.json`。输入后按需获取匹配的索引分片，排序后最多再获取12条文档数据。同一搜索对话框内会复用已下载的数据。搜索文件会生成在各语言与版本目录下，因此请完整部署构建输出。
+
+在8页真实文档中，首次标识符搜索的传输量约为38 kB（`simple`）和135 kB（`sharded`）。在日英混排的1万页合成文档中，罕见标识符在 `simple` 下约需8.0 MB、1次请求，而在 `sharded` 下约为87 kB、8次请求。高频词在分片后仍约需695 kB、16次请求，单字符约需138 kB、14次请求；站点总生成体积约从69 MB增加到123 MB。
+
+小型网站可以使用 `simple`。较大的网站应根据读者常用查询比较传输量、请求数与托管容量。分片目标为未压缩64 KiB；单个高频词超出目标时会单独成为一个文件。可在仓库根目录运行 `node scripts/benchmark-search.js` 重新测量。
+
 ## SEO 与 AI 代理输出
 
 ```json
@@ -136,6 +157,7 @@ sidebar_hidden: false
 |---|---|
 | `siteUrl` | `http:` / `https:` 站点源地址，用于生成绝对路径的 `canonical`、`og:url` 与 `sitemap.xml` |
 | `seo.ogImage` | 全站默认 OGP 分享图（可在单页 Frontmatter 用 `image` 覆盖） |
+| `seo.twitterCard` | `twitter:card` meta 标签的值，默认为 `"summary_large_image"` |
 | `seo.sitemap` | 设为 `false` 可关闭 `sitemap.xml` 生成 |
 | `llmsTxt.enabled` | 生成 `llms.txt` 文档索引 |
 | `llmsTxt.full` | 同时生成包含全站 Markdown 正文的 `llms-full.txt` |
@@ -182,12 +204,33 @@ sidebar_hidden: false
 }
 ```
 
-- 默认语言（`defaultLocale`）默认输出在 `/` 下，其余语言输出在 `/<locale>/` 下。
-- 设置 `prefixDefaultLocale: true` 时，所有语言都会加上 `/<locale>/` 前缀，并在 `/` 生成语言自动跳转页。
-- 设置 `fallbackToDefault: true` 时，未翻译的页面会自动回退到默认语言并显示未翻译提示横幅。
-- 设置 `browserLanguageBanner: true` 时，如果浏览器语言与当前页面语言不同，会显示一次指向匹配语言页面的提示条。不会强制重定向；显示一次后会记录在 `localStorage` 中，之后不再显示。默认关闭，关闭时不会输出提示条数据。
-- 每种语言拥有独立的搜索索引（`/search-index.json`、`/en/search-index.json`、`/zh/search-index.json`），并自动生成语言切换器与 `hreflang` 标签。
-- 可通过 `localeConfigs.<locale>.messages` 自定义各语言界面文案。
+| 配置项 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `i18n.defaultLocale` | `string` | `lang` | 默认语言。`prefixDefaultLocale` 为 `false` 时输出在 `/` 下 |
+| `i18n.locales` | `string[]` | `[]` | 要生成的语言列表，必须包含 `defaultLocale` |
+| `i18n.prefixDefaultLocale` | `boolean` | `false` | 设为 `true` 时，默认语言也输出到 `/<locale>/`，并在 `/` 生成语言自动跳转页 |
+| `i18n.fallbackToDefault` | `boolean` | `true` | 用默认语言生成缺失的同路径翻译页，并附加未翻译提示与 `data-fallback-locale` |
+| `i18n.browserLanguageBanner` | `boolean` | `false` | 当浏览器优先语言匹配其他翻译页时，只显示一次语言提示条。关闭时不输出提示条数据 |
+| `i18n.localeConfigs` | `object` | `{}` | 各语言的覆盖配置 |
+
+`browserLanguageBanner` 不会根据页面正文或 `Accept-Language` 推测当前页面语言。它会将浏览器 `navigator.languages` 与构建时嵌入各HTML的当前语言及翻译页URL进行比较。不会强制重定向或改写URL；显示一次后会记录在 `localStorage` 中，用户手动使用语言切换器后也会抑制提示条。如果当前页面没有对应翻译，提示条不会显示，也不会转而链接到该语言首页。
+
+`localeConfigs.<locale>` 支持以下配置项。
+
+| 配置项 | 说明 |
+|---|---|
+| `label` | 语言切换器中的显示名称，默认为语言代码 |
+| `htmlLang` | 该语言的 `<html lang="...">`。默认语言继承 `lang`，其他语言默认使用语言代码 |
+| `dir` | `"ltr"` 或 `"rtl"`，默认为 `"ltr"` |
+| `docsDir` | 翻译 Markdown 根目录。默认语言使用 `docsDir`，其他语言默认使用 `i18n/<locale>/docs` |
+| `title` / `tagline` | 按语言覆盖站点标题与描述 |
+| `nav` | 按语言覆盖导航链接 |
+| `footer` | 按语言覆盖页脚文本。`false` / `null` 可只关闭该语言的页脚 |
+| `messages` | 覆盖搜索、复制、404等界面文案 |
+| `editBaseUrl` | 按语言覆盖“编辑此页”链接 |
+| `versionDocsDirs` / `versionEditBaseUrls` | 按版本覆盖翻译目录与编辑链接 |
+
+每种语言拥有独立的搜索索引（`/search-index.json`、`/en/search-index.json`、`/zh/search-index.json`），并自动生成语言切换器与 `hreflang` 标签。语言代码不能包含 `../` 或 `/`。
 
 ## 文档版本管理
 

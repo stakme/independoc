@@ -114,6 +114,11 @@ sidebar_hidden: false
 
 Frontmatter の `tags` を持つページがある場合、記事内タグバッジ・`/tags/`・`/tags/<slug>/` が静的生成されます。タグは `slugify()` で正規化されるため日本語・中国語タグにも対応し、大小文字違いで同一スラッグになるタグは同一グループに統合されます。検索モーダルでは通常キーワードに加えて `tag:<keyword>` で絞り込めます。
 
+| キー | 型 | デフォルト | 説明 |
+|---|---|---|---|
+| `tags.enabled` | `boolean` | `true` | タグページとタグバッジを生成するかどうか。`tags: false` でも無効化可能 |
+| `tags.baseRoute` | `string` | `"/tags/"` | タグ索引と個別タグページの基底ルート |
+
 ## 静的全文検索
 
 ```json
@@ -151,6 +156,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 |---|---|
 | `siteUrl` | `http:` / `https:` のオリジン。設定時に canonical・`og:url`・`sitemap.xml` の絶対 URL を生成 |
 | `seo.ogImage` | サイト共通 OGP 画像。Frontmatter の `image` でページ単位に上書き可能 |
+| `seo.twitterCard` | `twitter:card` メタタグの値。既定は `"summary_large_image"` |
 | `seo.sitemap` | `false` で `sitemap.xml` 生成を無効化 |
 | `llmsTxt.enabled` | `llms.txt`（ページ索引）を生成 |
 | `llmsTxt.full` | `llms-full.txt`（全ページ本文結合）も生成 |
@@ -197,12 +203,33 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 }
 ```
 
-- `defaultLocale` は既定では `/` 配下、他ロケールは `/<locale>/` 配下に出力されます。
-- `prefixDefaultLocale: true` では全ロケールが `/<locale>/` 配下になり、ルートに言語判定付きリダイレクトページを生成します。
-- `fallbackToDefault: true` では、非デフォルトロケールに無い同相対パス文書をデフォルトロケールから生成し、未翻訳バナーと `data-fallback-locale` を付けます。
-- `browserLanguageBanner: true` では、ブラウザの優先言語が現在のページ言語と異なる場合に、対応言語ページへの案内バーを1回だけ表示します。強制リダイレクトはせず、表示したことを `localStorage` に記録して再表示しません。既定は無効で、無効時はバー用のデータも出力しません。
-- 検索インデックスはロケールごとに分離されます（例：`/search-index.json` と `/en/search-index.json`、分割モードでは `search-manifest.json`）。言語切替 UI と `hreflang` メタが自動出力されます。
-- ロケールコードは `../` や `/` を含められません。UI 文言は `localeConfigs.<locale>.messages` で上書きできます。
+| キー | 型 | デフォルト | 説明 |
+|---|---|---|---|
+| `i18n.defaultLocale` | `string` | `lang` | 既定ロケール。`prefixDefaultLocale: false` では `/` 配下に出力 |
+| `i18n.locales` | `string[]` | `[]` | 生成するロケール一覧。`defaultLocale` を必ず含める |
+| `i18n.prefixDefaultLocale` | `boolean` | `false` | `true` では既定ロケールも `/<locale>/` 配下に出力し、ルートに言語判定付きリダイレクトページを生成 |
+| `i18n.fallbackToDefault` | `boolean` | `true` | 非デフォルトロケールに無い同相対パス文書をデフォルトロケールから生成し、未翻訳バナーと `data-fallback-locale` を付ける |
+| `i18n.browserLanguageBanner` | `boolean` | `false` | ブラウザの優先言語に合う翻訳ページへの案内バーを1回だけ表示。無効時はバー用データも出力しない |
+| `i18n.localeConfigs` | `object` | `{}` | ロケールごとの上書き設定 |
+
+`browserLanguageBanner` は本文や `Accept-Language` から現在ページの言語を推測しません。ビルド時に各HTMLへ埋め込んだ現在ロケールと翻訳ページURLを、ブラウザの `navigator.languages` と照合します。強制リダイレクトやURL書き換えはせず、表示したことは `localStorage` に記録して再表示しません。利用者が言語切替 UI で手動選択した場合も、その選択を優先してバーを抑止します。同じページの翻訳が存在しない場合は、その言語トップへは誘導せず、バーは表示されません。
+
+`localeConfigs.<locale>` では次のキーを指定できます。
+
+| キー | 説明 |
+|---|---|
+| `label` | 言語切替 UI に表示する名前。既定はロケールコード |
+| `htmlLang` | そのロケールの `<html lang="...">`。既定では既定ロケールが `lang`、他ロケールはロケールコード |
+| `dir` | `"ltr"` または `"rtl"`。既定は `"ltr"` |
+| `docsDir` | 翻訳Markdownのルート。既定では既定ロケールが `docsDir`、他ロケールが `i18n/<locale>/docs` |
+| `title` / `tagline` | サイトタイトルと説明文のロケール別上書き |
+| `nav` | ナビゲーションリンクのロケール別上書き |
+| `footer` | フッター文字列のロケール別上書き。`false` / `null` でそのロケールだけ無効化 |
+| `messages` | 検索・コピー・404などのUI文言の上書き |
+| `editBaseUrl` | Edit this page リンクのロケール別上書き |
+| `versionDocsDirs` / `versionEditBaseUrls` | バージョンごとの翻訳ディレクトリと編集リンク上書き |
+
+検索インデックスはロケールごとに分離されます（例：`/search-index.json` と `/en/search-index.json`、分割モードでは `search-manifest.json`）。言語切替 UI と `hreflang` メタが自動出力されます。ロケールコードは `../` や `/` を含められません。
 
 ## ドキュメントバージョニング
 
