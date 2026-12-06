@@ -55,6 +55,8 @@ describe('browser language banner', () => {
     assert.equal(findLanguageTarget(['zh-CN', 'zh'], targets).locale, 'zh');
     assert.equal(findLanguageTarget(['fr', 'en-US'], targets).locale, 'en');
     assert.equal(findLanguageTarget(['zh-Hant-TW'], targets), null);
+    assert.equal(findLanguageTarget(['zh-CN'], [{ locale: 'zh', htmlLang: 'zh-TW' }]), null);
+    assert.equal(findLanguageTarget(['zh-Hant-TW'], [{ locale: 'zh', htmlLang: 'zh-TW' }]).locale, 'zh');
     assert.equal(findLanguageTarget(['en-US'], [{ locale: 'en-GB', htmlLang: 'en-GB' }]).locale, 'en-GB');
     assert.equal(findLanguageTarget(['ja', 'en'], targets), null);
     assert.equal(findLanguageTarget(['fr', 'de'], targets), null);

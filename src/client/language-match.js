@@ -3,7 +3,7 @@ export function normalizeLanguageTag(value) {
 }
 
 function targetTags(target) {
-  return [...new Set([target.locale, target.htmlLang].map(normalizeLanguageTag).filter(Boolean))];
+  return [...new Set([target.htmlLang || target.locale].map(normalizeLanguageTag).filter(Boolean))];
 }
 
 function fallbackLocaleInfo(tag) {
