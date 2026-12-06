@@ -56,9 +56,9 @@ describe('sidebar initial state', () => {
     assert.doesNotMatch(html, /<details class="nd-sidebar__group" open>/);
   });
 
-  it('still opens the category containing the current page', () => {
+  it('keeps even the current page category closed when initialState is collapsed', () => {
     const html = renderSidebar({ initialState: 'collapsed', route: '/guides/intro/' });
-    assert.match(html, /<details class="nd-sidebar__group" open>/);
+    assert.doesNotMatch(html, /<details class="nd-sidebar__group" open>/);
   });
 
   it('loads collapsed as a config value and rejects unknown values', async () => {

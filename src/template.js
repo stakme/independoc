@@ -24,7 +24,7 @@ function renderSidebarNodes(nodes, currentRoute, basePath, collapseAll = false) 
 
       if (node.type === 'category') {
         const containsCurrent = categoryContainsRoute(node, currentRoute);
-        const openAttr = containsCurrent || (!collapseAll && !node.collapsed) ? ' open' : '';
+        const openAttr = collapseAll ? '' : containsCurrent || !node.collapsed ? ' open' : '';
         const summaryContent = node.href
           ? `<a class="nd-sidebar__link" href="${escapeHtml(withBasePath(node.href, basePath))}"${
               node.href === currentRoute ? ' aria-current="page"' : ''

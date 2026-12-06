@@ -82,7 +82,7 @@ sidebar_hidden: false
 }
 ```
 
-`sidebar.initialState` の既定値は `"expanded"` で、従来どおり `_category.json` の `collapsed` が `false` のカテゴリを開いた状態で表示します。`"collapsed"` を指定すると、個別の `_category.json` に関係なく全カテゴリを閉じた初期状態にできるため、最上位のカテゴリだけが見えるサイドバーにできます。現在表示中のページを含むカテゴリは、そのページへ辿れるように自動で開きます。
+`sidebar.initialState` の既定値は `"expanded"` で、従来どおり `_category.json` の `collapsed` が `false` のカテゴリを開いた状態で表示します。`"collapsed"` を指定すると、個別の `_category.json` に関係なく全カテゴリを閉じた初期状態にできるため、最上位のカテゴリだけが見えるサイドバーにできます。現在表示中のページを含むカテゴリも自動では開かず、利用者が必要な階層だけを順に開けます。
 
 ## カテゴリ設定（`_category.json`）
 
