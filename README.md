@@ -110,6 +110,12 @@ Admonition はビルド時に静的 HTML へ変換されます。
 
 詳しい使い方は [公式ドキュメント](https://stakme.github.io/independoc/) または `docs/` 配下（`npm run serve` で閲覧可能）を参照してください。
 
+## リリース
+
+GitHub Release を公開すると `.github/workflows/publish.yml` が走り、タグと `package.json` のバージョン一致・テスト・リンク検証を通った場合に npm へ公開します。タグは `v1.0.0` のように `v` 付きで作成します。
+
+公開には npm trusted publishing を使います。初回公開後に npm のパッケージ設定で GitHub Actions publisher（`stakme/independoc`, workflow filename: `publish.yml`, direct `npm publish` 許可）を登録してください。npm 側の仕様上、trusted publishing はパッケージが存在するまで設定できないため、初回バージョンだけは npm アカウントのブラウザ認証を伴う手動公開または staged publish の承認が必要です。
+
 ## License
 
 MIT

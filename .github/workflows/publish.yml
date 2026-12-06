@@ -1,0 +1,58 @@
+name: Publish Package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Verify release tag matches package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(node -p 'require("./package.json").version')"
+          if [ "$tag" != "$version" ]; then
+            echo "Release tag ${GITHUB_REF_NAME} does not match package.json version ${version}" >&2
+            exit 1
+          fi
+
+      - name: Verify zero npm dependencies
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const deps = Object.keys(pkg.dependencies || {});
+            const devDeps = Object.keys(pkg.devDependencies || {});
+            if (deps.length || devDeps.length) {
+              console.error("Unexpected dependencies:", { deps, devDeps });
+              process.exit(1);
+            }
+          '
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check internal links and anchors
+        run: npm run check
+
+      - name: Publish to npm
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          publish_args=(--access public)
+          version_without_build="${version%%+*}"
+          if [[ "$version_without_build" == *-* ]]; then
+            publish_args+=(--tag next)
+          fi
+          npm publish "${publish_args[@]}"
