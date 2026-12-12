@@ -228,6 +228,34 @@ describe('sidebar discovery and link checking', () => {
     });
   });
 
+  it('rejects generated pages as image sources but allows page links and image assets', () => {
+    const home = { relFromDocs: 'index.md', route: '/' };
+    const resolveLink = createLinkResolver({
+      currentDoc: home, docByRelPath: new Map(), assetByRelPath: new Map(), basePath: '/docs/',
+    });
+    const rendered = renderMarkdown([
+      '![Wrong](/guide/)',
+      '[Guide](/guide/)',
+      '![Logo](/logo.svg?v=1#icon)',
+      '![Remote](https://example.com/photo.png)',
+      '',
+      '<img src="guide/index.html">',
+      '<img src="/docs/404.html">',
+      '<img src="#top">',
+    ].join('\n'), { resolveLink });
+    const broken = checkLinks({
+      pages: [
+        { ...home, ...rendered },
+        { route: '/guide/', outRelPath: 'guide/index.html', html: '<h1>Guide</h1>' },
+      ],
+      extraHtmlFiles: [{ fileUrl: '/404.html', html: '<p>Not found</p>' }],
+      assetUrls: new Set(['/logo.svg', '/404.html']),
+      basePath: '/docs/',
+    });
+    assert.deepEqual(broken.map((issue) => issue.link), ['/guide/', 'guide/index.html', '/docs/404.html', '#top']);
+    assert.ok(broken.every((issue) => issue.reason.includes('Image asset')));
+  });
+
   it('preserves query strings and matches percent-encoded asset paths', async () => {
     const currentDoc = { relFromDocs: 'index.md', route: '/' };
     const resolveLink = createLinkResolver({
