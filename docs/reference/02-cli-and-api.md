@@ -36,8 +36,29 @@ independoc <command> [options]
 | `--host <address>` | `127.0.0.1` | `serve` のバインドホスト（`::1` 等の IPv6 対応） |
 | `--include-drafts` | `false` | `draft: true` のページを含める |
 | `--strict-links` | `false` | リンク切れ・アンカー切れをエラー終了にする |
+| `--write-link-manifest <file>` | — | ビルド時に公開ページのパスと見出し ID を JSON に保存 |
+| `--against <file>` | — | 前回公開した URL を追加検査（`check` 専用） |
 | `-v, --version` | — | バージョンを表示 |
 | `-h, --help` | — | ヘルプを表示 |
+
+## 公開済みのリンクを検査する
+
+外部の記事から `/guide/#install` へのリンクがある場合、見出しを変更すると、サイト内のリンクがすべて正しくてもその節には移動できなくなります。次の手順で公開前に検出できます。
+
+1. 公開用ビルドで一覧を生成し、公開が成功したら JSON を CI の成果物や Git で保管します。保存先は、ビルドで置き換わる `dist/` の外にします。
+2. 次の変更を検査するときは前回の JSON を使います。意図した削除なら、差分を確認して次の公開成功後に基準を更新します。
+
+```bash
+independoc build --strict-links --write-link-manifest public-links.json
+```
+
+```bash
+independoc check --against public-links.json
+```
+
+ページが消えると旧 URL を 1 行、見出しだけが消えるとフラグメント付きの旧 URL を表示してエラー終了します。`redirects` がある場合は転送先の本文に同じ ID があれば成功します。
+
+言語・バージョン別のパス、タグページ、転送元を扱い、元の `basePath` は報告時に一度だけ付けます。本文、テンプレートの ID、下書き（`--include-drafts` 指定時も）は保存しません。検査時にはファイルを書き換えず、外部への通信も行いません。
 
 ## プログラマブル API（ESM）
 

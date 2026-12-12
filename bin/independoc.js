@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildSite } from '../src/builder.js';
+import { checkPublishedLinks, writeLinkManifest } from '../src/link-manifest.js';
 import { startDevServer } from '../src/server.js';
 import { loadConfig } from '../src/config.js';
 import { validateVersionName } from '../src/versioning.js';
@@ -32,6 +33,8 @@ Options:
       --host <address>      Dev server bind host (default: 127.0.0.1)
       --include-drafts      Include documents marked with draft: true
       --strict-links        Treat broken links as build errors
+      --write-link-manifest <file>  Save public page and heading URLs after build
+      --against <file>      Check previously published URLs during check
   -v, --version             Print version
   -h, --help                Show help
 `;
@@ -151,6 +154,8 @@ async function main() {
       host: { type: 'string' },
       'include-drafts': { type: 'boolean', default: false },
       'strict-links': { type: 'boolean', default: false },
+      'write-link-manifest': { type: 'string' },
+      against: { type: 'string' },
       version: { type: 'boolean', short: 'v', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -165,6 +170,12 @@ async function main() {
   if (values.help || !command) {
     console.log(HELP_TEXT);
     return;
+  }
+
+  for (const [flag, allowed] of [['write-link-manifest', 'build'], ['against', 'check']]) {
+    if (values[flag] !== undefined && (command !== allowed || !values[flag].trim())) {
+      throw new Error(`--${flag} requires a file path and can only be used with ${allowed}.`);
+    }
   }
 
   const overrides = {
@@ -192,6 +203,9 @@ async function main() {
       overrides,
       write: true,
     });
+    if (values['write-link-manifest']) {
+      await writeLinkManifest(values['write-link-manifest'], result);
+    }
     console.log(
       `Built ${result.pageCount} pages and ${result.assetCount} assets -> ${path.relative(process.cwd(), result.config.outDirAbs) || '.'} (${result.durationMs}ms)`,
     );
@@ -204,6 +218,7 @@ async function main() {
       overrides: { ...overrides, onBrokenLinks: 'error' },
       write: false,
     });
+    if (values.against) await checkPublishedLinks(values.against, result);
     console.log(`Checked ${result.pageCount} pages — 0 broken links (${result.durationMs}ms)`);
     return;
   }
