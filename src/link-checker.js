@@ -393,7 +393,9 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
 
     // Same-page query and/or anchor (`?tab=install`, `#section-id`)
     if (!pathname) {
-      if (hash) {
+      if (isImage) {
+        issues.push({ source, link: rawLink, reason: 'Image asset expected, got the current page' });
+      } else if (hash) {
         const decoded = safeDecode(hash);
         const ids = currentRoute ? pageByRoute.get(currentRoute)?.validIds : null;
         if (!ids || !isValidAnchor(ids, decoded)) {
@@ -421,6 +423,14 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
 
     // Direct link to generated page HTML file (e.g., `/setup/index.html`, `/index.html`, `/404.html`)
     const filePageEntry = pageByFileUrl.get(sitePath);
+    // Images require an asset. Some generated pages (e.g. 404.html) are also listed in assetUrls.
+    if (isImage) {
+      if (filePageEntry || !assetUrls.has(sitePath)) {
+        issues.push({ source, link: rawLink, reason: `Image asset not found: "${sitePath}"` });
+      }
+      return;
+    }
+
     if (filePageEntry) {
       if (hash) {
         const decoded = safeDecode(hash);
@@ -436,7 +446,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
       return;
     }
 
-    // Check asset match (for images and downloadable static files)
+    // Check downloadable static files
     if (assetUrls.has(sitePath)) {
       return;
     }
@@ -458,9 +468,7 @@ export function checkLinks({ pages, extraHtmlFiles = [], assetUrls, basePath, na
       issues.push({
         source,
         link: rawLink,
-        reason: isImage
-          ? `Image asset not found: "${sitePath}"`
-          : `Target page or asset not found: "${sitePath}"`,
+        reason: `Target page or asset not found: "${sitePath}"`,
       });
       return;
     }
