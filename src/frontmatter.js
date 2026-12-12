@@ -122,7 +122,7 @@ function splitInlineArray(input) {
  */
 export function parseFrontmatter(source) {
   const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-  if (!normalized.startsWith('---\n') && normalized !== '---') {
+  if (!/^---[ \t]*(?:\n|$)/.test(normalized)) {
     return { data: {}, content: normalized };
   }
 

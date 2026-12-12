@@ -156,7 +156,7 @@ export async function discoverDocs(docsDirAbs, { includeDrafts = false, routePre
       if (!entry.isFile()) continue;
       if (entry.name === '_category.json') continue;
 
-      if (!entry.name.endsWith('.md')) {
+      if (!entry.name.toLowerCase().endsWith('.md')) {
         // Non-markdown sibling asset (images, diagrams, PDFs, etc.)
         const logicalUrl = normalizeAssetUrl(urlSegments, entry.name);
         const assetUrl = joinUrlPrefix(routePrefix, logicalUrl);
