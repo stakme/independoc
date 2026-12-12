@@ -17,7 +17,7 @@ With `independoc`, you can embed custom interactive UI components directly in Ma
 
 Custom element tag names must contain a hyphen (`-`) per the HTML specification.
 
-```js title="static/hello-counter.js" {1,9,20,33} showLineNumbers
+```js title="static/hello-counter.js" showLineNumbers
 class HelloCounter extends HTMLElement {
   connectedCallback() {
     if (this._initialized) return;
@@ -68,7 +68,7 @@ if (!customElements.get('hello-counter')) {
 
 ### 2. Register it in `independoc.config.json`
 
-```json title="independoc.config.json" {2}
+```json title="independoc.config.json"
 {
   "customScripts": ["/hello-counter.js"]
 }

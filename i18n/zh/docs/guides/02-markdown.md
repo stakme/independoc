@@ -196,8 +196,8 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 ````markdown
 ```js title="src/example.js" {1,4} showLineNumbers=10
 export function greet(name) {
-  const oldPrefix = 'Hi';   // 行尾加 // [!code --] 可标记为删除行
-  const prefix = 'Hello';   // 行尾加 // [!code ++] 可标记为新增行
+  const oldPrefix = 'Hi'; // [!code --]
+  const prefix = 'Hello'; // [!code ++]
   return `${prefix}, ${name}!`;
 }
 ```

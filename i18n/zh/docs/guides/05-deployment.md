@@ -27,7 +27,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 
 工作流将 `actions/configure-pages` 输出的 `base_path` 传给 `--base`，并将 `origin` 传给 `--site-url`，因此无论使用项目子路径页面（`https://<user>.github.io/<repo>/`）还是自定义域名，canonical、sitemap 与 `llms.txt` 中的绝对 URL 都会指向实际公开主机。同时通过 `fetch-depth: 0` 拉取完整 Git 历史，以在启用 `showLastUpdated: true` 时获取各文件的最近提交日期。
 
-```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
+```yaml title=".github/workflows/pages.yml" showLineNumbers
 name: Deploy Docs to GitHub Pages
 
 on:

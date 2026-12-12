@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildPages } from '../scripts/build-pages.js';
+import { decodeHtmlEntities } from '../src/link-checker.js';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -80,6 +81,27 @@ describe('GitHub Pages dual build with /no-js/ mirror', () => {
             /<noscript><style>#nd-search-open,#nd-theme-toggle,\.nd-copy-btn\{display:none!important\}<\/style><\/noscript>/,
           );
           assert.doesNotMatch(html, /\/no-js\/no-js\//);
+        }
+
+        // Readers should be able to copy the complete working example in every locale.
+        const script = await fs.readFile(path.join(REPO_ROOT, 'static/hello-counter.js'), 'utf8');
+        const example = script.slice(script.indexOf('class HelloCounter')).trimEnd();
+        for (const prefix of ['', 'no-js']) {
+          for (const locale of ['', 'en', 'zh']) {
+            const guides = path.join(outDir, prefix, locale, 'guides');
+            const custom = await fs.readFile(path.join(guides, 'custom-components/index.html'), 'utf8');
+            const block = custom.match(/<code class="language-js">([\s\S]*?)<\/code>/)?.[1];
+            assert.ok(block);
+            assert.doesNotMatch(block, /nd-code__line--hl/);
+            assert.match(block, /btn\.type = /);
+            assert.equal(decodeHtmlEntities(block.replace(/<[^>]+>/g, '')), example);
+
+            const markdown = await fs.readFile(path.join(guides, 'markdown/index.html'), 'utf8');
+            assert.match(markdown, /\/\/ \[!code --\]\n/);
+            assert.match(markdown, /nd-code__line--hl" data-line="10"/);
+            assert.match(markdown, /nd-code__line--del" data-line="11"/);
+            assert.match(markdown, /nd-code__line--add" data-line="12"/);
+          }
         }
 
         // Sidebar reorganized into 3 balanced categories per locale

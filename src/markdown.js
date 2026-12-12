@@ -751,9 +751,21 @@ function parseCodeFenceInfo(info) {
 const MAGIC_CODE_COMMENT_RE =
   /(?:(?:^|\s)(?:\/\/|#)\s*\[!code\s+(highlight|\+\+|--)\]|\s*\/\*\s*\[!code\s+(highlight|\+\+|--)\]\s*\*\/|\s*<!--\s*\[!code\s+(highlight|\+\+|--)\]\s*-->)\s*$/;
 
-function stripMagicCodeComments(code) {
+function stripMagicCodeComments(code, lang) {
   const decorations = new Map();
+  const isMarkdown = /^(?:md|markdown)$/i.test(lang);
+  let closingFence;
   const cleaned = String(code).split('\n').map((line, index) => {
+    // Markers inside a documented fence belong to the example the reader copies.
+    if (closingFence) {
+      if (closingFence.test(line)) closingFence = null;
+      return line;
+    }
+    const fence = isMarkdown && matchFenceOpening(line.trimStart());
+    if (fence) {
+      closingFence = new RegExp(`^\\s*${fence[1][0]}{${fence[1].length},}\\s*$`);
+      return line;
+    }
     const marker = line.match(MAGIC_CODE_COMMENT_RE);
     if (!marker) return line;
     const token = marker[1] || marker[2] || marker[3];
@@ -768,7 +780,7 @@ function renderCodeBlock(code, info, ctx) {
   ctx.hasCodeBlocks = true;
   const meta = parseCodeFenceInfo(info);
   const { lang, title, highlightedLines, showLineNumbers, lineNumberStart } = meta;
-  const { cleaned, decorations } = stripMagicCodeComments(code);
+  const { cleaned, decorations } = stripMagicCodeComments(code, lang);
   const isDiff = /^diff(?:-|$)/i.test(lang);
   const rawLines = String(cleaned).split('\n');
   const diffLineKinds = new Map();
@@ -1167,11 +1179,10 @@ export function parseInline(text, ctx) {
 
   let s = String(text);
 
-  // 1. Backslash escapes
-  s = s.replace(/\\([\\`*_{}[\]()#+\-.!~|<>])/g, (_, ch) => stash(escapeHtml(ch)));
-
-  // 2. Inline code spans (supports multi-backtick spans)
-  s = s.replace(/(`+)([\s\S]*?)\1/g, (_, _ticks, code) => {
+  // Consume escapes and code spans in source order. A backslash inside a
+  // code span is literal, even immediately before the closing backtick.
+  s = s.replace(/\\([\\`*_{}[\]()#+\-.!~|<>])|(`+)(?!`)([\s\S]*?)(?<!`)\2(?!`)/g, (_, ch, _ticks, code) => {
+    if (ch) return stash(escapeHtml(ch));
     const trimmed = code.startsWith(' ') && code.endsWith(' ') && code.trim().length > 0
       ? code.slice(1, -1)
       : code;

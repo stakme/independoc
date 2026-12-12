@@ -82,7 +82,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 
     const result = await buildSite({
       cwd: process.cwd(),
-      overrides: { onBrokenLinks: 'error' }, // [!code highlight]
+      overrides: { onBrokenLinks: 'error' },
     });
     console.log(`Built ${result.pageCount} pages in ${result.durationMs}ms`);
     ```

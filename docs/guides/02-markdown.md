@@ -195,8 +195,8 @@ tags: [markdown, syntax-highlighting]
 ````markdown
 ```js title="src/example.js" {1,4} showLineNumbers=10
 export function greet(name) {
-  const oldPrefix = 'Hi';   // [!code --] を末尾に付けると削除行として装飾
-  const prefix = 'Hello';   // [!code ++] を末尾に付けると追加行として装飾
+  const oldPrefix = 'Hi'; // [!code --]
+  const prefix = 'Hello'; // [!code ++]
   return `${prefix}, ${name}!`;
 }
 ```

@@ -11,7 +11,7 @@ tags: [configuration, i18n, seo, versioning]
 
 ## サイト設定ファイル（`independoc.config.json`）
 
-```json title="independoc.config.json" {9,11,12} showLineNumbers
+```json title="independoc.config.json" showLineNumbers
 {
   "title": "independoc",
   "tagline": "外部パッケージ依存なしで動作する静的ドキュメントサイトジェネレータ",
@@ -180,7 +180,7 @@ Frontmatter の `tags` を持つページがある場合、記事内タグバッ
 
 この公式サイト自体も日本語（`ja`）・英語（`en`）・中国語（`zh`）の 3 言語構成でビルドしています。
 
-```json {4,5} showLineNumbers
+```json showLineNumbers
 {
   "lang": "ja",
   "i18n": {
