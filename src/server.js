@@ -313,7 +313,7 @@ export async function startDevServer(options = {}) {
       if (basePath !== '/') {
         const baseNoTrailing = basePath.slice(0, -1);
         if (relPath === baseNoTrailing) {
-          res.writeHead(302, { Location: basePath });
+          res.writeHead(302, { Location: `${basePath}${urlObj.search}` });
           res.end();
           return;
         }

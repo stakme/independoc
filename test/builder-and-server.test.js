@@ -229,6 +229,25 @@ describe('buildSite & startDevServer end-to-end', () => {
     });
   });
 
+  it('preserves the query when adding a trailing slash to the preview base path', async () => {
+    await withTempDir(async (tmp) => {
+      await fs.mkdir(path.join(tmp, 'docs'));
+      await fs.writeFile(path.join(tmp, 'docs/index.md'), '# Home');
+      const dev = await startDevServer({
+        cwd: tmp, overrides: { basePath: '/manual/' }, port: 0, watch: false,
+      });
+      try {
+        for (const query of ['', '?tab=setup&tag=a%2Fb&tag=c']) {
+          const res = await rawHttpRequest({ port: dev.port, reqPath: `/manual${query}` });
+          assert.equal(res.status, 302);
+          assert.equal(res.headers.location, `/manual/${query}`);
+        }
+      } finally {
+        await dev.close();
+      }
+    });
+  });
+
   it('serves built pages, 404s on indexless category dirs, blocks invalid Host, and streams SSE reload on file edit', async () => {
     await withTempDir(async (tmp) => {
       const docsDir = path.join(tmp, 'docs');
