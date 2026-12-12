@@ -51,6 +51,32 @@ describe('zero-dependency & safety guarantees', () => {
     );
   });
 
+  it('keeps drafts out of published files even with trailing delimiter spaces or mixed-case Markdown extensions', async () => {
+    await withTempDir(async (tmp) => {
+      const docs = path.join(tmp, 'docs');
+      const dist = path.join(tmp, 'dist');
+      await fs.mkdir(docs);
+      await fs.writeFile(path.join(docs, 'index.md'), '# Home');
+      await fs.writeFile(path.join(docs, 'spaces.md'), '---  \t\r\ndraft: true\r\n---\r\n# DraftSpaces');
+      await fs.writeFile(path.join(docs, 'upper.MD'), '---\ndraft: true\n---\n# DraftUpper');
+      await fs.writeFile(path.join(docs, 'public.Md'), '# Public');
+      const overrides = { siteUrl: 'https://example.com', onBrokenLinks: 'error' };
+
+      await buildSite({ cwd: tmp, overrides });
+      const files = await fs.readdir(dist, { recursive: true, withFileTypes: true });
+      for (const file of files.filter((entry) => entry.isFile())) {
+        const output = path.join(file.parentPath, file.name);
+        assert.doesNotMatch(await fs.readFile(output, 'utf8'), /DraftSpaces|DraftUpper|\/(spaces|upper)\//, output);
+      }
+      assert.match(await fs.readFile(path.join(dist, 'public/index.html'), 'utf8'), /Public/);
+
+      await buildSite({ cwd: tmp, overrides: { ...overrides, includeDrafts: true } });
+      assert.match(await fs.readFile(path.join(dist, 'spaces/index.html'), 'utf8'), /DraftSpaces/);
+      assert.match(await fs.readFile(path.join(dist, 'upper/index.html'), 'utf8'), /DraftUpper/);
+      await assert.rejects(fs.access(path.join(dist, 'upper.MD')), { code: 'ENOENT' });
+    });
+  });
+
   it('refuses to overwrite docsDir, project root, or symlinked docsDir', async () => {
     await withTempDir(async (tmp) => {
       const docsDir = path.join(tmp, 'docs');
