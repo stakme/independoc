@@ -1,11 +1,11 @@
 {
   "name": "independoc",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Zero-dependency static documentation site generator powered by Node.js standard APIs, Markdown, and standard HTML / Web Components.",
   "type": "module",
   "license": "MIT",
   "author": "stakme",
-  "homepage": "https://stakme.github.io/independoc/",
+  "homepage": "https://independoc.stak.me/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/stakme/independoc.git"
