@@ -37,8 +37,29 @@ independoc <command> [options]
 | `--host <address>` | `127.0.0.1` | Dev server bind host (supports IPv6 such as `::1`) |
 | `--include-drafts` | `false` | Include pages marked `draft: true` |
 | `--strict-links` | `false` | Fail the build on broken links or anchors |
+| `--write-link-manifest <file>` | — | Save public paths and heading IDs as JSON during `build` |
+| `--against <file>` | — | Compare previously published URLs during `check` |
 | `-v, --version` | — | Print version |
 | `-h, --help` | — | Show help |
+
+## Check previously published links
+
+Renaming a heading can break bookmarks such as `/guide/#install` even when all internal links work.
+
+1. Generate the JSON file with the release build. After successful publication, keep it in Git or as a CI artifact outside `dist/`, which each build replaces.
+2. Check the next change against that saved file. For intentional removals, review the differences and update the baseline after publishing successfully.
+
+```bash
+independoc build --strict-links --write-link-manifest public-links.json
+```
+
+```bash
+independoc check --against public-links.json
+```
+
+The check fails with one old URL per missing page or a URL with a fragment for each missing heading. A configured `redirects` entry passes if the target body retains the ID.
+
+Paths distinguish languages and versions and include tag pages and redirect sources. Reports apply the original `basePath` once. The file omits body text, template IDs and drafts, even with `--include-drafts`. The check writes no files and makes no external requests.
 
 ## Programmatic API (ESM)
 

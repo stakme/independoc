@@ -80,12 +80,14 @@ npm run screenshots  # レスポンシブスクリーンショット撮影（Chr
 ## CLI コマンド
 
 ```text
-independoc build   [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links]
+independoc build   [-c config] [-d docs] [-o dist] [-b /base/] [--site-url https://example.com] [--strict-links] [--write-link-manifest file]
 independoc serve   [-p 3000] [--host 127.0.0.1] [-d docs] [-o dist]
-independoc check   [-c config] [-d docs]
+independoc check   [-c config] [-d docs] [--against file]
 independoc init    [dir]
 independoc version <name>
 ```
+
+外部の記事やブックマークから参照される URL を守るには、公開時に `independoc build --write-link-manifest public-links.json` で一覧を保存します。次回の変更時に `independoc check --against public-links.json` を実行すると、サイト内に参照元がないページや見出しの消失も検出できます。
 
 ## Markdown + HTML / Web Components の記述例
 
