@@ -13,7 +13,9 @@ export function escapeHtml(str) {
 }
 
 const JS_KEYWORDS =
-  'async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|undefined|var|void|while|with|yield|as|type|interface|implements|readonly|enum|keyof|satisfies';
+  'async|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|false|finally|for|from|function|if|import|in|instanceof|let|new|null|of|return|static|super|switch|this|throw|true|try|typeof|undefined|var|void|while|with|yield|as';
+
+const TS_KEYWORDS = JS_KEYWORDS + '|type|interface|implements|readonly|enum|keyof|satisfies';
 
 const GO_KEYWORDS =
   'break|case|chan|const|continue|default|defer|else|fallthrough|for|func|go|goto|if|import|interface|map|package|range|return|select|struct|switch|type|var|true|false|nil|iota';
@@ -32,11 +34,11 @@ const LANG_ALIASES = {
   mjs: 'js',
   cjs: 'js',
   javascript: 'js',
-  ts: 'js',
-  mts: 'js',
-  typescript: 'js',
+  ts: 'ts',
+  mts: 'ts',
+  typescript: 'ts',
   jsx: 'js',
-  tsx: 'js',
+  tsx: 'ts',
   json: 'json',
   jsonc: 'json',
   bash: 'bash',
@@ -63,7 +65,7 @@ const LANG_ALIASES = {
  * Tokenize using an ordered list of `{ type, regex }` rules.
  * Every regex MUST use the sticky (`y`) flag.
  * @param {string} code
- * @param {Array<{ type: string, regex: RegExp }>} rules
+ * @param {Array<{ type: string, regex: RegExp, render?: (text: string) => string }>} rules
  * @returns {string}
  */
 function tokenize(code, rules) {
@@ -77,8 +79,12 @@ function tokenize(code, rules) {
       rule.regex.lastIndex = pos;
       const m = rule.regex.exec(code);
       if (m && m[0].length > 0) {
-        const text = escapeHtml(m[0]);
-        out += rule.type ? `<span class="hl-${rule.type}">${text}</span>` : text;
+        if (rule.render) {
+          out += rule.render(m[0]);
+        } else {
+          const text = escapeHtml(m[0]);
+          out += rule.type ? `<span class="hl-${rule.type}">${text}</span>` : text;
+        }
         pos += m[0].length;
         matched = true;
         break;
@@ -92,14 +98,25 @@ function tokenize(code, rules) {
   return out;
 }
 
-function buildCLikeRules(keywords) {
+// Split simple interpolations only. Keep more complex expressions in the
+// string token rather than guessing where a nested expression ends.
+function renderTemplate(text) {
+  const escaped = escapeHtml(text);
+  const body = escaped.replace(/\\[\s\S]|\$\{([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\}/g,
+    (match, name) => name ? '${</span>' + name + '<span class="hl-str">}' : match);
+  return `<span class="hl-str">${body}</span>`;
+}
+
+function buildCLikeRules(keywords, javascript = false) {
+  // A single dot introduces a member name. Spread (...) starts an expression.
+  const keywordPrefix = javascript ? String.raw`(?<!(?<!\.)\.\s*)` : '';
   return [
     { type: 'com', regex: /\/\/[^\n]*/y },
     { type: 'com', regex: /\/\*[\s\S]*?\*\//y },
-    { type: 'str', regex: /`(?:\\[\s\S]|[^`\\])*`/y },
+    { type: 'str', render: javascript ? renderTemplate : undefined, regex: /`(?:\\[\s\S]|[^`\\])*`/y },
     { type: 'str', regex: /"(?:\\[\s\S]|[^"\\\n])*"/y },
     { type: 'str', regex: /'(?:\\[\s\S]|[^'\\\n])*'/y },
-    { type: 'kw', regex: new RegExp(`\\b(?:${keywords})\\b`, 'y') },
+    { type: 'kw', regex: new RegExp(`${keywordPrefix}\\b(?:${keywords})\\b`, 'y') },
     { type: 'num', regex: /\b(?:0x[0-9a-fA-F_]+|0b[01_]+|\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d+)?)\b/y },
     { type: 'fn', regex: /\b[A-Za-z_$][A-Za-z0-9_$]*(?=\s*\()/y },
     { type: '', regex: /[A-Za-z_$][A-Za-z0-9_$]*/y },
@@ -108,7 +125,8 @@ function buildCLikeRules(keywords) {
 }
 
 const RULES = {
-  js: buildCLikeRules(JS_KEYWORDS),
+  js: buildCLikeRules(JS_KEYWORDS, true),
+  ts: buildCLikeRules(TS_KEYWORDS, true),
   go: buildCLikeRules(GO_KEYWORDS),
   rust: buildCLikeRules(RUST_KEYWORDS),
   python: [
@@ -146,7 +164,8 @@ const RULES = {
     { type: 'tag', regex: /\/?>/y },
     { type: 'str', regex: /"[^"]*"|'[^']*'/y },
     { type: 'attr', regex: /\b[A-Za-z_:][A-Za-z0-9_.:-]*(?=\s*=)/y },
-    { type: '', regex: /[^<>"'=]+/y },
+    { type: '', regex: /[^<>"'=\s]+/y },
+    { type: '', regex: /\s+/y },
   ],
   css: [
     { type: 'com', regex: /\/\*[\s\S]*?\*\//y },
@@ -159,7 +178,7 @@ const RULES = {
   ],
   yaml: [
     { type: 'com', regex: /#[^\n]*/y },
-    { type: 'attr', regex: /^[ \t]*[A-Za-z0-9_-]+(?=\s*:)/ym },
+    { type: 'attr', regex: /(?<=^[ \t]*(?:-[ \t]+)?)[A-Za-z0-9_-]+(?=[ \t]*:)/ym },
     { type: 'str', regex: /"(?:\\.|[^"\\\n])*"|'[^'\n]*'/y },
     { type: 'kw', regex: /\b(?:true|false|null|~)\b/y },
     { type: 'num', regex: /\b\d+(?:\.\d+)?\b/y },
@@ -168,8 +187,8 @@ const RULES = {
   markdown: [
     { type: 'kw', regex: /^#{1,6}[ \t]+[^\n]*/ym },
     { type: 'com', regex: /^```[^\n]*/ym },
-    { type: 'tag', regex: /<\/?[A-Za-z][A-Za-z0-9-]*[^>]*>/y },
-    { type: 'str', regex: /`[^`\n]+`/y },
+    { type: 'tag', regex: /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^>]*)?\/?>/y, render: (tag) => tokenize(tag, RULES.html) },
+    { type: 'str', regex: /(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/y },
     { type: '', regex: /\s+/y },
   ],
 };

@@ -27,7 +27,7 @@ GitHub Pages for private repositories requires a GitHub Pro, Team, or Enterprise
 
 Passing `actions/configure-pages`'s `base_path` output to `--base` and its `origin` output to `--site-url` keeps canonical, sitemap, and `llms.txt` absolute URLs aligned with project pages (`https://<user>.github.io/<repo>/`) and custom domains alike. Setting `fetch-depth: 0` enables per-file Git timestamps when `showLastUpdated: true` is enabled.
 
-```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
+```yaml title=".github/workflows/pages.yml" showLineNumbers
 name: Deploy Docs to GitHub Pages
 
 on:

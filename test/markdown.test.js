@@ -578,6 +578,59 @@ describe('renderMarkdown', () => {
     assert.match(res.html, /click/);
   });
 
+  it('preserves backslashes inside code and still escapes backticks in prose', () => {
+    const { html } = renderMarkdown('Use `\\` for `<br>` or `\\*`. Escape \\`tick\\`.');
+    assert.equal(html, '<p>Use <code>\\</code> for <code>&lt;br&gt;</code> or <code>\\*</code>. Escape `tick`.</p>');
+  });
+
+  it('keeps markers literal inside example fences while decorating the surrounding Markdown', () => {
+    for (const lang of ['md', 'markdown']) {
+      const { html } = renderMarkdown([
+        '````' + lang, '~~~js', 'old // [!code --]', 'next // [!code ++]', '~~~',
+        'outside <!-- [!code highlight] -->', '````',
+      ].join('\n'));
+      assert.match(html, /old \/\/ \[!code --\]/);
+      assert.match(html, /next \/\/ \[!code \+\+\]/);
+      assert.doesNotMatch(html, /nd-code__line--(?:del|add)/);
+      assert.match(html, /nd-code__line--hl" data-line="5">outside/);
+    }
+  });
+
+  it('distinguishes JS and TS keywords from member names and method calls', () => {
+    for (const lang of ['js', 'typescript', 'tsx', 'diff-ts']) {
+      const out = highlightCode('const type = btn.type ?? obj?.default; Array.from(items);', lang);
+      assert.match(out, /<span class="hl-kw">const<\/span>/);
+      assert.match(out, /btn\.type \?\? obj\?\.default/);
+      assert.match(out, /Array\.<span class="hl-fn">from<\/span>/);
+    }
+    assert.equal(highlightCode('type', 'javascript'), 'type');
+    assert.match(highlightCode('...this.opts', 'js'), /hl-kw">this<\/span>\.opts/);
+    assert.equal(highlightCode('type', 'ts'), '<span class="hl-kw">type</span>');
+  });
+
+  it('separates simple template substitutions while preserving escapes, text and safe HTML', () => {
+    const js = '`<p>${label}: ${obj.count} \\${literal} ${a + b}</p>`';
+    const out = highlightCode(js, 'js');
+    assert.match(out, /<\/span>label<span class="hl-str">/);
+    assert.match(out, /<\/span>obj\.count<span class="hl-str">/);
+    assert.ok(out.includes('\\${literal} ${a + b}'));
+    assert.doesNotMatch(out, /<p>/);
+    assert.equal(out.replace(/<[^>]+>/g, ''), js.replaceAll('<', '&lt;').replaceAll('>', '&gt;'));
+  });
+
+  it('recognizes nested YAML keys, Markdown code spans and custom element attributes', () => {
+    const yaml = highlightCode('steps:\n  - uses: foo\n    with:\n      fetch-depth: 0', 'yaml');
+    assert.deepEqual([...yaml.matchAll(/class="hl-attr">([^<]+)/g)].map(m => m[1]),
+      ['steps', 'uses', 'with', 'fetch-depth']);
+    assert.equal(highlightCode('`` `name` ``', 'md'), '<span class="hl-str">`` `name` ``</span>');
+    for (const lang of ['html', 'markdown']) {
+      const out = highlightCode('<hello-counter start="1" reset-label="Reset">', lang);
+      assert.match(out, /hl-tag">&lt;hello-counter<\/span>/);
+      assert.match(out, /hl-attr">start<\/span>=<span class="hl-str">&quot;1&quot;/);
+      assert.match(out, /hl-attr">reset-label<\/span>/);
+    }
+  });
+
   it('highlights code safely without injecting raw HTML', () => {
     const out = highlightCode('const s = "<script>";', 'js');
     assert.match(out, /&lt;script&gt;/);

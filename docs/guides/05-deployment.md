@@ -26,7 +26,7 @@ GitHub Pages をプライベートリポジトリで公開する場合は GitHub
 
 `actions/configure-pages` の出力 `base_path` を `--base`、`origin` を `--site-url` に渡しているため、プロジェクトページ（`https://<user>.github.io/<repo>/`）でもカスタムドメインでも、canonical・sitemap・`llms.txt` の絶対 URL が公開ホストに合います。また、`showLastUpdated: true` で各ファイルの Git 更新日を取得するため `fetch-depth: 0` を指定しています。
 
-```yaml title=".github/workflows/pages.yml" {22-24,33} showLineNumbers
+```yaml title=".github/workflows/pages.yml" showLineNumbers
 name: Deploy Docs to GitHub Pages
 
 on:

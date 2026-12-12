@@ -64,7 +64,7 @@ independoc check --against public-links.json
 
 独自のビルドスクリプトや CI ツールから直接呼び出せます。
 
-```js title="scripts/build-docs.mjs" {4,8} showLineNumbers
+```js title="scripts/build-docs.mjs" showLineNumbers
 import { buildSite, startDevServer, renderMarkdown } from 'independoc';
 
 // 1. 静的ビルド

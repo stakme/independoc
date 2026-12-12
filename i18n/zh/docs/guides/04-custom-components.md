@@ -17,7 +17,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/gui
 
 按照 HTML 规范，自定义元素标签名必须包含连字符（`-`）。
 
-```js title="static/hello-counter.js" {1,9,20,33} showLineNumbers
+```js title="static/hello-counter.js" showLineNumbers
 class HelloCounter extends HTMLElement {
   connectedCallback() {
     if (this._initialized) return;
@@ -68,7 +68,7 @@ if (!customElements.get('hello-counter')) {
 
 ### 2. 在 `independoc.config.json` 中注册脚本
 
-```json title="independoc.config.json" {2}
+```json title="independoc.config.json"
 {
   "customScripts": ["/hello-counter.js"]
 }

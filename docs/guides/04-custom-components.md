@@ -16,7 +16,7 @@ tags: [web-components, guide]
 
 タグ名にはハイフン（`-`）を含めます（HTML 標準仕様）。
 
-```js title="static/hello-counter.js" {1,9,20,33} showLineNumbers
+```js title="static/hello-counter.js" showLineNumbers
 class HelloCounter extends HTMLElement {
   connectedCallback() {
     if (this._initialized) return;
@@ -67,7 +67,7 @@ if (!customElements.get('hello-counter')) {
 
 ### 2. `independoc.config.json` に登録する
 
-```json title="independoc.config.json" {2}
+```json title="independoc.config.json"
 {
   "customScripts": ["/hello-counter.js"]
 }

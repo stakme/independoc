@@ -12,7 +12,7 @@ custom_edit_url: https://github.com/stakme/independoc/edit/main/i18n/zh/docs/ref
 
 ## 站点配置文件（`independoc.config.json`）
 
-```json title="independoc.config.json" {9,11,12} showLineNumbers
+```json title="independoc.config.json" showLineNumbers
 {
   "title": "independoc",
   "tagline": "无外部依赖的静态文档站点生成器。",
@@ -168,7 +168,7 @@ sidebar_hidden: false
 
 本官方网站自身即使用日语（`ja`）、英语（`en`）与中文（`zh`）三语配置构建。
 
-```json {4,5} showLineNumbers
+```json showLineNumbers
 {
   "lang": "ja",
   "i18n": {

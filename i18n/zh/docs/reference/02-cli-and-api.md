@@ -65,7 +65,7 @@ independoc check --against public-links.json
 
 可在自定义构建脚本或 CI 流程中直接导入调用。
 
-```js title="scripts/build-docs.mjs" {4,8} showLineNumbers
+```js title="scripts/build-docs.mjs" showLineNumbers
 import { buildSite, startDevServer, renderMarkdown } from 'independoc';
 
 // 1. 静态构建

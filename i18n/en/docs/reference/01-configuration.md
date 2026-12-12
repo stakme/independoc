@@ -12,7 +12,7 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
 
 ## Site Configuration (`independoc.config.json`)
 
-```json title="independoc.config.json" {9,11,12} showLineNumbers
+```json title="independoc.config.json" showLineNumbers
 {
   "title": "independoc",
   "tagline": "Static documentation site generator with zero external dependencies.",
@@ -168,7 +168,7 @@ Collisions between generated files and `static/` files are rejected before writi
 
 This official site itself is built in three languages: Japanese (`ja`), English (`en`), and Chinese (`zh`).
 
-```json {4,5} showLineNumbers
+```json showLineNumbers
 {
   "lang": "ja",
   "i18n": {

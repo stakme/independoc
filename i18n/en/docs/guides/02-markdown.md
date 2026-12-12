@@ -196,8 +196,8 @@ Source markup (with `title`, line numbers, line highlights, plus `// [!code --]`
 ````markdown
 ```js title="src/example.js" {1,4} showLineNumbers=10
 export function greet(name) {
-  const oldPrefix = 'Hi';   // Append // [!code --] to style as a deleted line
-  const prefix = 'Hello';   // Append // [!code ++] to style as an added line
+  const oldPrefix = 'Hi'; // [!code --]
+  const prefix = 'Hello'; // [!code ++]
   return `${prefix}, ${name}!`;
 }
 ```

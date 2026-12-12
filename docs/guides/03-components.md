@@ -81,7 +81,7 @@ tags: [web-components, components]
 
     const result = await buildSite({
       cwd: process.cwd(),
-      overrides: { onBrokenLinks: 'error' }, // [!code highlight]
+      overrides: { onBrokenLinks: 'error' },
     });
     console.log(`Built ${result.pageCount} pages in ${result.durationMs}ms`);
     ```

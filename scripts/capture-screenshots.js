@@ -28,6 +28,8 @@ const DEFAULT_ROUTES = [
   '/guides/getting-started/',
   '/guides/markdown/',
   '/guides/components/',
+  '/guides/custom-components/',
+  '/guides/deployment/',
   '/reference/configuration/',
   '/reference/cli-and-api/',
   '/design/zero-dependency/',
