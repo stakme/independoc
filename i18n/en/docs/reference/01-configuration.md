@@ -44,6 +44,7 @@ Place `independoc.config.json` (or ESM `independoc.config.mjs` / `independoc.con
 | `onBrokenLinks` | `"error" \| "warn" \| "ignore"` | `"warn"` | Behavior when broken internal links, anchors, or nav links are detected |
 | `includeDrafts` | `boolean` | `false` | Include documents with `draft: true` |
 | `search.mode` | `"simple" \| "sharded"` | `"simple"` | Delivery format for the static full-text search index |
+| `sidebar.initialState` | `"expanded" \| "collapsed"` | `"expanded"` | Initial state of sidebar categories; `"collapsed"` starts with only top-level categories visible |
 | `nav` | `Array<{ label, href }>` | `[]` | Top navbar links |
 | `redirects` | `Object<string, string>` | `{}` | Static redirects from old paths to new paths. Generates `basePath`-aware redirect pages and preserves `#fragment` when JavaScript is available. Chains, external URLs, and paths with query strings/fragments are rejected |
 | `footer` | `string \| false \| null` | `""` | Optional footer text below article content (off by default; set a string to show, or `""`, `false`, or `null` to disable globally or per locale) |
@@ -71,6 +72,18 @@ sidebar_hidden: false
 ```
 
 Slugs containing `.` or `..` segments, or duplicate routes/output paths (including collisions between `static/` and `docs/` assets), fail the build before writing anything to disk.
+
+## Sidebar Initial State
+
+```json
+{
+  "sidebar": {
+    "initialState": "collapsed"
+  }
+}
+```
+
+The default value of `sidebar.initialState` is `"expanded"`, which opens categories whose `_category.json` has `collapsed: false`. Setting it to `"collapsed"` starts all categories collapsed regardless of individual `_category.json` files, showing only top-level categories initially. Categories containing the current page are not auto-expanded either, allowing readers to open only the sections they need.
 
 ## Category Configuration (`_category.json`)
 
