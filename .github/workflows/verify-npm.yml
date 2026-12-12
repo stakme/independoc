@@ -1,0 +1,22 @@
+name: Verify npm release (read-only)
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the published npm version and commit
+        run: node scripts/verify-npm-release.js "$GITHUB_REF_NAME"

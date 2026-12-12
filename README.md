@@ -112,7 +112,7 @@ The screenshot command requires Chrome or Chromium. Open `screenshots/index.html
 
 ## Releases
 
-Publishing a GitHub Release triggers [the npm publishing workflow](https://github.com/stakme/independoc/blob/main/.github/workflows/publish.yml). Use a tag matching the version in `package.json`, such as `v1.2.0`. The workflow checks the version, verifies zero dependencies, runs the tests, and checks links before publishing through npm trusted publishing.
+Maintainers publish to [npm](https://www.npmjs.com/package/independoc) manually and verify the published version and commit before announcing a [GitHub Release](https://github.com/stakme/independoc/releases). The release workflow only verifies npm. To see the current stable version, run `npm view independoc@latest version`. See the [release checklist](https://github.com/stakme/independoc/blob/main/RELEASING.md).
 
 ## License
 
